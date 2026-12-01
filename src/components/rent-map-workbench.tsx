@@ -1,5 +1,7 @@
 "use client";
 
+import { getCityConfig } from "@/lib/lbs/city-config";
+import { useSelectedCityCode } from "./use-selected-city";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +25,11 @@ function routeKey(point: RentPoint, work: MapLocationRef | undefined, mode: MapT
   return [location?.longitude, location?.latitude, work?.longitude, work?.latitude, mode, mode === "transit" ? time : ""].join("|");
 }
 export function RentMapWorkbench() {
+  const city = useSelectedCityCode();
+  return <CityRentMap key={city} city={city} />;
+}
+
+function CityRentMap({ city }: { city: string }) {
   const [points, setPoints] = useState<RentPoint[]>([]);
   const [locations, setLocations] = useState<WorkLocation[]>([]);
   const [work, setWork] = useState<MapLocationRef>();
@@ -76,7 +83,7 @@ export function RentMapWorkbench() {
     const result = cache[routeKey(point, work, mode, time)];
     return result?.state === "ready" && !result.isMock && result.durationMinutes! <= limit;
   }), [basePoints, cache, work, mode, time, limit, onlyReachable]);
-  const grids = useMemo(() => gridView && (rentalType === "entire" || rentalType === "shared") ? createRentGrid(visiblePoints) : [], [gridView, rentalType, visiblePoints]);
+  const grids = useMemo(() => gridView && (rentalType === "entire" || rentalType === "shared") ? createRentGrid(visiblePoints, getCityConfig(city).gridRefLatitude) : [], [city, gridView, rentalType, visiblePoints]);
   const results = cellIds ? visiblePoints.filter((point) => cellIds.includes(point.id)) : visiblePoints;
   const selected = points.find((point) => point.id === selectedId);
   const locatedCount = basePoints.filter((point) => point.locationRef).length;
@@ -190,7 +197,7 @@ export function RentMapWorkbench() {
         <details className="hf-rent-control-section"><summary>{c.importTitle}</summary>
           <p className="hf-rent-help">{c.importedNote}</p>
           <input ref={inputRef} type="file" accept=".json,application/json" aria-label={c.importTitle} onChange={(event) => importFile(event.target.files?.[0])} />
-          <button type="button" onClick={downloadSampleFormat}>{c.example}</button>
+          <button type="button" onClick={() => downloadSampleFormat(city)}>{c.example}</button>
           {preview && <div className="hf-rent-import-preview"><p>{c.preview}：{preview.length}条 · ¥{Math.round(median(preview.map((sample) => sample.rent))).toLocaleString()}{c.monthly}</p>
             <p>{preview.slice(0, 3).map((sample) => sample.title).join("、")}</p>
             {preview.some((sample) => sample.isDemo) && <strong>{c.demo}</strong>}
@@ -200,7 +207,7 @@ export function RentMapWorkbench() {
         {message && <p role="status" className="hf-rent-feedback">{message}</p>}
       </aside></details>
       <div className="hf-rent-main">
-        <RentMapCanvas points={visiblePoints} grids={grids} work={work} range={range} onPoint={selectPoint} onGrid={(cell) => { setCellIds(cell.points.map((point) => point.id)); setMessage(c.median + " ¥" + Math.round(cell.median).toLocaleString() + " · " + cell.points.length + c.sampleCount); }} />
+        <RentMapCanvas city={city} points={visiblePoints} grids={grids} work={work} range={range} onPoint={selectPoint} onGrid={(cell) => { setCellIds(cell.points.map((point) => point.id)); setMessage(c.median + " ¥" + Math.round(cell.median).toLocaleString() + " · " + cell.points.length + c.sampleCount); }} />
         <div className="hf-rent-legend"><span>{c.low}</span>{RENT_COLORS.map((color) => <i key={color} style={{ background: color }} />)}<span>{c.high}</span><span>· {visiblePoints.length} 个房源 · {grids.length} 个网格</span></div>
         <div className="hf-rent-results-heading"><h2>{cellIds ? "当前网格房源" : "当前筛选结果"}</h2>{cellIds && <button type="button" onClick={() => setCellIds(null)}>{c.resetCell}</button>}<span>{results.length}套</span></div>
         {selected && <article className="hf-rent-detail">

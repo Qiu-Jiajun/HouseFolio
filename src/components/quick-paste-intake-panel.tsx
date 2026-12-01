@@ -1,8 +1,9 @@
 "use client";
 
+import { useSelectedCityCode } from "@/components/use-selected-city";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { getRentalTermTags, quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
+import { transitDetailText, getRentalTermTags, quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { findPotentialDuplicateListings } from "@/lib/intake/duplicate-check";
 import { loadLocalListings } from "@/lib/local-store/listings";
@@ -26,6 +27,7 @@ type Props = {
 const places = new Map<string,PoiResolveResponseBody>();
 const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
 export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
+  const city = useSelectedCityCode();
   const [raw,setRaw] = useState("");
   const [parsed,setParsed] = useState<LocalIntakeParseResult>();
   const [lookup,setLookup] = useState<{key:string; data?:PoiResolveResponseBody}>();
@@ -52,7 +54,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
     setExpanded(false); setConfirm(false); setAiStatus(""); setDuplicates([]);
     onPending(Boolean(text));
     function parse() {
-      const result = parseListingTextLocal(text);
+      const result = parseListingTextLocal(text, city);
       setParsed(text ? result : undefined);
       onDraft(result.draft); onPending(false);
       setAnchors(loadWorkLocations().slice(0,3));
@@ -64,7 +66,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
 
   const query = parsed?.draft.communityQuery;
   const hint = parsed?.draft.district;
-  const queryKey = JSON.stringify([query,hint]);
+  const queryKey = JSON.stringify([city,query,hint]);
   useEffect(() => {
     if (!query || query.length < 2) return;
     const controller = new AbortController();
@@ -73,7 +75,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
         let data = places.get(queryKey);
         if (!data) {
           const res = await fetch("/api/lbs/poi/resolve", {method:"POST", signal:controller.signal,
-            headers:{"Content-Type":"application/json"}, body:JSON.stringify({query,districtHint:hint})});
+            headers:{"Content-Type":"application/json"}, body:JSON.stringify({city,query,districtHint:hint})});
           if (!res.ok) throw new Error();
           data = await res.json() as PoiResolveResponseBody;
           places.set(queryKey,data);
@@ -85,21 +87,21 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
       } catch { if (!controller.signal.aborted) setLookup({key:queryKey}); }
     },400);
     return ()=> { clearTimeout(timeout); controller.abort(); };
-  },[query,hint,queryKey,onPlace]);
-  const pickedMatches = picked && addressHint === (picked.address || picked.name) && (!picked.district || district === picked.district);
+  },[city,query,hint,queryKey,onPlace]);
+  const pickedMatches = lookup?.key === queryKey && picked && addressHint === (picked.address || picked.name) && (!picked.district || district === picked.district);
   const placeMatches = Boolean(locationRef || pickedMatches);
   useEffect(()=>{
     if (!placeMatches || !anchors.length) return;
     const controller = new AbortController();
     const origin = {addressHint,district,locationRef};
-    const key = commutePreviewKey(origin,anchors);
-    void previewTransitCommute({...origin,workLocations:anchors,signal:controller.signal}).then(results=>{
+    const key = commutePreviewKey(origin,anchors,city);
+    void previewTransitCommute({...origin,workLocations:anchors,city,signal:controller.signal}).then(results=>{
       if (controller.signal.aborted) return;
       const next = {key,results};
       setPreview(next); onPreview(next);
     }).catch(()=>{});
     return ()=>controller.abort();
-  },[placeMatches,addressHint,district,locationRef,anchors,onPreview]);
+  },[city,placeMatches,addressHint,district,locationRef,anchors,onPreview]);
 
   async function askAI() {
     if (!parsed) return;
@@ -124,7 +126,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
     } catch { if (!controller.signal.aborted) setAiStatus(copy.aiUnavailable); }
   }
   const data = lookup?.key === queryKey ? lookup?.data : undefined;
-  const currentPreview = placeMatches && preview?.key === commutePreviewKey({addressHint,district,locationRef},anchors) ? preview.results : [];
+  const currentPreview = placeMatches && preview?.key === commutePreviewKey({addressHint,district,locationRef},anchors,city) ? preview.results : [];
   return <section className="mb-5 grid gap-3" aria-label={copy.heading}>
     <label className="grid gap-2 font-semibold">
       {copy.label}
@@ -149,7 +151,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
         {openMap && <button type="button" className="hf-button justify-self-start" onClick={openMap}>{copy.map}</button>}
       </div>}
       {currentPreview.length>0 && <div className="flex flex-wrap gap-2" aria-label={copy.preview}>{currentPreview.map(r=><span className={tag} key={r.anchorId}>
-        {r.anchorName} · {r.durationMinutes}{copy.minutes}{r.isMock && " · "+copy.mock}</span>)}</div>}
+        {r.anchorName} · {[r.durationMinutes + copy.minutes, transitDetailText(r)].filter(Boolean).join(" · ")}{r.isMock && " · "+copy.mock}</span>)}</div>}
       {!anchors.length && <Link className="underline" href="/settings">{copy.noWork}</Link>}
       {confirm ? <div className="rounded-xl border p-3">
         <p>{copy.previewLabel}</p><pre className="my-2 max-h-40 overflow-auto whitespace-pre-wrap break-all text-sm">{parsed.redactedText.slice(0,3000)}</pre>

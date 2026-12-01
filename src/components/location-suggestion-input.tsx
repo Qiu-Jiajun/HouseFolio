@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelectedCityCode } from "@/components/use-selected-city";
 import {
   useEffect,
   useId,
@@ -54,9 +55,11 @@ export function LocationSuggestionInput({
   onValueChange,
   onSuggestionSelect,
   placeholder,
-  city = "010",
+  city: cityOverride,
   suggest = true,
 }: LocationSuggestionInputProps) {
+  const selectedCity = useSelectedCityCode();
+  const city = cityOverride ?? selectedCity;
   const reactId = useId().replaceAll(":", "");
   const listboxId = `${reactId}-location-suggestions`;
   const statusId = `${reactId}-location-suggestion-status`;
@@ -64,7 +67,9 @@ export function LocationSuggestionInput({
   const requestControllerRef = useRef<AbortController | null>(null);
   const requestGenerationRef = useRef(0);
   const isFocusedRef = useRef(false);
-  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const [responseCity, setResponseCity] = useState("");
+  const [receivedSuggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const suggestions = city === responseCity ? receivedSuggestions : [];
   const [status, setStatus] = useState<SuggestionStatus>("idle");
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -74,7 +79,7 @@ export function LocationSuggestionInput({
     const keywords = redactIntakeText(value).redactedText.replaceAll("〔已隐去〕", "").trim();
     const requestGeneration = ++requestGenerationRef.current;
 
-    if (selectedValueRef.current === value) {
+    if (selectedValueRef.current === JSON.stringify([city, value])) {
       const resetId = window.setTimeout(() => {
         setSuggestions([]);
         setStatus("idle");
@@ -134,6 +139,7 @@ export function LocationSuggestionInput({
           return;
         }
 
+        setResponseCity(city);
         setSuggestions(payload.suggestions);
         setStatus(payload.suggestions.length > 0 ? "idle" : "empty");
         setIsOpen(
@@ -170,7 +176,7 @@ export function LocationSuggestionInput({
     const nextValue = formatSuggestionValue(suggestion);
     requestGenerationRef.current += 1;
     requestControllerRef.current?.abort();
-    selectedValueRef.current = nextValue;
+    selectedValueRef.current = JSON.stringify([city, nextValue]);
     onValueChange(nextValue);
     onSuggestionSelect?.(suggestion);
     setSuggestions([]);

@@ -1,3 +1,4 @@
+import { getCityConfig } from "@/lib/lbs/city-config";
 import type { RentGrid, RentPoint } from "@/types/rent-map";
 
 export const RENT_COLORS = ["#527f78", "#83a474", "#d0b363", "#cd8556", "#b75751"];
@@ -10,8 +11,8 @@ export function rentColor(rent: number, bounds: [number, number]) {
   const ratio = bounds[0] === bounds[1] ? 0.5 : (rent - bounds[0]) / (bounds[1] - bounds[0]);
   return RENT_COLORS[Math.max(0, Math.min(4, Math.floor(ratio * 5)))];
 }
-export function createRentGrid(points: RentPoint[]): RentGrid[] {
-  const longitudeStep = 0.5 / (111.32 * Math.cos(39.9 * Math.PI / 180));
+export function createRentGrid(points: RentPoint[], gridRefLatitude = getCityConfig().gridRefLatitude): RentGrid[] {
+  const longitudeStep = 0.5 / (111.32 * Math.cos(gridRefLatitude * Math.PI / 180));
   const latitudeStep = 0.5 / 111.32;
   const groups = new Map<string, RentPoint[]>();
   for (const point of points) {

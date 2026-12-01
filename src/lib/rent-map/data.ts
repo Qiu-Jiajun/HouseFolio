@@ -1,3 +1,4 @@
+import { getCityConfig } from "@/lib/lbs/city-config";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { loadLocalListings, saveLocalListing } from "@/lib/local-store/listings";
 import { isMapLocationRef } from "@/types/map-location";
@@ -72,12 +73,13 @@ export function collectRentPoint(point: RentPoint, area: number): string {
   return id;
 }
 
-export function downloadSampleFormat() {
+export function downloadSampleFormat(city?: string) {
+  const { center, districts } = getCityConfig(city);
   const example = { isDemo: true, samples: [{
     id: "example-1", title: "格式示例（演示数据）", rent: 5000, rentalType: "entire",
-    layout: "2室1厅", area: 60, areaBasis: "whole", district: "朝阳区", addressHint: "示例位置",
+    layout: "2室1厅", area: 60, areaBasis: "whole", district: districts[0], addressHint: "示例位置",
     sourceUrl: "https://example.com/example-1", observedAt: new Date().toISOString(),
-    locationRef: { provider: "amap", coordinateSystem: "GCJ-02", longitude: 116.46, latitude: 39.91, label: "示例位置" },
+    locationRef: { provider: "amap", coordinateSystem: "GCJ-02", longitude: center[0], latitude: center[1], label: "示例位置" },
   }] };
   const url = URL.createObjectURL(new Blob([JSON.stringify(example, null, 2)], { type: "application/json" }));
   const link = document.createElement("a");

@@ -1,6 +1,8 @@
 "use client";
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { CITY_CONFIGS, DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
+import { getSelectedCityCode, saveUserPreferences, clearUserPreferences } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { zhCN, uiCopy } from "@/content/zh-cn";
@@ -31,6 +33,7 @@ export function SettingsLocalDataPanel() {
   const [snapshot, setSnapshot] = useState<LocalHouseFolioDataExport | null>(
     null,
   );
+  const [city, setCity] = useState(DEFAULT_CITY_CODE);
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<MessageTone>("success");
   const [selectedImportFile, setSelectedImportFile] = useState<File | null>(
@@ -44,6 +47,7 @@ export function SettingsLocalDataPanel() {
 
   function refreshSnapshot() {
     setSnapshot(getLocalHouseFolioDataSnapshot());
+    setCity(getSelectedCityCode());
   }
 
   function showSuccess(nextMessage: string) {
@@ -155,6 +159,19 @@ export function SettingsLocalDataPanel() {
       ) : null}
 
       <section className="hf-panel">
+        <label htmlFor="search-city" className="block text-xl font-semibold">{zhCN.cityPreferences.label}</label>
+        <div className="mt-3 flex items-center gap-3">
+          <select id="search-city" className="hf-input" value={city}
+            onChange={event => saveUserPreferences({ selectedCityCode: event.target.value })}>
+            {CITY_CONFIGS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
+          </select>
+          <button type="button" className="hf-button shrink-0" onClick={clearUserPreferences}>
+            {zhCN.cityPreferences.reset}
+          </button>
+        </div>
+      </section>
+
+      <section className="hf-panel">
         <h2 className="text-2xl font-semibold text-white">
           {zhCN.settingsLocalDataPanel.controls.title}
         </h2>
@@ -249,7 +266,12 @@ export function SettingsLocalDataPanel() {
             {uiCopy.loading}
           </p>
         )}
-        {snapshot && <RentalFieldCounts listings={snapshot.items.find(item => item.key === "housefolio:listings")?.value} />}
+        {snapshot && <>
+          <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listings")?.value}
+            title={zhCN.rentalTerms.fieldCoverage} labels={zhCN.rentalTerms.fields} />
+          <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:commute-results")?.value}
+            title={zhCN.cityPreferences.commuteCoverage} labels={zhCN.cityPreferences.commuteFields} />
+        </>}
         <details className="mt-6">
           <summary className="hf-muted cursor-pointer py-2 text-sm">
             {uiCopy.technicalDetails}
@@ -332,16 +354,16 @@ export function SettingsLocalDataPanel() {
   );
 }
 
-function RentalFieldCounts({ listings }: { listings: unknown }) {
-  if (!Array.isArray(listings) || listings.length === 0) return null;
+function FieldCounts({ rows, title, labels }: { rows: unknown; title: string; labels: Record<string, string> }) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
   return (
     <details className="mt-4">
-      <summary className="hf-muted cursor-pointer py-2 text-sm">{zhCN.rentalTerms.fieldCoverage}</summary>
+      <summary className="hf-muted cursor-pointer py-2 text-sm">{title}</summary>
       <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        {Object.entries(zhCN.rentalTerms.fields).map(([field, label]) => (
+        {Object.entries(labels).map(([field, label]) => (
           <div key={field}>
             <dt>{label}</dt>
-            <dd className="tabular-nums">{listings.filter(listing => listing?.[field] !== undefined).length} / {listings.length}</dd>
+            <dd className="tabular-nums">{rows.filter(row => row?.[field] !== undefined).length} / {rows.length}</dd>
           </div>
         ))}
       </dl>

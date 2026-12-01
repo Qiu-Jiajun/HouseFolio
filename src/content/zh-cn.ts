@@ -1,6 +1,23 @@
 import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
 
+import type { TransitDetails } from "@/lib/lbs/provider";
+
+export function transitDetailText(details: TransitDetails) {
+  return [
+    details.walkingDistanceMeters !== undefined && `步行${details.walkingDistanceMeters}m`,
+    details.transferCount !== undefined && `换乘${details.transferCount}次`,
+    details.transitCostYuan !== undefined && `约 ¥${details.transitCostYuan}`,
+  ].filter(Boolean).join(" · ");
+}
+
 export const zhCN = {
+  cityPreferences: {
+    label: "当前找房城市",
+    commuteCoverage: "通勤明细覆盖情况（含该项的记录数 / 总记录数）",
+    commuteFields: { walkingDistanceMeters: "步行距离", transferCount: "换乘次数", transitCostYuan: "预估票价" },
+    reset: "重置城市",
+    invalid: "找房城市格式无效。",
+  },
   rentalTerms: {
     panelTitle: "真实成本与居住条件",
     fieldCoverage: "费用与居住条件填写情况（已填写套数 / 本机房源总数）",
@@ -798,6 +815,7 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:user-preferences": "找房偏好",
       "housefolio:listings": "用户添加的候选房源",
       "housefolio:listing-notes": "房源笔记",
       "housefolio:listing-ratings": "主观评分",
@@ -1319,7 +1337,7 @@ export const rentMapCopy = {
   rangeUnavailable: "90／120分钟或驾车区域轮廓需另行验证服务权限；当前可使用逐房源筛选。",
   calculating: "正在计算", notCalculated: "未计算", notLocated: "位置待确认",
   calculationNote: "每次最多计算100个地点；切换时间上限会复用已计算时长。",
-  importedNote: "导入样本按来源链接追加或更新；不会覆盖你的房源清单。少量样本不代表北京全城市场。",
+  importedNote: "导入样本按来源链接追加或更新。这些样本仅反映已记录房源的租金。",
   importTitle: "导入地图样本", example: "下载格式示例（演示数据）", importConfirm: "确认追加样本",
   cancel: "取消", preview: "待导入", demo: "演示数据", empty: "还没有可显示的房源",
   emptyBody: "添加候选房源并确认位置，或导入带租金、来源、日期和位置的JSON样本。",

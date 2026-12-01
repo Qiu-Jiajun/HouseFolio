@@ -1,3 +1,4 @@
+import { getCityConfig } from "@/lib/lbs/city-config";
 import { loadAmapJsApi, type AmapMap, type AmapJsApi, type AmapPolygonPath } from "@/lib/lbs/amap-js-api-loader";
 import type { MapLocationRef } from "@/types/map-location";
 import type { RentGrid, RentPoint } from "@/types/rent-map";
@@ -9,9 +10,9 @@ export type RentMapView = {
   destroy(): void;
 };
 export async function createRentMapView(container: HTMLDivElement,
-  onPoint: (point: RentPoint) => void, onGrid: (grid: RentGrid) => void): Promise<RentMapView> {
+  onPoint: (point: RentPoint) => void, onGrid: (grid: RentGrid) => void, city?: string): Promise<RentMapView> {
   const api = await loadAmapJsApi();
-  const map: AmapMap = new api.Map(container, { center: [116.397, 39.908], zoom: 11, resizeEnable: true });
+  const map: AmapMap = new api.Map(container, { center: getCityConfig(city).center, zoom: 11, resizeEnable: true });
   const observer = new ResizeObserver(() => map.resize());
   observer.observe(container);
   let fitted = false;

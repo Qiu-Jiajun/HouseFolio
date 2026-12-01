@@ -26,6 +26,9 @@ function normalizeCommuteResult(input: SaveCommuteResultInput): StoredCommuteRes
     isMock: input.isMock,
     durationMinutes: input.durationMinutes,
     distanceMeters: input.distanceMeters,
+    walkingDistanceMeters: input.walkingDistanceMeters,
+    transferCount: input.transferCount,
+    transitCostYuan: input.transitCostYuan,
     summary: input.summary,
     calculatedAt: new Date().toISOString(),
   };

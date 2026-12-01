@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { getRentalTermTags, portfolioCompareSelectionCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { transitDetailText, getRentalTermTags, portfolioCompareSelectionCopy, uiCopy, zhCN } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import type { Listing } from "@/types/listing";
 
@@ -88,6 +88,9 @@ export function ListingCard({
               ? listing.commuteMinutes + zhCN.common.minute
               : zhCN.common.pending}
           </dd>
+          {listing.transitDetails && transitDetailText(listing.transitDetails) && (
+            <dd className="mt-1 text-xs">{transitDetailText(listing.transitDetails)}</dd>
+          )}
           {listing.commuteSource ? (
             <dd className="hf-muted mt-1 text-xs">
               {listing.commuteSource === "cachedTransit"

@@ -1,3 +1,4 @@
+import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
 import { calculateCommute, geocodeAddress, getLbsProvider } from "@/lib/lbs/service";
@@ -175,6 +176,9 @@ function createSaveInput(
     isMock: commute.isMock,
     durationMinutes: commute.durationMinutes,
     distanceMeters: commute.distanceMeters,
+    walkingDistanceMeters: commute.walkingDistanceMeters,
+    transferCount: commute.transferCount,
+    transitCostYuan: commute.transitCostYuan,
     summary: commute.summary,
   };
 }
@@ -217,7 +221,7 @@ export async function POST(request: Request) {
   }
 
   const listing = body.listing;
-  const city = isNonEmptyString(body.city) ? body.city.trim() : "北京";
+  const city = isNonEmptyString(body.city) ? body.city.trim() : DEFAULT_CITY_CODE;
   const mode = body.mode === undefined ? "transit" : body.mode;
   const workLocations = Array.isArray(body.workLocations)
     ? body.workLocations

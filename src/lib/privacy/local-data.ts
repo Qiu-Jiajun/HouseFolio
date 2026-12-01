@@ -18,6 +18,7 @@ export type LocalHouseFolioDataExport = {
 };
 
 export const HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  { key: "housefolio:user-preferences", label: "Search preferences" },
   { key: "housefolio:rent-map-samples", label: "Rent map samples" },
   {
     key: "housefolio:listings",

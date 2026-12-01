@@ -75,7 +75,13 @@ export interface CalculateCommuteInput {
   listingId?: string;
 }
 
-export interface CalculateCommuteResult {
+export interface TransitDetails {
+  walkingDistanceMeters?: number;
+  transferCount?: number;
+  transitCostYuan?: number;
+}
+
+export interface CalculateCommuteResult extends TransitDetails {
   provider: LbsProviderName;
   isMock: boolean;
   mode: LbsTravelMode;

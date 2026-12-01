@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { transitDetailText, zhCN } from "@/content/zh-cn";
 import {
   getCommuteResultsForListing,
   upsertCommuteResult,
 } from "@/lib/local-store/commute-results";
 import { ensureAutoTransitCommuteForListing } from "@/lib/lbs/auto-commute";
+import { getSelectedCityCode } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import type { MapLocationRef } from "@/types/map-location";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
@@ -253,7 +254,7 @@ export function ListingCommutePanel({
               locationRef: anchorPin,
             }),
           ),
-          city: "北京",
+          city: getSelectedCityCode(),
           mode: selectedMode,
         }),
       });
@@ -594,7 +595,7 @@ export function ListingCommutePanel({
                 </div>
 
                 <p className="mt-4 rounded-lg bg-slate-950/70 px-3 py-2 text-sm leading-6 text-slate-200">
-                  {result.summary}
+                  {[result.summary, transitDetailText(result)].filter(Boolean).join(" · ")}
                 </p>
                 <p className="mt-2 text-xs text-slate-500">
                   {zhCN.listingDetailView.l1.storedAt}:{" "}

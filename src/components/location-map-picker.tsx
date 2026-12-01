@@ -1,5 +1,7 @@
 "use client";
 
+import { useSelectedCityCode } from "@/components/use-selected-city";
+import { getCityConfig } from "@/lib/lbs/city-config";
 import {
   useCallback,
   useEffect,
@@ -72,11 +74,13 @@ function getPoiDistrict(poi: AmapPoi): string {
 
 export function LocationMapPicker({
   isOpen,
-  city = "北京",
+  city: cityOverride,
   initialKeyword = "",
   onSelect,
   onClose,
 }: LocationMapPickerProps) {
+  const selectedCity = useSelectedCityCode();
+  const city = cityOverride ?? getCityConfig(selectedCity).name;
   const reactId = useId().replaceAll(":", "");
   const titleId = `${reactId}-location-map-picker-title`;
   const searchInputRef = useRef<HTMLInputElement>(null);

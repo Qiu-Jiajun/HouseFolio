@@ -1,3 +1,4 @@
+import { getSelectedCityCode } from "@/lib/local-store/user-preferences";
 import type { Listing } from "@/types/listing";
 import type { WorkLocation } from "@/types/work-location";
 import type { SaveCommuteResultInput } from "@/types/commute-result";
@@ -13,8 +14,8 @@ let serviceUnavailableInSession = false;
 function publicAnchor({id,name,addressHint,locationRef}: Anchor) {
   return {id,name,addressHint,locationRef};
 }
-export function commutePreviewKey(origin: Origin, anchors: Anchor[]) {
-  return JSON.stringify([origin.addressHint, origin.district, origin.locationRef, anchors.slice(0,3).map(publicAnchor)]);
+export function commutePreviewKey(origin: Origin, anchors: Anchor[], city = getSelectedCityCode()) {
+  return JSON.stringify([city, origin.addressHint, origin.district, origin.locationRef, anchors.slice(0,3).map(publicAnchor)]);
 }
 export async function previewTransitCommute({addressHint,district,locationRef,workLocations,city,signal}: Origin & {
   workLocations: Anchor[]; city?: string; signal?: AbortSignal;
@@ -23,7 +24,7 @@ export async function previewTransitCommute({addressHint,district,locationRef,wo
   const res = await fetch("/api/lbs/commute/transit", {
     method: "POST", signal, headers: {"Content-Type":"application/json"},
     body: JSON.stringify({listing: {id:"intake-preview", title:"通勤", addressHint: addressHint || locationRef?.label, district, locationRef},
-      workLocations: workLocations.slice(0,3).map(publicAnchor), city: city ?? "北京", mode:"transit"}),
+      workLocations: workLocations.slice(0,3).map(publicAnchor), city: city ?? getSelectedCityCode(), mode:"transit"}),
   });
   if (res.status === 503) serviceUnavailableInSession = true;
   if (!res.ok) return [];
@@ -31,17 +32,19 @@ export async function previewTransitCommute({addressHint,district,locationRef,wo
   return data.results;
 }
 export async function ensureAutoTransitCommuteForListing(listing: Origin & Pick<Listing,"id">, options?: {city?:string}) {
+  const selectedCity = getSelectedCityCode();
+  const city = options?.city ?? selectedCity;
   const cached = getCommuteResultsForListing(listing.id);
   const anchors = loadWorkLocations().slice(0,3).filter(a => !cached.some(r => r.mode === "transit" && r.anchorId === a.id));
-  const key = listing.id + commutePreviewKey(listing, anchors);
+  const key = listing.id + commutePreviewKey(listing, anchors, city);
   if (serviceUnavailableInSession || !(listing.addressHint || listing.locationRef) || !anchors.length || inFlightKeys.has(key))
     return {status:"skipped"} as const;
   inFlightKeys.add(key);
   try {
-    const results = await previewTransitCommute({...listing, workLocations: anchors, city: options?.city});
+    const results = await previewTransitCommute({...listing, workLocations: anchors, city});
     const current = loadLocalListings().find(item => item.id === listing.id);
     const currentAnchors = loadWorkLocations();
-    if (!current || commutePreviewKey(current, []) !== commutePreviewKey(listing, [])) return {status:"skipped"} as const;
+    if (getSelectedCityCode() !== selectedCity || !current || commutePreviewKey(current, []) !== commutePreviewKey(listing, [])) return {status:"skipped"} as const;
     for (const result of results) {
       const previous = anchors.find(a => a.id === result.anchorId);
       const latest = currentAnchors.find(a => a.id === result.anchorId);

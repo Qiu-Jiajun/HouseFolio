@@ -1,3 +1,4 @@
+import { getCityConfig } from "@/lib/lbs/city-config";
 import { rankPoiCandidates } from "./rank-poi";
 import type {
   CalculateCommuteInput,
@@ -54,11 +55,12 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function createMockCoordinate(input: GeocodeAddressInput): LbsCoordinate {
-  const seed = hashText(`${input.city ?? "北京"}-${input.addressHint}`);
+  const city = getCityConfig(input.city);
+  const seed = hashText(`${city.code}-${input.addressHint}`);
 
   return {
-    latitude: roundCoordinate(39.82 + (seed % 2400) / 10000),
-    longitude: roundCoordinate(116.2 + ((seed >>> 8) % 2800) / 10000),
+    latitude: roundCoordinate(city.center[1] - 0.12 + (seed % 2400) / 10000),
+    longitude: roundCoordinate(city.center[0] - 0.14 + ((seed >>> 8) % 2800) / 10000),
   };
 }
 
@@ -97,7 +99,7 @@ export const mockLbsProvider: LbsProvider = {
       provider: "mock",
       isMock: true,
       addressHint: input.addressHint,
-      formattedAddress: `${input.city ?? "北京"} · ${input.addressHint}`,
+      formattedAddress: `${getCityConfig(input.city).name} · ${input.addressHint}`,
       precision: input.precision ?? "unknown",
       coordinate: createMockCoordinate(input),
       confidence: 0.7,
@@ -107,7 +109,7 @@ export const mockLbsProvider: LbsProvider = {
   async resolveLocationCandidates(input) {
     const name = input.query;
     return { provider: "mock", isMock: true, ...rankPoiCandidates(input, [{
-      poiId: "mock-" + name, name, district: input.districtHint ?? "", address: name,
+      poiId: "mock-" + getCityConfig(input.city).code + "-" + name, name, district: input.districtHint ?? "", address: name,
       provider: "mock", isMock: true, matchConfidence: "high",
     }]) };
   },
@@ -121,7 +123,7 @@ export const mockLbsProvider: LbsProvider = {
       suggestions: keywords
         ? [
             {
-              id: `mock-location-${hashText(keywords)}`,
+              id: `mock-location-${getCityConfig(input.city).code + "-" + hashText(keywords)}`,
               name: keywords,
               district: "",
               address: "模拟位置候选",
@@ -141,6 +143,11 @@ export const mockLbsProvider: LbsProvider = {
       provider: "mock",
       isMock: true,
       mode: input.mode,
+      ...(input.mode === "transit" && {
+        walkingDistanceMeters: Math.min(800, Math.round(distanceMeters * 0.12)),
+        transferCount: distanceMeters < 8000 ? 0 : 1,
+        transitCostYuan: distanceMeters < 10000 ? 3 : 5,
+      }),
       durationMinutes,
       distanceMeters,
       summary: `Mock ${input.mode} commute${input.anchorName ? ` to ${input.anchorName}` : ""}: ${durationMinutes} min`,

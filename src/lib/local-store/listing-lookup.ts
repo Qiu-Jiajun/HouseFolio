@@ -27,43 +27,19 @@ function getSubjectiveAverageScore(
   return (ratings.light + ratings.quiet + ratings.decoration) / 3;
 }
 
-function getCachedTransitCommuteMinutes(listingId: string): number | null {
-  const transitResults = getCommuteResultsForListing(listingId).filter(
-    (result) =>
-      result.mode === "transit" &&
-      typeof result.durationMinutes === "number" &&
-      !Number.isNaN(result.durationMinutes)
-  );
-
-  if (transitResults.length === 0) {
-    return null;
-  }
-
-  const shortestTransitMinutes = Math.min(
-    ...transitResults.map((result) => result.durationMinutes)
-  );
-
-  return Math.round(shortestTransitMinutes);
-}
-
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
   return listings.map((listing) => {
-    const cachedTransitCommuteMinutes = getCachedTransitCommuteMinutes(
-      listing.id
-    );
+    const shortest = getCommuteResultsForListing(listing.id)
+      .filter(result => result.mode === "transit" && Number.isFinite(result.durationMinutes))
+      .sort((a, b) => a.durationMinutes - b.durationMinutes)[0];
 
-    if (cachedTransitCommuteMinutes === null) {
-      return {
-        ...listing,
-        commuteSource:
-          typeof listing.commuteMinutes === "number" ? "listing" : undefined,
-      };
-    }
-
+    if (!shortest) return { ...listing, commuteSource: listing.commuteMinutes !== undefined ? "listing" : undefined };
+    const { walkingDistanceMeters, transferCount, transitCostYuan } = shortest;
     return {
       ...listing,
-      commuteMinutes: cachedTransitCommuteMinutes,
+      commuteMinutes: Math.round(shortest.durationMinutes),
       commuteSource: "cachedTransit",
+      transitDetails: { walkingDistanceMeters, transferCount, transitCostYuan },
     };
   });
 }

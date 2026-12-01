@@ -6,8 +6,8 @@ import type { AmapPolygonPath } from "@/lib/lbs/amap-js-api-loader";
 import type { RentGrid, RentPoint } from "@/types/rent-map";
 import { rentMapCopy as c } from "@/content/zh-cn";
 
-export function RentMapCanvas({ points, grids, work, range, onPoint, onGrid }: {
-  points: RentPoint[]; grids: RentGrid[]; work?: MapLocationRef; range: AmapPolygonPath[];
+export function RentMapCanvas({ city, points, grids, work, range, onPoint, onGrid }: {
+  city: string; points: RentPoint[]; grids: RentGrid[]; work?: MapLocationRef; range: AmapPolygonPath[];
   onPoint: (point: RentPoint) => void; onGrid: (grid: RentGrid) => void;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -20,12 +20,12 @@ export function RentMapCanvas({ points, grids, work, range, onPoint, onGrid }: {
   useEffect(() => {
     let active = true;
     createRentMapView(container.current!, (point) => handlers.current.onPoint(point),
-      (grid) => handlers.current.onGrid(grid)).then((result) => {
+      (grid) => handlers.current.onGrid(grid), city).then((result) => {
       if (!active) { result.destroy(); return; }
       view.current = result; setReady(true);
     }).catch(() => { if (active) setError(c.mapError); });
     return () => { active = false; view.current?.destroy(); view.current = null; };
-  }, [attempt]);
+  }, [attempt, city]);
   useEffect(() => { if (ready) view.current?.render(points, grids, work, range); }, [ready, points, grids, work, range]);
   return <div className="hf-rent-map-canvas">
     <div ref={container} className="hf-rent-map-surface" aria-label={c.mapLabel} />

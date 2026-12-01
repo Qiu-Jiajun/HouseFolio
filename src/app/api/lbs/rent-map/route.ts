@@ -1,3 +1,4 @@
+import { resolveCityCode } from "@/lib/lbs/city-config";
 import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
 import { isMapLocationRef } from "@/types/map-location";
@@ -10,11 +11,13 @@ export async function POST(request: Request) {
     body = JSON.parse(raw);
   } catch { return Response.json({ message: "请求格式无效。" }, { status: 400 }); }
   if (!body || typeof body !== "object") return Response.json({ message: "请求格式无效。" }, { status: 400 });
+  const city = resolveCityCode(body.city);
+  if (!city) return Response.json({ message: "invalid_city" }, { status: 400 });
   try {
     if (body.action === "locate") {
       if (typeof body.addressHint !== "string" || body.addressHint.trim().length < 2 || body.addressHint.length > 150)
         return Response.json({ message: "请填写 2–150 字的位置。" }, { status: 400 });
-      const result = await geocodeAddress({ addressHint: body.addressHint.trim(), city: "北京" });
+      const result = await geocodeAddress({ addressHint: body.addressHint.trim(), city });
       if (result.isMock) return Response.json({ message: "演示位置不能用作真实地图定位。" }, { status: 503 });
       return Response.json({ location: {
         ...result.coordinate, provider: "amap", coordinateSystem: "GCJ-02",
@@ -27,7 +30,7 @@ export async function POST(request: Request) {
       return Response.json({ message: "路线参数无效。" }, { status: 400 });
     const result = await calculateCommute({
       origin: body.origin, destination: body.destination, mode: body.mode,
-      city: "010", destinationCity: "010", departureTime: body.departureTime || undefined,
+      city, destinationCity: city, departureTime: body.departureTime || undefined,
     });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

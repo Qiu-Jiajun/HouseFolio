@@ -1,3 +1,4 @@
+import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { rankPoiCandidates } from "./rank-poi";
 import type { ResolvedPoiCandidate } from "@/types/listing-intake";
 import { isMapLocationRef } from "@/types/map-location";
@@ -68,6 +69,7 @@ interface AmapTransitPlan {
   distance?: string;
   cost?: string;
   walking_distance?: string;
+  segments?: { bus?: { buslines?: unknown[] }; railway?: { id?: string; name?: string } }[];
 }
 
 interface AmapTransitRoute {
@@ -212,6 +214,12 @@ function parsePositiveNumber(value: number | string | undefined): number | null 
   return parsed;
 }
 
+function optionalNonnegative(value: unknown): number | undefined {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : undefined;
+}
+
 function inferPrecision(level: string | undefined, fallback?: LbsAddressPrecision): LbsAddressPrecision {
   if (fallback && fallback !== "unknown") {
     return fallback;
@@ -304,7 +312,7 @@ function createInputTipsUrl(input: SuggestLocationsInput): string {
 
 function createTransitCommuteUrl(input: CalculateCommuteInput): string {
   const url = new URL("https://restapi.amap.com/v3/direction/transit/integrated");
-  const city = input.city?.trim() || "北京";
+  const city = input.city?.trim() || DEFAULT_CITY_CODE;
 
   url.searchParams.set("key", getAmapApiKey());
   url.searchParams.set("origin", formatCoordinate(input.origin));
@@ -521,10 +529,17 @@ export const amapLbsProvider: LbsProvider = {
 
       const durationMinutes = Math.ceil(durationSeconds / 60);
 
+      const rideCount = firstTransit.segments?.filter(segment =>
+        segment.bus?.buslines?.length || segment.railway?.id || segment.railway?.name
+      ).length;
+
       return {
         provider: "amap",
         isMock: false,
         mode: "transit",
+        walkingDistanceMeters: optionalNonnegative(firstTransit.walking_distance),
+        transitCostYuan: optionalNonnegative(firstTransit.cost),
+        transferCount: rideCount ? rideCount - 1 : undefined,
         durationMinutes,
         distanceMeters: Math.round(distanceMeters),
         summary: createCommuteSummary("transit", input, durationMinutes, distanceMeters),

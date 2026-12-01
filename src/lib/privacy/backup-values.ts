@@ -1,3 +1,4 @@
+import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
 import { isMapLocationRef } from "@/types/map-location";
 import { listingRentalFieldValidators } from "@/types/listing";
 import { parseRentSamples } from "@/lib/rent-map/data";
@@ -22,6 +23,7 @@ function isWebUrl(value: string) {
 export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown, legacy = false) {
   let value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
   function invalid(): never { throw new Error(key + " 数据格式无效。"); }
+  if (key === "housefolio:user-preferences") return normalizeUserPreferences(value);
   if (key === "housefolio:legacy-mock-listings-cleaned-v1") {
     return typeof value === "boolean" ? value : invalid();
   }
@@ -76,6 +78,10 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (![row.id, row.listingId, row.anchorName].every(id) || !text(row.summary) || !text(row.calculatedAt) ||
           !["transit", "driving", "walking", "cycling"].includes(String(row.mode)) ||
           !["amap", "mock"].includes(String(row.provider)) || typeof row.isMock !== "boolean" ||
+          ["walkingDistanceMeters", "transferCount", "transitCostYuan"].some(field => {
+            const number = row[field];
+            return number !== undefined && !(typeof number === "number" && Number.isFinite(number) && number >= 0);
+          }) ||
           ![row.durationMinutes, row.distanceMeters].every(v => typeof v === "number" && Number.isFinite(v) && v >= 0)) return invalid();
         break;
     }
