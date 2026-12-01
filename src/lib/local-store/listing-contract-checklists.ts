@@ -34,7 +34,11 @@ export function normalizeContractChecklists(value: unknown): ContractChecklistIt
 
 function readItems(): ContractChecklistItem[] {
   if (typeof window === "undefined") return [];
-  return normalizeContractChecklists(JSON.parse(window.localStorage.getItem(CONTRACT_CHECKLIST_KEY) ?? "[]"));
+  try {
+    return normalizeContractChecklists(JSON.parse(window.localStorage.getItem(CONTRACT_CHECKLIST_KEY) ?? "[]"));
+  } catch {
+    return [];
+  }
 }
 
 function writeItems(items: ContractChecklistItem[]) {

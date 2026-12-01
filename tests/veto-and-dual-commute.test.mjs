@@ -41,12 +41,23 @@ test("真实成本和聚合时长触发准确差额，未知或待核实的居�
     violated: true, reasons: [{ code: "budget", excess: 480 }, { code: "commute", excess: 15 }, { code: "utilities" },
       { code: "elevator" }, { code: "sublease" }],
   });
-  assert.deepEqual(evaluateListingVeto({ rent: 4850, hasElevator: "unknown", ownershipType: "unknown", utilityType: "submetered" }, limits,
+  assert.deepEqual(evaluateListingVeto({ rent: 4850, hasElevator: "unknown", ownershipType: "unknown", utilityType: "unknown" }, limits,
     { minutes: 70 }), { violated: false, reasons: [] });
   assert.deepEqual(evaluateListingVeto({ commuteMinutes: 100 }, limits).reasons, []);
   assert.deepEqual(evaluateListingVeto({ commuteMinutes: 80 }, { maxCommuteMinutes: 70 }).reasons, [{ code: "commute", excess: 10 }]);
   assert.equal(evaluateListingVeto({ utilityType: "mixed" }, limits).violated, true);
   assert.equal(evaluateListingVeto({}, limits).violated, false);
+});
+
+test("必选民水民电时识别自计价，已知民用与待确认口径保留", () => {
+  const required = { requireCivilUtilities: true };
+  for (const utilityType of ["submetered", "commercial", "mixed"]) {
+    assert.deepEqual(evaluateListingVeto({ utilityType }, required).reasons, [{ code: "utilities" }]);
+  }
+  for (const utilityType of ["civil", "unknown", undefined]) {
+    assert.deepEqual(evaluateListingVeto({ utilityType }, required).reasons, []);
+  }
+  assert.equal(evaluateListingVeto({ utilityType: "submetered" }, {}).violated, false);
 });
 
 test("决策偏好可随设置备份往返，拒绝非法类型、数值和模式，保留旧城市配置", async () => {

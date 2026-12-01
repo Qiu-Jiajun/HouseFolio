@@ -25,9 +25,15 @@ const inflate: Inflater = async data => {
 function xmlText(paragraph: string) {
   const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
   return [...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(match =>
-    match[1].replace(/&(amp|lt|gt|quot|apos|#x[\da-f]+|#\d+);/gi, (_, entity: string) =>
-      entities[entity] ?? String.fromCodePoint(entity.startsWith("#x") ? parseInt(entity.slice(2), 16) : Number(entity.slice(1))),
-    ),
+    match[1].replace(/&(amp|lt|gt|quot|apos|#x[\da-f]+|#\d+);/gi, (original, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (entities[lower]) return entities[lower];
+      const point = lower.startsWith("#x") ? parseInt(lower.slice(2), 16) : Number(lower.slice(1));
+      if (point === 9 || point === 10 || point === 13 ||
+          (point >= 0x20 && point <= 0xd7ff) || (point >= 0xe000 && point <= 0xfffd) ||
+          (point >= 0x10000 && point <= 0x10ffff)) return String.fromCodePoint(point);
+      return original;
+    }),
   ).join("");
 }
 

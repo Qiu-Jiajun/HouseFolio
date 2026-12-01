@@ -94,6 +94,22 @@ test("本地 TXT、MD、压缩 DOCX 多段含实体；扫描 PDF、格式和大�
   assert.equal(checkPdfText("本合同租期为十二个月"), "本合同租期为十二个月");
 });
 
+test("DOCX 同时解码大写命名和数字实体，越界码点保留原文供核对", async () => {
+  const { extractDocxText } = load("@/lib/contract/document-extract");
+  const xml = "<w:p><w:r><w:t>&AMP;&LT;&#X4E2D;&#20013;&#x110000;&#xD800;</w:t></w:r></w:p>";
+  assert.equal(await extractDocxText(docx(xml)), "&<中中&#x110000;&#xD800;");
+});
+
+test("损坏签前待办读取回退，备份导入仍严格校验", t => {
+  const { parseHouseFolioLocalDataImportJson } = load("@/lib/privacy/local-data-import");
+  let raw = "{";
+  globalThis.window = { localStorage: { getItem: () => raw } };
+  t.after(() => { delete globalThis.window; });
+  for (raw of ["{", "{}", "[null]"]) assert.deepEqual(store.getListingContractChecklist("a"), []);
+  assert.throws(() => store.normalizeContractChecklists([null]));
+  assert.equal(parseHouseFolioLocalDataImportJson(JSON.stringify({ [store.CONTRACT_CHECKLIST_KEY]: [null] })).ok, false);
+});
+
 test("签前待办只保存选择项，保留勾选并按房源清理", () => {
   const data = new Map([["housefolio:listings", JSON.stringify([{ id: "a", title: "甲" }, { id: "b", title: "乙" }])]]);
   globalThis.window = Object.assign(new EventTarget(), { localStorage: {

@@ -1440,7 +1440,7 @@ export const decisionLabels = {
   title: "我的找房底线", only: "仅看符合底线房源", rules: "个人底线",
   mode: {single_primary:"主要地点通勤", dual_max:"最长一方通勤", dual_sum:"两人通勤合计"},
   budget: (n: number) => `超预算 +¥${n}`, commute: (n: number) => `超通勤 +${n}分钟`,
-  utilities: "水电计费不符合底线", elevator: "无电梯不符合底线", sublease: "转租房源不符合底线",
+  utilities: "水电计费不符合底线（商用、混合或自计价）", elevator: "无电梯不符合底线", sublease: "转租房源不符合底线",
   missingRoute: "通勤路线待补齐", anchors: "各地点通勤",
 } as const;
 export const decisionPreferencesCopy = {

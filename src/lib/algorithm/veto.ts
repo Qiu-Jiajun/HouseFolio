@@ -31,7 +31,8 @@ export function evaluateListingVeto(
   if (minutes !== undefined && preferences.maxCommuteMinutes !== undefined && minutes > preferences.maxCommuteMinutes) {
     reasons.push({ code: "commute", excess: Number((minutes - preferences.maxCommuteMinutes).toFixed(2)) });
   }
-  if (preferences.requireCivilUtilities && (listing.utilityType === "commercial" || listing.utilityType === "mixed")) {
+  const utilities = listing.utilityType;
+  if (preferences.requireCivilUtilities && (utilities === "commercial" || utilities === "mixed" || utilities === "submetered")) {
     reasons.push({ code: "utilities" });
   }
   if (preferences.requireElevator && listing.hasElevator === "no") reasons.push({ code: "elevator" });

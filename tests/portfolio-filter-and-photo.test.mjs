@@ -35,6 +35,18 @@ test("压缩计划限定长边与文件大小，小图直通，HEIC 与非图片
   assert.equal(photoSizePlan(1920, 1440, 5 * 1024 * 1024 + 1).compress, true);
 });
 
+test("照片分类在服务端和损坏缓存下均可读取，混合数组保留合法分类", t => {
+  const photos = [{ listingId: "L", id: "p" }];
+  assert.deepEqual(withPhotoCategories(photos), photos);
+  let raw = "{";
+  globalThis.window = { localStorage: { getItem: () => raw } };
+  t.after(() => { delete globalThis.window; });
+  for (raw of ["{", "{}", "null"]) assert.deepEqual(withPhotoCategories(photos), photos);
+  const row = { listingId: "L", photoId: "p", category: "kitchen" };
+  raw = JSON.stringify([null, { ...row, category: "bad" }, row]);
+  assert.equal(withPhotoCategories(photos)[0].category, "kitchen");
+});
+
 test("分类与旧照片兼容，设置备份可恢复分类并支持局部清除", async () => {
   const records = new Map();
   globalThis.window = Object.assign(new EventTarget(), { localStorage: { getItem: k => records.get(k) ?? null,

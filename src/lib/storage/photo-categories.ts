@@ -1,12 +1,22 @@
-import type { ListingPhoto, PhotoCategory } from "@/types/listing-photo";
+import { isPhotoCategory, type ListingPhoto, type PhotoCategory } from "@/types/listing-photo";
 import { notifyListingChange } from "@/lib/local-store/change-events";
 
 export const PHOTO_CATEGORIES_KEY = "housefolio:photo-categories";
 type Row = { listingId: string; photoId: string; category: PhotoCategory };
 
 function read(): Row[] {
-  const raw = window.localStorage.getItem(PHOTO_CATEGORIES_KEY);
-  return raw ? JSON.parse(raw) : [];
+  if (typeof window === "undefined") return [];
+  try {
+    const rows: unknown = JSON.parse(window.localStorage.getItem(PHOTO_CATEGORIES_KEY) ?? "[]");
+    if (!Array.isArray(rows)) return [];
+    return rows.filter((row): row is Row =>
+      row !== null && typeof row === "object" &&
+      typeof row.listingId === "string" && row.listingId.trim().length > 0 &&
+      typeof row.photoId === "string" && row.photoId.trim().length > 0 &&
+      isPhotoCategory(row.category));
+  } catch {
+    return [];
+  }
 }
 
 function write(rows: Row[]) {
