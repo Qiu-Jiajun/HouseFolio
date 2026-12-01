@@ -85,7 +85,7 @@ function toScoreInput(listing: Listing): ScoreInput {
 }
 
 function getPortfolioScoreBreakdowns(listings: Listing[]): ScoreBreakdown[] {
-  const scoreInputs = listings.map(toScoreInput);
+  const scoreInputs = listings.filter(item => item.rent !== undefined && item.area !== undefined).map(toScoreInput);
   return calculatePortfolioScores(scoreInputs);
 }
 
@@ -97,7 +97,7 @@ function attachReferenceScores(listings: Listing[]): Listing[] {
 
     return {
       ...listing,
-      compositeScore: score?.totalScore ?? listing.compositeScore,
+      compositeScore: score?.totalScore,
     };
   });
 }

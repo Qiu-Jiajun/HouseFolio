@@ -1,5 +1,6 @@
 "use client";
 
+import { compareOptionalNumberAsc, compareOptionalNumberDesc } from "@/lib/algorithm/portfolio";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
@@ -182,11 +183,11 @@ function getCardTimeState(
 function sortViewingLogRows(rows: ViewingLogRow[], sortKey: SortKey) {
   return [...rows].sort((a, b) => {
     if (sortKey === "rentAsc") {
-      return a.listing.rent - b.listing.rent;
+      return compareOptionalNumberAsc(a.listing.rent, b.listing.rent);
     }
 
     if (sortKey === "rentDesc") {
-      return b.listing.rent - a.listing.rent;
+      return compareOptionalNumberDesc(a.listing.rent, b.listing.rent);
     }
 
     if (sortKey === "viewedAtDesc") {
@@ -434,12 +435,10 @@ function ViewingStatusPicker({
 
 function CardMemoControl({
   viewed,
-  group,
   record,
   onChange,
   onEdit,
 }: {
-  group: ViewingGroup;
   record: ListingViewingRecord | null;
   viewed: boolean;
   onEdit: () => void;
@@ -450,12 +449,23 @@ function CardMemoControl({
   const [isExpanded, setIsExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const source = group + ":" + savedValue;
-  const [previousSource, setPreviousSource] = useState(source);
-  if (source !== previousSource) {
-    setPreviousSource(source);
+  const source = JSON.stringify([viewed, savedValue]);
+  const [base, setBase] = useState({ source, value: savedValue });
+  const dirty = value !== base.value;
+  const conflict = source !== base.source && dirty;
+  if (source !== base.source && !dirty) {
+    setBase({ source, value: savedValue });
     setValue(savedValue);
-    setIsExpanded(false);
+  }
+  function resetToCurrent() {
+    setValue(savedValue);
+    setBase({ source, value: savedValue });
+  }
+  function saveMemo() {
+    const trimmed = value.trim();
+    if (trimmed !== savedValue) onChange(trimmed || undefined);
+    setBase({ source: JSON.stringify([viewed, trimmed]), value: trimmed });
+    setValue(trimmed);
   }
 
   useEffect(() => {
@@ -498,12 +508,13 @@ function CardMemoControl({
         onClick={() => setIsExpanded(true)}
         onFocus={() => setIsExpanded(true)}
         onBlur={() => {
-          if (value.trim() !== savedValue) onChange(value.trim() || undefined);
+          if (!conflict && dirty) saveMemo();
         }}
         rows={3}
         placeholder={copy.card.emptyMemo}
         className="mt-2 w-full resize-none overflow-hidden bg-transparent text-sm leading-6 text-[#514b40] outline-none placeholder:text-[#6f675c]"
       />
+      {conflict && <LocalEditConflict reload={resetToCurrent} overwrite={saveMemo} />}
     </div>
   );
 }
@@ -666,10 +677,9 @@ export function ViewingLogWorkbench() {
     );
   }, [listings, recordByListingId]);
 
-  function openDrawer(listing: Listing) {
+  function fillDrawer(listing: Listing) {
     const record = getListingViewingRecord(listing.id);
 
-    editor.reset(drawerVersion(listing.id));
     setSaveError("");
     setLeaveTarget(null);
     setSelectedListing(listing);
@@ -778,10 +788,14 @@ export function ViewingLogWorkbench() {
     () => selectedListing ? drawerVersion(selectedListing.id) : "",
     () => {
       const latest = getAllClientListings().find(item => item.id === selectedListing?.id);
-      if (latest) openDrawer(latest);
+      if (latest) fillDrawer(latest);
       else setSelectedListing(null);
     },
   );
+  function openDrawer(listing: Listing) {
+    fillDrawer(listing);
+    editor.reset(drawerVersion(listing.id));
+  }
   function saveDrawer(force = false): boolean {
     if (!selectedListing || !editor.canSave(force)) return false;
     setSaveError("");
@@ -1038,7 +1052,6 @@ export function ViewingLogWorkbench() {
                           <CardMemoControl
                             viewed={isListingViewed(listing.status, record)}
                             onEdit={() => setCardFeedback(null)}
-                            group={group}
                             record={record}
                             onChange={(value) =>
                               handleCardMemoChange(listing, record, value)
@@ -1050,8 +1063,7 @@ export function ViewingLogWorkbench() {
                                 {copy.card.rent}
                               </p>
                               <p className="mt-1 text-base font-semibold leading-6 text-[#272318]">
-                                {zhCN.common.currencyCny}
-                                {listing.rent}
+                                {listing.rent === undefined ? "待补充" : zhCN.common.currencyCny + listing.rent}
                               </p>
                             </div>
                             <div className="rounded-2xl border border-[#eadfcd] bg-white/75 px-4 py-3">

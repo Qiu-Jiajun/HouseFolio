@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
+import { AddListingForm } from "./add-listing-form";
 import { ListingNotesPanel } from "@/components/listing-notes-panel";
 import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
@@ -135,6 +136,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const [scoreBreakdown, setScoreBreakdown] = useState<
     ScoreBreakdown | undefined
   >(undefined);
+  const [editing, setEditing] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -228,7 +230,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 text-sm text-slate-500">
-                {listing.district} / {listing.addressHint}
+                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
               </p>
               <h1 className="hf-title">{listing.title}</h1>
             </div>
@@ -244,8 +246,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
                 {zhCN.listingDetailView.summaryCards.monthlyRent}
               </p>
               <p className="mt-2 text-2xl font-semibold text-white">
-                {zhCN.common.currencyCny}
-                {listing.rent}
+                {listing.rent === undefined ? "待补充" : zhCN.common.currencyCny + listing.rent}
               </p>
             </div>
 
@@ -254,8 +255,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
                 {zhCN.listingDetailView.summaryCards.area}
               </p>
               <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.area}
-                {zhCN.common.sqm}
+                {listing.area === undefined ? "待补充" : listing.area + zhCN.common.sqm}
               </p>
             </div>
 
@@ -264,7 +264,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
                 {zhCN.listingDetailView.summaryCards.layout}
               </p>
               <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.layout}
+                {listing.layout || "待补充"}
               </p>
             </div>
           </div>
@@ -281,6 +281,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           ) : null}
         </div>
 
+        <button className="hf-secondary-action" type="button" onClick={() => setEditing(!editing)}>{editing ? "收起编辑" : "编辑基础信息"}</button>
+        {editing && <AddListingForm initial={listing} onSaved={() => { setEditing(false); refreshListingState(listing.id); }} />}
         <ListingStatusPanel
           listingId={listing.id}
           status={listing.status}
@@ -314,6 +316,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
         <div id="detail-commute" className="hf-detail-section">
           <ListingCommutePanel
+            key={JSON.stringify([listing.id, listing.district, listing.addressHint, listing.locationRef])}
             listingId={listing.id}
             listingTitle={listing.title}
             addressHint={listing.addressHint}

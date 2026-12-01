@@ -36,7 +36,7 @@ export function ListingCard({
             </Link>
           </h2>
           <p className="hf-muted mt-1 text-sm">
-            {listing.district} · {listing.addressHint}
+            {[listing.district, listing.addressHint].filter(Boolean).join(" · ") || "位置待补充"}
           </p>
         </div>
         {selectable ? (
@@ -62,10 +62,10 @@ export function ListingCard({
         <div>
           <dt className="hf-muted text-xs">{zhCN.listingCard.fields.rent}</dt>
           <dd className="mt-1 text-2xl font-semibold tabular-nums">
-            ¥{listing.rent.toLocaleString("zh-CN")}
-            <span className="hf-muted ml-1 text-xs font-normal">
+            {listing.rent === undefined ? "待补充" : "¥" + listing.rent.toLocaleString("zh-CN")}
+            {listing.rent !== undefined && <span className="hf-muted ml-1 text-xs font-normal">
               /{zhCN.common.month}
-            </span>
+            </span>}
           </dd>
         </div>
         <div>
@@ -88,10 +88,9 @@ export function ListingCard({
       </dl>
       <div className="hf-muted mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <span>
-          {listing.area}
-          {zhCN.common.sqm}
+          {listing.area === undefined ? "待补充" : listing.area + zhCN.common.sqm}
         </span>
-        <span>{listing.layout}</span>
+        <span>{listing.layout || "待补充"}</span>
         <span>
           {zhCN.listingCard.fields.referenceScore}{" "}
           {typeof listing.compositeScore === "number"

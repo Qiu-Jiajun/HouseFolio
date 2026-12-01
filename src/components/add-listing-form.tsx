@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LocationMapPicker } from "@/components/location-map-picker";
@@ -9,8 +9,10 @@ import {
   LocationSuggestionInput,
   type LocationSelection,
 } from "@/components/location-suggestion-input";
-import { locationMapPickerCopy, uiCopy, zhCN } from "@/content/zh-cn";
-import { saveLocalListing } from "@/lib/local-store/listings";
+import { localEditCopy, locationMapPickerCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import { loadLocalListings, updateLocalListing, saveLocalListing } from "@/lib/local-store/listings";
 import type { Listing, ListingSourcePlatform } from "@/types/listing";
 
 const hasAmapJsApiKey = Boolean(
@@ -162,7 +164,7 @@ type FormField =
 
 const customLayoutChoice = "custom";
 
-export function AddListingForm() {
+export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSaved?: () => void } = {}) {
   const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<FormField, string>>
@@ -185,6 +187,31 @@ export function AddListingForm() {
   const layout =
     layoutChoice === customLayoutChoice ? customLayout : layoutChoice;
 
+  const listingId = initial?.id;
+  const stored = () => loadLocalListings().find(item => item.id === listingId);
+  const version = () => JSON.stringify(stored() ?? null);
+  function hydrate() {
+    const latest = stored();
+    if (!latest) return;
+    setTitle(latest.title);
+    setRent(latest.rent?.toString() ?? "");
+    setArea(latest.area?.toString() ?? "");
+    setLayoutChoice(latest.layout ? customLayoutChoice : "");
+    setCustomLayout(latest.layout);
+    setDistrict(latest.district);
+    setAddressHint(latest.addressHint);
+    setSourceUrl(latest.sourceUrl ?? "");
+    setSourcePlatform(latest.sourcePlatform);
+  }
+  const editor = useLocalEditor(version, hydrate);
+  const { reset } = editor;
+  useEffect(() => {
+    if (!listingId) return;
+    const timer = window.setTimeout(() => { hydrate(); reset(version()); }, 0);
+    return () => window.clearTimeout(timer);
+    // Form state follows the opened record or a resolved external change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, reset]);
   function handleLocationSelect(suggestion: LocationSelection) {
     setAddressHint(formatSuggestionValue(suggestion));
 
@@ -200,23 +227,28 @@ export function AddListingForm() {
     });
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function save(form: HTMLFormElement | null, force = false) {
+    if (initial && !editor.canSave(force)) return;
     setError("");
 
     if (isSaving) return;
     const errors: Partial<Record<FormField, string>> = {};
-    if (!title.trim()) errors.title = zhCN.addListingForm.errors.titleRequired;
-    if (!rent.trim() || !Number.isFinite(Number(rent)) || Number(rent) <= 0)
+    let url: URL | undefined;
+    if (sourceUrl.trim()) {
+      try {
+        url = new URL(sourceUrl.trim());
+        if (!["http:", "https:"].includes(url.protocol)) throw new Error();
+      } catch {
+        setError(localEditCopy.invalidLink);
+        form?.querySelector<HTMLInputElement>('[type="url"]')?.focus();
+        return;
+      }
+    }
+    if (!url && !title.trim()) errors.title = zhCN.addListingForm.errors.titleRequired;
+    if (rent.trim() && !(Number.isFinite(+rent) && +rent > 0))
       errors.rent = zhCN.addListingForm.errors.validRentRequired;
-    if (!area.trim() || !Number.isFinite(Number(area)) || Number(area) <= 0)
+    if (area.trim() && !(Number.isFinite(+area) && +area > 0))
       errors.area = zhCN.addListingForm.errors.validAreaRequired;
-    if (!layout.trim())
-      errors.layout = zhCN.addListingForm.errors.layoutRequired;
-    if (!district.trim())
-      errors.district = zhCN.addListingForm.errors.districtRequired;
-    if (!addressHint.trim())
-      errors.addressHint = zhCN.addListingForm.errors.addressHintRequired;
     setFieldErrors(errors);
     const firstError = Object.keys(errors)[0] as FormField | undefined;
     if (firstError) {
@@ -227,30 +259,33 @@ export function AddListingForm() {
           : firstError === "layout" && layoutChoice === customLayoutChoice
             ? "listing-layout-custom"
             : "listing-" + firstError;
-      event.currentTarget
-        .querySelector<HTMLInputElement>("#" + inputId)
+      form?.querySelector<HTMLInputElement>("#" + inputId)
         ?.focus();
       return;
     }
     setIsSaving(true);
 
-    const listing: Listing = {
-      id: `listing-${Date.now()}`,
-      title: title.trim(),
+    const fields = {
+      title: title.trim() || url?.hostname || "",
       sourcePlatform,
       sourceUrl: sourceUrl.trim() || undefined,
-      rent: Number(rent),
-      area: Number(area),
+      rent: rent.trim() ? Number(rent) : undefined,
+      area: area.trim() ? Number(area) : undefined,
       layout: layout.trim(),
       district: district.trim(),
       addressHint: addressHint.trim(),
-      status: "draft",
-      createdAt: new Date().toISOString().slice(0, 10),
     };
 
     try {
-      saveLocalListing(listing);
-      router.push("/portfolio/" + encodeURIComponent(listing.id));
+      if (initial) {
+        updateLocalListing(initial.id, fields);
+        editor.reset(version());
+        onSaved?.();
+      } else {
+        const id = "listing-" + crypto.randomUUID();
+        saveLocalListing({ ...fields, id, status: "draft", createdAt: new Date().toISOString() });
+        router.push("/portfolio/" + encodeURIComponent(id));
+      }
     } catch {
       setError(uiCopy.saveError);
       setIsSaving(false);
@@ -261,7 +296,8 @@ export function AddListingForm() {
     <form
       key="add-listing-form"
       noValidate
-      onSubmit={handleSubmit}
+      onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); save(event.currentTarget); }}
+      onChange={editor.markDirty}
       aria-busy={isSaving}
       onInput={(event) => {
         const input = event.target as HTMLInputElement;
@@ -276,13 +312,14 @@ export function AddListingForm() {
     >
       <div className="mb-6">
         <h2 className="text-2xl font-semibold text-white">
-          {zhCN.addListingForm.title}
+          {initial ? localEditCopy.edit : zhCN.addListingForm.title}
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           {zhCN.addListingForm.description}
         </p>
       </div>
 
+      {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => save(null, true)} />}
       {error ? (
         <div
           role="alert"
@@ -292,17 +329,29 @@ export function AddListingForm() {
         </div>
       ) : null}
 
-      <p className="hf-muted mb-5 text-sm">{uiCopy.formHint}</p>
+      <p className="hf-muted mb-5 text-sm">{localEditCopy.linkHint}</p>
       <div className="grid gap-5 md:grid-cols-2">
+        <label className="block md:col-span-2">
+          <span className="text-sm text-slate-300">
+            {zhCN.addListingForm.fields.sourceUrl.label}{" "}
+            <span className="hf-muted text-xs">({uiCopy.optional})</span>
+          </span>
+          <input
+            type="url"
+            id="listing-source-url"
+            value={sourceUrl}
+            onChange={(event) => setSourceUrl(event.target.value)}
+            placeholder={zhCN.addListingForm.fields.sourceUrl.placeholder}
+            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+          />
+        </label>
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.title.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </span>
           <input
             id="listing-title"
             name="title"
-            required
             aria-invalid={Boolean(fieldErrors.title)}
             aria-describedby={
               fieldErrors.title ? "listing-title-error" : undefined
@@ -352,12 +401,10 @@ export function AddListingForm() {
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.rent.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </span>
           <input
             id="listing-rent"
             name="rent"
-            required
             aria-invalid={Boolean(fieldErrors.rent)}
             aria-describedby={
               fieldErrors.rent ? "listing-rent-error" : undefined
@@ -380,12 +427,10 @@ export function AddListingForm() {
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.area.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </span>
           <input
             id="listing-area"
             name="area"
-            required
             aria-invalid={Boolean(fieldErrors.area)}
             aria-describedby={
               fieldErrors.area ? "listing-area-error" : undefined
@@ -408,12 +453,10 @@ export function AddListingForm() {
         <div className="block">
           <label htmlFor="listing-layout" className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.layout.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </label>
           <select
             id="listing-layout"
             name="layout"
-            required
             aria-invalid={
               Boolean(fieldErrors.layout) && layoutChoice !== customLayoutChoice
             }
@@ -460,7 +503,6 @@ export function AddListingForm() {
                 ref={customLayoutRef}
                 id="listing-layout-custom"
                 name="layout"
-                required
                 aria-invalid={Boolean(fieldErrors.layout)}
                 aria-describedby={
                   fieldErrors.layout ? "listing-layout-error" : undefined
@@ -482,12 +524,10 @@ export function AddListingForm() {
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.district.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </span>
           <input
             id="listing-district"
             name="district"
-            required
             aria-invalid={Boolean(fieldErrors.district)}
             aria-describedby={
               fieldErrors.district ? "listing-district-error" : undefined
@@ -518,7 +558,6 @@ export function AddListingForm() {
             className="text-sm text-slate-300"
           >
             {zhCN.addListingForm.fields.addressHint.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.required})</span>
           </label>
           <LocationSuggestionInput
             id="listing-address-hint"
@@ -548,18 +587,7 @@ export function AddListingForm() {
           ) : null}
         </div>
 
-        <label className="block md:col-span-2">
-          <span className="text-sm text-slate-300">
-            {zhCN.addListingForm.fields.sourceUrl.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.optional})</span>
-          </span>
-          <input
-            value={sourceUrl}
-            onChange={(event) => setSourceUrl(event.target.value)}
-            placeholder={zhCN.addListingForm.fields.sourceUrl.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
-          />
-        </label>
+
       </div>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -568,7 +596,7 @@ export function AddListingForm() {
           disabled={isSaving}
           className="hf-button hf-button-primary"
         >
-          {isSaving ? uiCopy.saving : zhCN.addListingForm.actions.save}
+          {isSaving ? uiCopy.saving : initial ? "保存修改" : zhCN.addListingForm.actions.save}
         </button>
 
         <Link

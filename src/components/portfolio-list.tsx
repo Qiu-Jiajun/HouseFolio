@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
 import { ListingCard } from "@/components/listing-card";
@@ -77,9 +78,11 @@ export function PortfolioList() {
     }
 
     void loadListings();
+    const off = subscribeToListingChanges(() => setListings(getAllClientListings()));
 
     return () => {
       isActive = false;
+      off();
     };
   }, [loadAttempt]);
 
@@ -93,14 +96,8 @@ export function PortfolioList() {
   }, [listings, statusFilter, sortKey]);
 
   const averageVisibleRent = useMemo(() => {
-    if (visibleListings.length === 0) {
-      return 0;
-    }
-
-    return Math.round(
-      visibleListings.reduce((sum, item) => sum + item.rent, 0) /
-        visibleListings.length,
-    );
+    const rents = visibleListings.flatMap(item => item.rent === undefined ? [] : [item.rent]);
+    return rents.length ? Math.round(rents.reduce((sum, rent) => sum + rent, 0) / rents.length) : undefined;
   }, [visibleListings]);
 
   const shortlistedCount = useMemo(() => {
@@ -295,7 +292,7 @@ export function PortfolioList() {
               {uiCopy.shortlisted} {shortlistedCount}
               {visibleListings.length > 0 ? (
                 <span className="ml-3 hidden sm:inline">
-                  {uiCopy.average} ¥{averageVisibleRent.toLocaleString("zh-CN")}
+                  {uiCopy.average} {averageVisibleRent === undefined ? "待补充" : "¥" + averageVisibleRent.toLocaleString("zh-CN")}
                 </span>
               ) : null}
             </p>

@@ -1,4 +1,4 @@
-﻿export type ListingStatus =
+export type ListingStatus =
   | "draft"
   | "watching"
   | "visited"
@@ -41,8 +41,9 @@ export type Listing = {
   title: string;
   sourcePlatform: ListingSourcePlatform;
   sourceUrl?: string;
-  rent: number;
-  area: number;
+  rent?: number;
+  area?: number;
+  updatedAt?: string;
   layout: string;
   addressHint: string;
   locationRef?: import("./map-location").MapLocationRef;

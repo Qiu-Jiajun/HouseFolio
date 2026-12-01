@@ -20,7 +20,7 @@ export function filterListingsByStatus(
   return listings.filter((listing) => listing.status === statusFilter);
 }
 
-function compareOptionalNumberAsc(
+export function compareOptionalNumberAsc(
   a: number | undefined,
   b: number | undefined
 ): number {
@@ -30,7 +30,7 @@ function compareOptionalNumberAsc(
   return a - b;
 }
 
-function compareOptionalNumberDesc(
+export function compareOptionalNumberDesc(
   a: number | undefined,
   b: number | undefined
 ): number {
@@ -49,10 +49,10 @@ export function sortListings(
   return nextListings.sort((a, b) => {
     switch (sortKey) {
       case "rentAsc":
-        return a.rent - b.rent;
+        return compareOptionalNumberAsc(a.rent, b.rent);
 
       case "rentDesc":
-        return b.rent - a.rent;
+        return compareOptionalNumberDesc(a.rent, b.rent);
 
       case "commuteAsc":
         return compareOptionalNumberAsc(a.commuteMinutes, b.commuteMinutes);

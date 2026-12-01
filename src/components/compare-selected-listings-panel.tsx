@@ -522,8 +522,7 @@ export function CompareSelectedListingsPanel({
                     {compareSelectedListingsCopy.fields.rent}
                   </p>
                   <p className="mt-2 text-xl font-semibold text-neutral-950">
-                    {zhCN.common.currencyCny}
-                    {model.rentMonthly}
+                    {model.rentMonthly === undefined ? "待补充" : zhCN.common.currencyCny + model.rentMonthly}
                   </p>
                 </div>
 

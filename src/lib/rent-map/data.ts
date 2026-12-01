@@ -14,7 +14,7 @@ export function loadRentSamples(): RentSample[] {
 }
 
 export function getRentPoints(): RentPoint[] {
-  const personal = getAllClientListings().filter((listing) => listing.status !== "rejected").map((listing): RentPoint => ({
+  const personal = getAllClientListings().filter((listing): listing is typeof listing & { rent: number } => listing.status !== "rejected" && typeof listing.rent === "number" && listing.rent > 0).map((listing): RentPoint => ({
     id: "listing:" + listing.id, listingId: listing.id, title: listing.title,
     rent: listing.rent, area: listing.area, areaBasis: listing.rentalType === "shared" ? "unknown" : "whole",
     rentalType: listing.rentalType ?? "unknown", layout: listing.layout,

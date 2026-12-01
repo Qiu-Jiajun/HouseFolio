@@ -1,6 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
   loadListingNotes,
@@ -57,20 +60,23 @@ export function ListingNotesPanel({
   const [savedMessage, setSavedMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
+  const version = () => JSON.stringify(loadListingRatings(listingId));
+  function refreshRatings() {
+    const ratings = loadListingRatings(listingId);
+    setLight(ratings?.light ?? 3);
+    setQuiet(ratings?.quiet ?? 3);
+    setDecoration(ratings?.decoration ?? 3);
+  }
+  const editor = useLocalEditor(version, refreshRatings);
+  const { reset } = editor;
   useEffect(() => {
-    const hydration = window.setTimeout(() => {
-      setNotes(loadListingNotes(listingId));
-
-      const existingRatings = loadListingRatings(listingId);
-
-      if (existingRatings) {
-        setLight(existingRatings.light);
-        setQuiet(existingRatings.quiet);
-        setDecoration(existingRatings.decoration);
-      }
-    }, 0);
-    return () => window.clearTimeout(hydration);
-  }, [listingId]);
+    const notes = () => setNotes(loadListingNotes(listingId));
+    const timer = window.setTimeout(() => { notes(); refreshRatings(); reset(version()); }, 0);
+    const off = subscribeToListingChanges(notes);
+    return () => { window.clearTimeout(timer); off(); };
+    // Rating conflicts and note additions are handled independently.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, reset]);
 
   function handleSaveNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,7 +107,8 @@ export function ListingNotesPanel({
     }
   }
 
-  function handleSaveRatings() {
+  function handleSaveRatings(force = false) {
+    if (!editor.canSave(force)) return;
     const nextRatings: ListingSubjectiveRatings = {
       listingId,
       light,
@@ -113,6 +120,7 @@ export function ListingNotesPanel({
     setSaveError("");
     try {
       saveListingRatings(nextRatings);
+      editor.reset(version());
       setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
       onRatingsSaved?.();
     } catch {
@@ -126,11 +134,13 @@ export function ListingNotesPanel({
   return (
     <div
       className="hf-panel"
-      onChange={() => {
+      onChange={(event) => {
+        if (event.target instanceof HTMLSelectElement) editor.markDirty();
         setSavedMessage("");
         setSaveError("");
       }}
     >
+      {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => handleSaveRatings(true)} />}
       <h2 className="text-xl font-semibold text-[#28291e]">
         {zhCN.listingNotesPanel.title}
       </h2>
@@ -181,7 +191,7 @@ export function ListingNotesPanel({
 
         <button
           type="button"
-          onClick={handleSaveRatings}
+          onClick={() => handleSaveRatings()}
           className="rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200"
         >
           {zhCN.listingNotesPanel.ratings.saveButton}

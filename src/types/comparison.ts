@@ -49,8 +49,8 @@ export type ComparisonModel = {
   listingId: string;
   title: string;
 
-  rentMonthly: number;
-  areaSqm: number;
+  rentMonthly?: number;
+  areaSqm?: number;
   layout: string;
   district: string;
   areaLabel?: string;
