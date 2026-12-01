@@ -271,6 +271,7 @@ Phase 8A 已完成首页 UI/UX 受众匹配改版。
 | Route | Status | Purpose |
 |---|---|---|
 | `/` | Done | 首页与项目入口，已完成 Phase 8A 视觉改版 |
+| `/demo` | 兼容 | 跳转首页 |
 | `/viewing-log` | Done | 看房计划与记录 |
 | `/rent-map` | Done | 租金地图与通勤筛选 |
 | `/portfolio` | Done | 候选房源管理 |

@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
     qualities: [75, 85],
     minimumCacheTTL: 31536000,
   },
+  async redirects() {
+    return [{ source: "/demo", destination: "/", permanent: false }];
+  },
   async headers() {
     return [
       {
