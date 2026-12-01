@@ -26,12 +26,18 @@ export function updateViewingState(
     changes.viewedAt = undefined;
     changes.viewedWithoutTime = undefined;
     if (nextStatus === "visited") nextStatus = "watching";
-  } else if (nextStatus === "visited" && listing.status !== "visited" && !isListingViewed(listing.status, record)) {
+  } else if (nextStatus === "visited" && listing.status !== "visited" && !record?.viewedAt) {
     changes.viewedAt = changes.viewedAt || record?.viewedAt || currentLocalMinute();
   } else if (listing.status === "visited" && !record?.viewedAt && !changes.viewedAt) {
     changes.viewedWithoutTime = true;
   }
-  if (changes.viewedAt) changes.viewedWithoutTime = undefined;
+  if (changes.viewedAt) {
+    changes.viewedWithoutTime = undefined;
+    const firstVisit = !isListingViewed(listing.status, record);
+    if (firstVisit && nextStatus === listing.status && ["draft", "watching"].includes(nextStatus)) {
+      nextStatus = "visited";
+    }
+  }
   if (Object.keys(changes).length) saveListingViewingRecord({ listingId: listing.id, ...changes });
   if (nextStatus !== listing.status) saveListingStatus(listing.id, nextStatus);
   return nextStatus;

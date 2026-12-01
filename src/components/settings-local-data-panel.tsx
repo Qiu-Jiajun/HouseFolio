@@ -163,7 +163,6 @@ export function SettingsLocalDataPanel() {
 
         <p className="hf-muted mt-4 text-sm leading-6">{uiCopy.backupNote}</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <p className="hf-muted text-sm">JSON 备份包含本地档案与记录。照片保存在本机 IndexedDB 中，无法通过此 JSON 导出或恢复。</p>
           <button
             type="button"
             onClick={handleExport}

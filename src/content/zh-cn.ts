@@ -1288,6 +1288,6 @@ export const localEditCopy = {
   unknownVisit: "已看房（未记录时间）",
   missing: "待补充",
   edit: "编辑基础信息",
-  linkHint: "只有房源链接也可以先收藏，租金、面积等资料可稍后补充。",
+  linkHint: "填写标题或粘贴房源链接即可收藏，租金、面积等资料可稍后补充。",
   invalidLink: "请输入完整的 http 或 https 房源链接。",
 };

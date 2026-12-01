@@ -262,7 +262,7 @@ export function WorkLocationSettingsPanel() {
 
                 <p className="mt-4 text-xs text-slate-600">
                   {zhCN.workLocationSettingsPanel.cards.createdAt}:{" "}
-                  {new Date(workLocation.createdAt).toLocaleString("zh-CN")}
+                  {workLocation.createdAt ? new Date(workLocation.createdAt).toLocaleString("zh-CN") : "未记录时间"}
                 </p>
               </article>
             ))}

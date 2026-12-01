@@ -62,13 +62,7 @@ function extractRecordFromSnapshotItems(
   const record: Record<string, unknown> = {};
 
   for (const item of items) {
-    if (!isRecord(item)) {
-      continue;
-    }
-
-    if (typeof item.key !== "string") {
-      continue;
-    }
+    if (!isRecord(item) || typeof item.key !== "string") return null;
 
     if (item.exists === false) {
       continue;
@@ -85,11 +79,7 @@ function extractCandidateRecord(value: unknown): Record<string, unknown> | null 
     return null;
   }
 
-  const snapshotRecord = extractRecordFromSnapshotItems(value.items);
-
-  if (snapshotRecord) {
-    return snapshotRecord;
-  }
+  if ("items" in value) return extractRecordFromSnapshotItems(value.items);
 
   if (isRecord(value.data)) {
     return value.data;

@@ -240,7 +240,7 @@ export function ListingNotesPanel({
                   {note.content}
                 </p>
                 <p className="mt-3 text-xs text-slate-600">
-                  {new Date(note.createdAt).toLocaleString("zh-CN")}
+                  {note.createdAt ? new Date(note.createdAt).toLocaleString("zh-CN") : "未记录时间"}
                 </p>
               </article>
             ))}

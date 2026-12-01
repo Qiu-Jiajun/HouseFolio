@@ -1131,7 +1131,7 @@ export function ViewingLogWorkbench() {
                 {selectedListing.title}
               </h2>
               <p className="mt-1 text-sm text-[#6f675c]">
-                {selectedListing.district} / {selectedListing.addressHint}
+                {[selectedListing.district, selectedListing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
               </p>
             </div>
             <button
@@ -1159,10 +1159,12 @@ export function ViewingLogWorkbench() {
             />
             <p className="text-sm leading-6 text-[#6f675c]">
               {selectedRecord?.viewedAt
-                ? `${copy.drawer.photoSummaryViewed}${selectedRecord.viewedAt}`
-                : selectedRecord?.plannedViewingAt
-                  ? `${copy.drawer.photoSummaryPlanned}${selectedRecord.plannedViewingAt}`
-                  : isListingViewed(selectedListing.status, selectedRecord) ? localEditCopy.unknownVisit : copy.drawer.photoSummaryPending}
+                ? copy.drawer.photoSummaryViewed + selectedRecord.viewedAt
+                : isListingViewed(selectedListing.status, selectedRecord)
+                  ? localEditCopy.unknownVisit
+                  : selectedRecord?.plannedViewingAt
+                    ? copy.drawer.photoSummaryPlanned + selectedRecord.plannedViewingAt
+                    : copy.drawer.photoSummaryPending}
             </p>
           </div>
 

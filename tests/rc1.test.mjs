@@ -113,3 +113,10 @@ test("既有看房记录与通勤存储契约执行并校验其返回结果", ()
   assert.equal(commute.listingResults.length, 1);
   assert.equal(commute.matchedResult.id, commute.result.id);
 });
+
+test("直接填写第一次看房时间会更新详情状态，已排除则保留排除状态", () => {
+  const viewedAt = "2026-12-01T16:00";
+  assert.equal(updateViewingState(draft, "draft", { viewedAt }), "visited");
+  assert.equal(updateViewingState({id:"b", status:"rejected"}, "rejected", { viewedAt }), "rejected");
+  assert.equal(visits.getListingViewingRecord("b").viewedAt, viewedAt);
+});
