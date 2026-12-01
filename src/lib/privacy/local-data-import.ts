@@ -1,4 +1,5 @@
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  "housefolio:rent-map-samples",
   "housefolio:listings",
   "housefolio:listing-notes",
   "housefolio:listing-ratings",

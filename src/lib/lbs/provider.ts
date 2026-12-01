@@ -64,6 +64,7 @@ export interface SuggestLocationsResult {
 }
 
 export interface CalculateCommuteInput {
+  departureTime?: string;
   origin: LbsCoordinate;
   destination: LbsCoordinate;
   mode: LbsTravelMode;

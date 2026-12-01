@@ -310,6 +310,10 @@ function createTransitCommuteUrl(input: CalculateCommuteInput): string {
   url.searchParams.set("cityd", input.destinationCity?.trim() || city);
   url.searchParams.set("extensions", "base");
   url.searchParams.set("strategy", "0");
+  if (input.departureTime) {
+    url.searchParams.set("time", input.departureTime);
+    url.searchParams.set("date", new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date()));
+  }
   url.searchParams.set("output", "JSON");
 
   return url.toString();

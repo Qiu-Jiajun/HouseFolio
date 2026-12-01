@@ -45,6 +45,9 @@ export type Listing = {
   area: number;
   layout: string;
   addressHint: string;
+  locationRef?: import("./map-location").MapLocationRef;
+  rentalType?: "entire" | "shared" | "unknown";
+  isDemo?: boolean;
   district: string;
   status: ListingStatus;
   commuteMinutes?: number;

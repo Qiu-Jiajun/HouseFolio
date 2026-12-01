@@ -69,3 +69,9 @@ export function deleteWorkLocation(workLocationId: string) {
     )
   );
 }
+
+export function updateWorkLocationPosition(id: string, locationRef: WorkLocation["locationRef"]) {
+  saveWorkLocations(loadWorkLocations().map((location) =>
+    location.id === id ? { ...location, locationRef, updatedAt: new Date().toISOString() } : location,
+  ));
+}

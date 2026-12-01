@@ -43,6 +43,14 @@ export function clearLocalListings() {
   window.localStorage.removeItem(LOCAL_LISTINGS_KEY);
 }
 
+export function updateListingLocation(listingId: string, locationRef: Listing["locationRef"]) {
+  if (typeof window === "undefined") return;
+  const listings = loadLocalListings().map((listing) =>
+    listing.id === listingId ? { ...listing, locationRef } : listing,
+  );
+  window.localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(listings));
+}
+
 export function deleteLocalListing(listingId: string): void {
   if (typeof window === "undefined") {
     return;

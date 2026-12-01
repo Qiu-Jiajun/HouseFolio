@@ -12,6 +12,7 @@ import {
   locationMapPickerCopy,
   locationMapPrivacyCopy,
   zhCN,
+  uiCopy,
 } from "@/content/zh-cn";
 import {
   addWorkLocation,
@@ -33,8 +34,7 @@ export function WorkLocationSettingsPanel() {
   const [error, setError] = useState("");
   const [locationPendingDeletion, setLocationPendingDeletion] =
     useState<WorkLocation | null>(null);
-  const [isLocationMapPickerOpen, setIsLocationMapPickerOpen] =
-    useState(false);
+  const [isLocationMapPickerOpen, setIsLocationMapPickerOpen] = useState(false);
   const locationMapTriggerRef = useRef<HTMLButtonElement>(null);
 
   function handleLocationSelect(suggestion: LocationSelection) {
@@ -73,17 +73,21 @@ export function WorkLocationSettingsPanel() {
       return;
     }
 
-    addWorkLocation({
-      name: name.trim(),
-      addressHint: addressHint.trim(),
-      note: note.trim() || undefined,
-    });
+    try {
+      addWorkLocation({
+        name: name.trim(),
+        addressHint: addressHint.trim(),
+        note: note.trim() || undefined,
+      });
 
-    setName("");
-    setAddressHint("");
-    setNote("");
-    refreshWorkLocations();
-    setMessage(zhCN.workLocationSettingsPanel.savedMessage);
+      setName("");
+      setAddressHint("");
+      setNote("");
+      refreshWorkLocations();
+      setMessage(zhCN.workLocationSettingsPanel.savedMessage);
+    } catch {
+      setError(uiCopy.saveError);
+    }
   }
 
   function confirmDelete() {
@@ -117,7 +121,10 @@ export function WorkLocationSettingsPanel() {
       </div>
 
       {message ? (
-        <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {message}
         </div>
       ) : null}
@@ -131,7 +138,11 @@ export function WorkLocationSettingsPanel() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
+      <form
+        onSubmit={handleSubmit}
+        onChange={() => setMessage("")}
+        className="grid gap-5 md:grid-cols-2"
+      >
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.workLocationSettingsPanel.form.name.label}
