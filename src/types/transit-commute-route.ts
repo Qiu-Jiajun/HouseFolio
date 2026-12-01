@@ -9,12 +9,12 @@ import type {
 
 export type TransitCommuteListing = Pick<
   Listing,
-  "id" | "title" | "addressHint" | "district"
+  "id" | "title" | "addressHint" | "district" | "locationRef"
 >;
 
 export type TransitCommuteWorkLocation = Pick<
   WorkLocation,
-  "id" | "name" | "addressHint"
+  "id" | "name" | "addressHint" | "locationRef"
 >;
 
 export type TransitCommuteRequestBody = {

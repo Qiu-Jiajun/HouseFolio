@@ -1,5 +1,6 @@
+import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
-import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
+import { calculateCommute, geocodeAddress, getLbsProvider } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
 import type {
   GeocodeAddressResult,
@@ -87,6 +88,15 @@ function isValidWorkLocation(
       MAX_ADDRESS_HINT_LENGTH,
     )
   );
+}
+
+async function resolveEndpoint(endpoint: { addressHint: string; locationRef?: MapLocationRef }, city: string): Promise<GeocodeAddressResult> {
+  const pin = endpoint.locationRef;
+  if (isMapLocationRef(pin) && getLbsProvider().name === "amap") {
+    return { provider: "amap", isMock: false, addressHint: endpoint.addressHint, formattedAddress: pin.label,
+      precision: "poi", confidence: 1, coordinate: {longitude: pin.longitude, latitude: pin.latitude} };
+  }
+  return geocodeAddress({addressHint: endpoint.addressHint, city});
 }
 
 function getGenericGeocodeFailureReason(): string {
@@ -293,10 +303,7 @@ export async function POST(request: Request) {
   let listingGeocode;
 
   try {
-    listingGeocode = await geocodeAddress({
-      addressHint: listing.addressHint,
-      city,
-    });
+    listingGeocode = await resolveEndpoint(listing, city);
   } catch (error) {
     if (error instanceof LbsProviderConfigurationError) {
       return createConfigurationFailureResponse(
@@ -333,10 +340,7 @@ export async function POST(request: Request) {
 
   for (const workLocation of validWorkLocations) {
     try {
-      const anchorGeocode = await geocodeAddress({
-        addressHint: workLocation.addressHint,
-        city,
-      });
+      const anchorGeocode = await resolveEndpoint(workLocation, city);
 
       resolvedLocations.push(
         createResolvedLocation(

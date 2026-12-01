@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type {
   SaveCommuteResultInput,
   StoredCommuteResult,
@@ -63,6 +64,7 @@ export function saveCommuteResults(results: StoredCommuteResult[]): void {
     COMMUTE_RESULTS_STORAGE_KEY,
     JSON.stringify(results),
   );
+  notifyListingChange();
 }
 
 export function upsertCommuteResult(input: SaveCommuteResultInput): StoredCommuteResult {
@@ -114,6 +116,7 @@ export function clearCommuteResults(): void {
   }
 
   window.localStorage.removeItem(COMMUTE_RESULTS_STORAGE_KEY);
+  notifyListingChange();
 }
 
 export { COMMUTE_RESULTS_STORAGE_KEY };

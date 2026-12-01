@@ -1,3 +1,4 @@
+import type { ResolvePoiInput, PoiResolveResponseBody } from "@/types/listing-intake";
 export type LbsProviderName = "mock" | "amap";
 
 export type LbsTravelMode = "walking" | "cycling" | "transit" | "driving";
@@ -106,6 +107,7 @@ export interface SearchNearbyPoiResult {
 export interface LbsProvider {
   name: LbsProviderName;
   geocodeAddress(input: GeocodeAddressInput): Promise<GeocodeAddressResult>;
+  resolveLocationCandidates(input: ResolvePoiInput): Promise<PoiResolveResponseBody>;
   suggestLocations(input: SuggestLocationsInput): Promise<SuggestLocationsResult>;
   calculateCommute(input: CalculateCommuteInput): Promise<CalculateCommuteResult>;
   searchNearbyPoi(input: SearchNearbyPoiInput): Promise<SearchNearbyPoiResult>;

@@ -37,6 +37,7 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
     switch (key) {
       case "housefolio:listings": {
         if (!id(row.id) || !id(row.title) ||
+          (row.rentalType !== undefined && !["entire", "shared", "unknown"].includes(String(row.rentalType))) ||
           !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
           (row.status !== undefined && !statuses.includes(String(row.status))) ||
           ["area", "rent"].some(f => row[f] !== undefined && !positive(row[f])) ||

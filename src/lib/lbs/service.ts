@@ -1,3 +1,5 @@
+import type { ResolvePoiInput } from "@/types/listing-intake";
+export { LbsProviderConfigurationError } from "./registry";
 import { resolveLbsProvider } from "./registry";
 import type {
   CalculateCommuteInput,
@@ -49,4 +51,8 @@ export async function searchNearbyPoi(
 
 export function isUsingMockLbsProvider(): boolean {
   return resolveActiveLbsProvider().name === "mock";
+}
+
+export function resolveLocationCandidates(input: ResolvePoiInput) {
+  return resolveActiveLbsProvider().resolveLocationCandidates(input);
 }

@@ -1,3 +1,6 @@
+import { rankPoiCandidates } from "./rank-poi";
+import type { ResolvedPoiCandidate } from "@/types/listing-intake";
+import { isMapLocationRef } from "@/types/map-location";
 import type {
   CalculateCommuteInput,
   CalculateCommuteResult,
@@ -417,6 +420,33 @@ export const amapLbsProvider: LbsProvider = {
       coordinate,
       confidence: calculateConfidence(firstCandidate),
     };
+  },
+
+  async resolveLocationCandidates(input) {
+    const data = await fetchJson<AmapInputTipsResponse>(createInputTipsUrl({
+      keywords: input.query, city: input.city, cityLimit: true,
+    }));
+    if (data.status !== "1") throw new AmapProviderError("POI lookup unavailable");
+    const items: ResolvedPoiCandidate[] = [];
+    for (const tip of data.tips ?? []) {
+      const coordinate = parseAmapLocation(normalizeAmapText(tip.location));
+      const name = normalizeAmapText(tip.name);
+      const poiId = normalizeAmapText(tip.id);
+      if (!coordinate || !name || !poiId || items.some(item => item.poiId === poiId)) continue;
+      const locationRef = { provider: "amap", coordinateSystem: "GCJ-02", ...coordinate, label: name, poiId } as const;
+      if (isMapLocationRef(locationRef)) items.push({ poiId, name, locationRef, district: normalizeAmapText(tip.district),
+        address: normalizeAmapText(tip.address), provider: "amap", isMock: false, matchConfidence: "low" });
+    }
+    if (!items.length) {
+      const geo = await this.geocodeAddress({ addressHint: (input.districtHint ?? "") + input.query, city: input.city });
+      if (["poi", "exact", "community"].includes(geo.precision)) {
+        const name = geo.formattedAddress;
+        const locationRef = { provider: "amap", coordinateSystem: "GCJ-02", ...geo.coordinate, label: name } as const;
+        if (isMapLocationRef(locationRef)) items.push({ poiId: "geo-" + name, name, district: "", address: name,
+          locationRef, provider: "amap", isMock: false, matchConfidence: "low" });
+      }
+    }
+    return { provider: "amap", isMock: false, ...rankPoiCandidates(input, items) };
   },
 
   async suggestLocations(input: SuggestLocationsInput): Promise<SuggestLocationsResult> {

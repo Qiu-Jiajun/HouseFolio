@@ -1,3 +1,4 @@
+import { rankPoiCandidates } from "./rank-poi";
 import type {
   CalculateCommuteInput,
   CalculateCommuteResult,
@@ -101,6 +102,14 @@ export const mockLbsProvider: LbsProvider = {
       coordinate: createMockCoordinate(input),
       confidence: 0.7,
     };
+  },
+
+  async resolveLocationCandidates(input) {
+    const name = input.query;
+    return { provider: "mock", isMock: true, ...rankPoiCandidates(input, [{
+      poiId: "mock-" + name, name, district: input.districtHint ?? "", address: name,
+      provider: "mock", isMock: true, matchConfidence: "high",
+    }]) };
   },
 
   async suggestLocations(input: SuggestLocationsInput): Promise<SuggestLocationsResult> {

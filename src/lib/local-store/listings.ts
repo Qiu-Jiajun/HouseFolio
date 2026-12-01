@@ -46,7 +46,7 @@ export function clearLocalListings() {
   window.localStorage.removeItem(LOCAL_LISTINGS_KEY);
 }
 
-type EditableListing = Pick<Listing, "title" | "sourceUrl" | "sourcePlatform" | "rent" | "area" | "layout" | "district" | "addressHint" | "locationRef">;
+type EditableListing = Pick<Listing, "title" | "sourceUrl" | "sourcePlatform" | "rent" | "area" | "layout" | "district" | "addressHint" | "locationRef" | "rentalType">;
 
 export function updateLocalListing(id: string, patch: Partial<EditableListing>) {
   const listings = loadLocalListings();
