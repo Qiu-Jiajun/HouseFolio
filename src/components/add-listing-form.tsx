@@ -164,7 +164,13 @@ type FormField =
 
 const customLayoutChoice = "custom";
 
-export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSaved?: () => void } = {}) {
+type AddListingFormProps = {
+  initial?: Listing;
+  onSaved?: () => void;
+  onCancel?: () => void;
+};
+
+export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormProps) {
   const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<FormField, string>>
@@ -177,6 +183,7 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
   const [customLayout, setCustomLayout] = useState("");
   const [district, setDistrict] = useState("");
   const [addressHint, setAddressHint] = useState("");
+  const [pickedLocation, setPickedLocation] = useState<Listing["locationRef"]>();
   const [sourceUrl, setSourceUrl] = useState("");
   const [sourcePlatform, setSourcePlatform] =
     useState<ListingSourcePlatform>("manual");
@@ -200,6 +207,7 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
     setCustomLayout(latest.layout);
     setDistrict(latest.district);
     setAddressHint(latest.addressHint);
+    setPickedLocation(undefined);
     setSourceUrl(latest.sourceUrl ?? "");
     setSourcePlatform(latest.sourcePlatform);
   }
@@ -212,7 +220,9 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
     // Form state follows the opened record or a resolved external change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingId, reset]);
-  function handleLocationSelect(suggestion: LocationSelection) {
+  function handleLocationSelect(suggestion: LocationSelection & { locationRef?: Listing["locationRef"] }) {
+    editor.markDirty();
+    setPickedLocation(suggestion.locationRef);
     setAddressHint(formatSuggestionValue(suggestion));
 
     if (suggestion.district) {
@@ -268,12 +278,13 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
     const fields = {
       title: title.trim() || url?.hostname || "",
       sourcePlatform,
-      sourceUrl: sourceUrl.trim() || undefined,
+      sourceUrl: url?.href,
       rent: rent.trim() ? Number(rent) : undefined,
       area: area.trim() ? Number(area) : undefined,
       layout: layout.trim(),
       district: district.trim(),
       addressHint: addressHint.trim(),
+      ...(pickedLocation && { locationRef: pickedLocation }),
     };
 
     try {
@@ -333,8 +344,7 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
       <div className="grid gap-5 md:grid-cols-2">
         <label className="block md:col-span-2">
           <span className="text-sm text-slate-300">
-            {zhCN.addListingForm.fields.sourceUrl.label}{" "}
-            <span className="hf-muted text-xs">({uiCopy.optional})</span>
+            {zhCN.addListingForm.fields.sourceUrl.label}
           </span>
           <input
             type="url"
@@ -533,7 +543,10 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
               fieldErrors.district ? "listing-district-error" : undefined
             }
             value={district}
-            onChange={(event) => setDistrict(event.target.value)}
+            onChange={(event) => {
+              setDistrict(event.target.value);
+              setPickedLocation(undefined);
+            }}
             placeholder={zhCN.addListingForm.fields.district.placeholder}
             className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
           />
@@ -562,7 +575,10 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
           <LocationSuggestionInput
             id="listing-address-hint"
             value={addressHint}
-            onValueChange={setAddressHint}
+            onValueChange={(value) => {
+              setAddressHint(value);
+              setPickedLocation(undefined);
+            }}
             onSuggestionSelect={handleLocationSelect}
             placeholder={zhCN.addListingForm.fields.addressHint.placeholder}
           />
@@ -575,6 +591,7 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
               {fieldErrors.addressHint}
             </p>
           ) : null}
+          {hasAmapJsApiKey && <p className="mt-2 text-sm hf-muted">{localEditCopy.mapHint}</p>}
           {hasAmapJsApiKey ? (
             <button
               ref={locationMapTriggerRef}
@@ -599,12 +616,15 @@ export function AddListingForm({ initial, onSaved }: { initial?: Listing; onSave
           {isSaving ? uiCopy.saving : initial ? "保存修改" : zhCN.addListingForm.actions.save}
         </button>
 
-        <Link
-          href="/portfolio"
-          className="rounded-full border border-slate-700 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-slate-800"
-        >
-          {zhCN.addListingForm.actions.cancel}
-        </Link>
+        {onCancel ? (
+          <button type="button" className="hf-button" onClick={onCancel}>
+            {zhCN.addListingForm.actions.cancel}
+          </button>
+        ) : (
+          <Link href="/portfolio" className="hf-button">
+            {zhCN.addListingForm.actions.cancel}
+          </Link>
+        )}
       </div>
     </form>,
 

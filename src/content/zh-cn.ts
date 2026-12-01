@@ -224,7 +224,7 @@ export const zhCN = {
     "title": "添加候选房源",
     "description": "房源表单只持久化到浏览器本地；输入位置候选时，查询词会经本站服务端发送给高德。请不要填写手机号、微信号、私人住宅具体门牌号、身份证号或合同信息。",
     "errors": {
-      "titleRequired": "请填写房源标题。",
+      "titleRequired": "请填写房源标题或来源链接。",
       "validRentRequired": "请填写有效租金。",
       "validAreaRequired": "请填写有效面积。",
       "layoutRequired": "请填写户型。",
@@ -281,34 +281,34 @@ export const zhCN = {
     },
     "fields": {
       "title": {
-        "label": "房源标题 *",
+        "label": "房源标题",
         "placeholder": "例如：望京 SOHO 附近一居室"
       },
       "sourcePlatform": {
         "label": "来源平台"
       },
       "rent": {
-        "label": "月租金 *",
+        "label": "月租金",
         "placeholder": "例如：7200"
       },
       "area": {
-        "label": "面积 *",
+        "label": "面积",
         "placeholder": "例如：45"
       },
       "layout": {
-        "label": "户型 *",
+        "label": "户型",
         "placeholder": "例如：1室1厅"
       },
       "district": {
-        "label": "所在区域 *",
+        "label": "所在区域",
         "placeholder": "例如：朝阳区"
       },
       "addressHint": {
-        "label": "位置提示 *",
+        "label": "位置提示",
         "placeholder": "例如：望京 SOHO 附近 / 五道口地铁站附近 / 中关村商圈"
       },
       "sourceUrl": {
-        "label": "原始链接，可选",
+        "label": "来源链接",
         "placeholder": "只保存 URL，不抓取第三方页面内容"
       }
     },
@@ -1288,6 +1288,7 @@ export const localEditCopy = {
   unknownVisit: "已看房（未记录时间）",
   missing: "待补充",
   edit: "编辑基础信息",
-  linkHint: "填写标题或粘贴房源链接即可收藏，租金、面积等资料可稍后补充。",
+  linkHint: "填写标题或来源链接中的一项即可收藏，其余资料可随时补充。",
+  mapHint: "在地图上确认的位置坐标会随房源保存在本机，并包含在 JSON 备份中。",
   invalidLink: "请输入完整的 http 或 https 房源链接。",
 };

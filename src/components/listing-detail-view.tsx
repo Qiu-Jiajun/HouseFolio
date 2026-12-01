@@ -30,6 +30,13 @@ const sourcePlatformText: Record<string, string> = {
   ...zhCN.common.sourcePlatform,
 };
 
+function formatCreatedDate(value: string): string {
+  // Legacy entries already store a local calendar date.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? zhCN.common.pending : date.toLocaleDateString("zh-CN");
+}
+
 function ScoreRow({
   label,
   score,
@@ -281,8 +288,24 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           ) : null}
         </div>
 
-        <button className="hf-secondary-action" type="button" onClick={() => setEditing(!editing)}>{editing ? "收起编辑" : "编辑基础信息"}</button>
-        {editing && <AddListingForm initial={listing} onSaved={() => { setEditing(false); refreshListingState(listing.id); }} />}
+        <button
+          className="hf-button"
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+        >
+          {editing ? "收起编辑" : "编辑基础信息"}
+        </button>
+        {editing && (
+          <AddListingForm
+            initial={listing}
+            onCancel={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
+              refreshListingState(listing.id);
+            }}
+          />
+        )}
         <ListingStatusPanel
           listingId={listing.id}
           status={listing.status}
@@ -399,7 +422,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
               <dt className="text-slate-500">
                 {zhCN.listingDetailView.basicInfo.createdAt}
               </dt>
-              <dd className="mt-1 text-slate-200">{listing.createdAt}</dd>
+              <dd className="mt-1 text-slate-200">{formatCreatedDate(listing.createdAt)}</dd>
             </div>
 
             <div>

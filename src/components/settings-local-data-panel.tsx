@@ -1,6 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
@@ -56,10 +57,12 @@ export function SettingsLocalDataPanel() {
   }
 
   useEffect(() => {
-    const hydration = window.setTimeout(() => {
-      refreshSnapshot();
-    }, 0);
-    return () => window.clearTimeout(hydration);
+    const hydration = window.setTimeout(refreshSnapshot, 0);
+    const unsubscribe = subscribeToListingChanges(refreshSnapshot);
+    return () => {
+      window.clearTimeout(hydration);
+      unsubscribe();
+    };
   }, []);
 
   function handleExport() {
@@ -69,7 +72,7 @@ export function SettingsLocalDataPanel() {
 
   function confirmClear() {
     clearLocalHouseFolioData();
-    refreshSnapshot();
+
     setIsClearDialogOpen(false);
     showSuccess(zhCN.settingsLocalDataPanel.messages.cleared);
   }
@@ -119,7 +122,6 @@ export function SettingsLocalDataPanel() {
         pendingImportConfirmation.payload,
       );
 
-      refreshSnapshot();
       setSelectedImportFile(null);
 
       if (importFileInputRef.current) {

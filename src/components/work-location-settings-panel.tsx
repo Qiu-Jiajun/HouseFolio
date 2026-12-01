@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LocationMapPicker } from "@/components/location-map-picker";
 import {
@@ -53,9 +54,12 @@ export function WorkLocationSettingsPanel() {
   }
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(refreshWorkLocations, 0);
-
-    return () => window.clearTimeout(timeoutId);
+    const hydration = window.setTimeout(refreshWorkLocations, 0);
+    const unsubscribe = subscribeToListingChanges(refreshWorkLocations);
+    return () => {
+      window.clearTimeout(hydration);
+      unsubscribe();
+    };
   }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -83,7 +87,7 @@ export function WorkLocationSettingsPanel() {
       setName("");
       setAddressHint("");
       setNote("");
-      refreshWorkLocations();
+
       setMessage(zhCN.workLocationSettingsPanel.savedMessage);
     } catch {
       setError(uiCopy.saveError);
@@ -97,7 +101,7 @@ export function WorkLocationSettingsPanel() {
 
     deleteWorkLocation(locationPendingDeletion.id);
     setLocationPendingDeletion(null);
-    refreshWorkLocations();
+
   }
 
   return (

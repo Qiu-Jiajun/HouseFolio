@@ -10,7 +10,15 @@ const id = (v: unknown) => typeof v === "string" && Boolean(v.trim());
 const object = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown) {
+function isWebUrl(value: string) {
+  try {
+    return /^https?:\/\//i.test(value) && Boolean(new URL(value).hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown, legacy = false) {
   let value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
   function invalid(): never { throw new Error(key + " 数据格式无效。"); }
   if (key === "housefolio:legacy-mock-listings-cleaned-v1") {
@@ -27,15 +35,22 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
     if (!object(row)) return invalid();
     const strings = (...fields: string[]) => fields.every(f => row[f] === undefined || text(row[f]));
     switch (key) {
-      case "housefolio:listings":
+      case "housefolio:listings": {
         if (!id(row.id) || !id(row.title) ||
           !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
-          (row.sourceUrl && !/^https?:\/\//i.test(String(row.sourceUrl))) ||
           (row.status !== undefined && !statuses.includes(String(row.status))) ||
           ["area", "rent"].some(f => row[f] !== undefined && !positive(row[f])) ||
           ["commuteMinutes", "lifeCircleScore", "compositeScore"].some(f => row[f] !== undefined && !Number.isFinite(row[f])) ||
           (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
-        return { status: "draft", sourcePlatform: "manual", layout: "", addressHint: "", district: "", createdAt: "", ...row };
+        const listing = { ...row };
+        if (typeof row.sourceUrl === "string" && row.sourceUrl) {
+          if (!isWebUrl(row.sourceUrl)) {
+            if (!legacy) return invalid();
+            delete listing.sourceUrl;
+          }
+        }
+        return { status: "draft", sourcePlatform: "manual", layout: "", addressHint: "", district: "", createdAt: "", ...listing };
+      }
       case "housefolio:work-locations":
         if (!id(row.id) || !id(row.name) || !strings("addressHint", "createdAt", "updatedAt", "note") ||
           (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();

@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type { WorkLocation } from "@/types/work-location";
 
 export const WORK_LOCATIONS_STORAGE_KEY = "housefolio:work-locations";
@@ -39,6 +40,7 @@ export function saveWorkLocations(workLocations: WorkLocation[]) {
     WORK_LOCATIONS_STORAGE_KEY,
     JSON.stringify(workLocations)
   );
+  notifyListingChange();
 }
 
 export function addWorkLocation(

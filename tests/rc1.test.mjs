@@ -81,8 +81,12 @@ test("旧快照、裸值、旧笔记和新版备份可往返，缺键原样保�
   const local=window.localStorage;
   local.setItem("housefolio:rent-map-samples","[]");
   const parse=v=>backup.parseHouseFolioLocalDataImportJson(JSON.stringify(v));
-  const old=parse({version:"phase-1-local-demo",items:[{key:"housefolio:listings",exists:true,value:[{id:"a",title:"A"}]}]});
+  const old=parse({version:"phase-1-local-demo",items:[{key:"housefolio:listings",exists:true,value:[{id:"a",title:"A",sourceUrl:"旧平台的分享文本"}]}]});
   assert(old.ok); backup.applyHouseFolioLocalDataImportPayload(old.payload);
+  assert.equal(listings.loadLocalListings()[0].sourceUrl, undefined);
+  assert(!parse({schemaVersion:1,data:{"housefolio:listings":[{...draft,sourceUrl:"ftp://example.org/a"}]}}).ok);
+  const webUrl = "https://example.org/listings/a";
+  assert.equal(parse({"housefolio:listings":[{...draft,sourceUrl:webUrl}]}).payload["housefolio:listings"][0].sourceUrl, webUrl);
   const wrapped=parse({data:{"housefolio:listing-notes":{"a":"旧笔记"}}});assert(wrapped.ok);backup.applyHouseFolioLocalDataImportPayload(wrapped.payload);
   assert.equal(notes.loadListingNotes("a")[0].content,"旧笔记");
   assert.equal(local.getItem("housefolio:rent-map-samples"),"[]");
@@ -119,4 +123,49 @@ test("直接填写第一次看房时间会更新详情状态，已排除则保�
   assert.equal(updateViewingState(draft, "draft", { viewedAt }), "visited");
   assert.equal(updateViewingState({id:"b", status:"rejected"}, "rejected", { viewedAt }), "rejected");
   assert.equal(visits.getListingViewingRecord("b").viewedAt, viewedAt);
+});
+
+test("房源 B 改价即使改变 A 的参考分，也不会改变 A 抽屉的编辑版本", () => {
+  listings.saveLocalListing({ ...draft, rent: 5000, area: 45 });
+  listings.saveLocalListing({ ...draft, id: "b", rent: 6000, area: 45 });
+  const before = lookup.getViewingDrawerVersion("a");
+  const score = lookup.findClientListingById("a").compositeScore;
+
+  listings.updateLocalListing("b", { rent: 4000 });
+  assert.notEqual(lookup.findClientListingById("a").compositeScore, score);
+  assert.equal(lookup.getViewingDrawerVersion("a"), before);
+
+  updateViewingState(draft, "watching");
+  const changedStatus = lookup.getViewingDrawerVersion("a");
+  assert.notEqual(changedStatus, before);
+  visits.saveListingViewingRecord({ listingId: "a", preVisitMemo: "检查窗户" });
+  assert.notEqual(lookup.getViewingDrawerVersion("a"), changedStatus);
+});
+
+test("工作地点写入、备份导入和本机清空会通知两个设置视图读取最新数据", async () => {
+  const { subscribeToListingChanges } = load("@/lib/local-store/change-events");
+  const { addWorkLocation, loadWorkLocations } = load("@/lib/local-store/work-locations");
+  const { clearLocalHouseFolioData } = load("@/lib/privacy/local-data");
+  const key = "housefolio:work-locations";
+  const names = [];
+  const counts = [];
+  const stopList = subscribeToListingChanges(() => names.push(loadWorkLocations().map(row => row.name)));
+  const stopOverview = subscribeToListingChanges(() => {
+    const item = getLocalHouseFolioDataSnapshot().items.find(item => item.key === key);
+    counts.push(item.count);
+  });
+
+  try {
+    const location = addWorkLocation({ name: "北京工作地点", addressHint: "中关村" });
+    await Promise.resolve();
+    backup.applyHouseFolioLocalDataImportPayload({ [key]: [{ ...location, name: "导入地点" }] });
+    await Promise.resolve();
+    clearLocalHouseFolioData();
+    await Promise.resolve();
+    assert.deepEqual(names, [["北京工作地点"], ["导入地点"], []]);
+    assert.deepEqual(counts, [1, 1, 0]);
+  } finally {
+    stopList();
+    stopOverview();
+  }
 });

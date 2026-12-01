@@ -1,3 +1,5 @@
+import { notifyListingChange } from "@/lib/local-store/change-events";
+
 export type LocalStorageItemSnapshot = {
   key: string;
   label: string;
@@ -138,4 +140,5 @@ export function clearLocalHouseFolioData() {
   HOUSEFOLIO_LOCAL_STORAGE_KEYS.forEach((item) => {
     window.localStorage.removeItem(item.key);
   });
+  notifyListingChange();
 }

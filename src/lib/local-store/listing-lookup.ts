@@ -7,6 +7,7 @@ import {
   calculatePortfolioScores,
   getScoreByListingId,
 } from "@/lib/algorithm/score";
+import { getListingViewingRecord } from "./listing-viewing-records";
 import { loadLocalListings } from "@/lib/local-store/listings";
 import { loadListingNotes, loadListingRatings } from "@/lib/local-store/listing-notes";
 import { applyListingStatusOverrides } from "@/lib/local-store/listing-status";
@@ -100,6 +101,11 @@ function attachReferenceScores(listings: Listing[]): Listing[] {
       compositeScore: score?.totalScore,
     };
   });
+}
+
+export function getViewingDrawerVersion(id: string): string {
+  const listing = getBaseClientListings().find(item => item.id === id);
+  return JSON.stringify([listing, getListingViewingRecord(id)]);
 }
 
 export function getAllClientListings(): Listing[] {

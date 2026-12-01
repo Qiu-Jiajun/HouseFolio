@@ -1,3 +1,4 @@
+import { notifyListingChange } from "@/lib/local-store/change-events";
 import { normalizeBackupValue } from "./backup-values";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
   "housefolio:rent-map-samples",
@@ -111,6 +112,7 @@ export function parseHouseFolioLocalDataImportJson(
       (parsed.version !== undefined && !["phase-1-local-demo", "rc1"].includes(String(parsed.version))))) {
     return { ok: false, reason: "invalid-shape", message: "无法识别此备份版本。" };
   }
+  const legacy = isRecord(parsed) && parsed.schemaVersion === undefined && parsed.version !== "rc1";
   const candidateRecord = extractCandidateRecord(parsed);
 
   if (!candidateRecord) {
@@ -128,7 +130,7 @@ export function parseHouseFolioLocalDataImportJson(
   for (const [key, value] of Object.entries(candidateRecord)) {
     if (isImportableHouseFolioKey(key)) {
       try {
-        payload[key] = normalizeBackupValue(key, value);
+        payload[key] = normalizeBackupValue(key, value, legacy);
       } catch {
         return { ok: false, reason: "invalid-shape", message: key + " 的数据格式无效，导入已取消。" };
       }
@@ -181,6 +183,7 @@ export function applyHouseFolioLocalDataImportPayload(
     throw error;
   }
 
+  if (importedKeys.length) notifyListingChange();
   return {
     importedKeys,
     skippedKeys,

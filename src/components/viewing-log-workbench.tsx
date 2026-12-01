@@ -14,7 +14,7 @@ import {
 } from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
 import { zhCN, uiCopy } from "@/content/zh-cn";
-import { getAllClientListings } from "@/lib/local-store/listing-lookup";
+import { getAllClientListings, getViewingDrawerVersion } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
 import { currentLocalMinute, isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
@@ -781,11 +781,8 @@ export function ViewingLogWorkbench() {
     });
   }
 
-  function drawerVersion(id: string) {
-    return JSON.stringify([getAllClientListings().find(item => item.id === id), getListingViewingRecord(id)]);
-  }
   const editor = useLocalEditor(
-    () => selectedListing ? drawerVersion(selectedListing.id) : "",
+    () => selectedListing ? getViewingDrawerVersion(selectedListing.id) : "",
     () => {
       const latest = getAllClientListings().find(item => item.id === selectedListing?.id);
       if (latest) fillDrawer(latest);
@@ -794,7 +791,7 @@ export function ViewingLogWorkbench() {
   );
   function openDrawer(listing: Listing) {
     fillDrawer(listing);
-    editor.reset(drawerVersion(listing.id));
+    editor.reset(getViewingDrawerVersion(listing.id));
   }
   function saveDrawer(force = false): boolean {
     if (!selectedListing || !editor.canSave(force)) return false;
@@ -815,7 +812,7 @@ export function ViewingLogWorkbench() {
       setSelectedListing({ ...selectedListing, status: savedStatus });
       setDrawerStatus(savedStatus);
       setViewedAt(getListingViewingRecord(selectedListing.id)?.viewedAt ?? "");
-      editor.reset(drawerVersion(selectedListing.id));
+      editor.reset(getViewingDrawerVersion(selectedListing.id));
       return true;
     } catch {
       setSavedMessage("");
