@@ -1280,3 +1280,14 @@ export const rentMapCopy = {
   low: "较低租金", high: "较高租金", unlocatedNote: "未定位房源仍保留在列表，确认位置后可计算。",
 } as const;
 
+
+export const localEditCopy = {
+  conflict: "另一标签页或面板已更新这套房源。你的输入仍在这里。",
+  reload: "载入最新",
+  overwrite: "覆盖保存",
+  unknownVisit: "已看房（未记录时间）",
+  missing: "待补充",
+  edit: "编辑基础信息",
+  linkHint: "只有房源链接也可以先收藏，租金、面积等资料可稍后补充。",
+  invalidLink: "请输入完整的 http 或 https 房源链接。",
+};

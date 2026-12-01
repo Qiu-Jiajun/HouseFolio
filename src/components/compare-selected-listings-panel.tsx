@@ -8,10 +8,10 @@ import { CompareTable } from "@/components/compare-table";
 
 import { buildCompareExplanationInput } from "@/lib/ai/compare-explanation-input";
 import {
-  buildComparisonInputs,
   type ComparisonInput,
 } from "@/lib/algorithm/comparison";
-import { getAllClientListings } from "@/lib/local-store/listing-lookup";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { getAllClientListings, getComparisonModels } from "@/lib/local-store/listing-lookup";
 import {
   compareMockAiExplanationCopy,
   compareSelectedListingsCopy,
@@ -169,7 +169,8 @@ export function CompareSelectedListingsPanel({
       setListings(getAllClientListings());
       setLoaded(true);
     }, 0);
-    return () => window.clearTimeout(hydration);
+    const off = subscribeToListingChanges(() => setListings(getAllClientListings()));
+    return () => { window.clearTimeout(hydration); off(); };
   }, []);
 
   const { foundListings, missingIds } = useMemo(
@@ -177,15 +178,14 @@ export function CompareSelectedListingsPanel({
     [listings, selectedIds],
   );
 
-  const comparisonModels = useMemo(
-    () =>
-      buildComparisonInputs(
-        foundListings.map((listing) => ({
-          listing,
-        })),
-      ),
-    [foundListings],
-  );
+  const [comparisonModels, setComparisonModels] = useState<ComparisonInput[]>([]);
+  useEffect(() => {
+    let active = true;
+    void getComparisonModels(foundListings).then((models) => {
+      if (active) setComparisonModels(models);
+    });
+    return () => { active = false; };
+  }, [foundListings]);
 
   async function handleGenerateMockAiExplanation() {
     setMockAiConfirmationVisible(false);

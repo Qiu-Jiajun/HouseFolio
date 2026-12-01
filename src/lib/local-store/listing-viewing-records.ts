@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
 export const LISTING_VIEWING_RECORDS_STORAGE_KEY =
@@ -51,6 +52,7 @@ function normalizeListingViewingRecord(
     preVisitMemo: normalizeOptionalString(value.preVisitMemo),
     postVisitImpression: normalizeOptionalString(value.postVisitImpression),
     plannedViewingAt: normalizeOptionalString(value.plannedViewingAt),
+    viewedWithoutTime: value.viewedWithoutTime === true ? true : undefined,
     viewedAt: normalizeOptionalString(value.viewedAt),
     updatedAt:
       normalizeOptionalString(value.updatedAt) ?? new Date(0).toISOString(),
@@ -66,6 +68,7 @@ function saveListingViewingRecords(records: ListingViewingRecord[]): void {
     LISTING_VIEWING_RECORDS_STORAGE_KEY,
     JSON.stringify(records),
   );
+  notifyListingChange();
 }
 
 export function getListingViewingRecords(): ListingViewingRecord[] {
@@ -155,6 +158,7 @@ function mergeListingViewingRecord(
     mergedRecord.viewedAt = nextRecord.viewedAt;
   }
 
+  if ("viewedWithoutTime" in nextRecord) mergedRecord.viewedWithoutTime = nextRecord.viewedWithoutTime;
   return mergedRecord;
 }
 

@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type { Listing, ListingStatus } from "@/types/listing";
 
 const LOCAL_LISTING_STATUS_KEY = "housefolio:listing-status-overrides";
@@ -56,6 +57,7 @@ export function saveListingStatus(listingId: string, status: ListingStatus) {
     LOCAL_LISTING_STATUS_KEY,
     JSON.stringify([nextOverride, ...otherOverrides])
   );
+  notifyListingChange();
 }
 
 export function deleteListingStatusOverride(listingId: string): void {

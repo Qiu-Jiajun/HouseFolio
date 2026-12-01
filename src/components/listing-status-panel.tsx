@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { zhCN } from "@/content/zh-cn";
-import { saveListingStatus } from "@/lib/local-store/listing-status";
+import { updateViewingState } from "@/lib/local-store/viewing-state";
 import type { ListingStatus } from "@/types/listing";
 
 type ListingStatusPanelProps = {
@@ -52,7 +52,7 @@ export function ListingStatusPanel({
 
 
   function handleStatusChange(nextStatus: ListingStatus) {
-    saveListingStatus(listingId, nextStatus);
+    updateViewingState({ id: listingId, status }, nextStatus);
     onStatusChange(nextStatus);
     setSavedMessage(zhCN.listingStatusPanel.savedMessage);
   }
@@ -73,7 +73,7 @@ export function ListingStatusPanel({
 
       <label className="mt-5 block">
         <span className="text-sm text-slate-300">
-          {zhCN.listingStatusPanel.status}
+          {zhCN.listingStatusPanel.currentStatus}
         </span>
         <select
           value={status}

@@ -1,14 +1,21 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import { localEditCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
   getListingViewingRecord,
-  saveListingViewingRecord,
+
 } from "@/lib/local-store/listing-viewing-records";
+
+import { isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
+import { findClientListingById } from "@/lib/local-store/listing-lookup";
+import type { ListingStatus } from "@/types/listing";
 
 type ListingViewingRecordPanelProps = {
   listingId: string;
+  status: ListingStatus;
 };
 
 const copy = zhCN.listingViewingRecordPanel;
@@ -57,7 +64,7 @@ function RatingSelect({
 }
 
 export function ListingViewingRecordPanel({
-  listingId,
+  listingId, status,
 }: ListingViewingRecordPanelProps) {
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
@@ -68,8 +75,10 @@ export function ListingViewingRecordPanel({
   const [savedMessage, setSavedMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
-  useEffect(() => {
-    const hydration = window.setTimeout(() => {
+  function version() {
+    return JSON.stringify([findClientListingById(listingId)?.status, getListingViewingRecord(listingId)]);
+  }
+  function hydrate() {
       const record = getListingViewingRecord(listingId);
 
       setExpectedRating(record?.expectedRating?.toString() ?? "");
@@ -79,25 +88,31 @@ export function ListingViewingRecordPanel({
       setPlannedViewingAt(record?.plannedViewingAt ?? "");
       setViewedAt(record?.viewedAt ?? "");
       setSavedMessage("");
-    }, 0);
-    return () => window.clearTimeout(hydration);
-  }, [listingId]);
+  }
+  const editor = useLocalEditor(version, hydrate);
+  const { reset } = editor;
+  useEffect(() => {
+    const timer = window.setTimeout(() => { hydrate(); reset(version()); }, 0);
+    return () => window.clearTimeout(timer);
+    // Reload on navigation. Same-listing changes use the editor subscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, reset]);
 
-  function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function save(force = false) {
+    if (!editor.canSave(force)) return;
 
     setSaveError("");
     try {
-      saveListingViewingRecord({
-        listingId,
+      const previous = getListingViewingRecord(listingId);
+      updateViewingState({ id: listingId, status }, status, {
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
         postVisitImpression: postVisitImpression.trim() || undefined,
         plannedViewingAt: plannedViewingAt || undefined,
         viewedAt: viewedAt || undefined,
-      });
-
+      }, Boolean(previous?.viewedAt && !viewedAt));
+      editor.reset(version());
       setSavedMessage(copy.savedMessage);
     } catch {
       setSavedMessage("");
@@ -109,6 +124,7 @@ export function ListingViewingRecordPanel({
     <section
       className="hf-panel"
       onChange={() => {
+        editor.markDirty();
         setSavedMessage("");
         setSaveError("");
       }}
@@ -132,7 +148,9 @@ export function ListingViewingRecordPanel({
         </div>
       ) : null}
 
-      <form onSubmit={handleSave} className="mt-6 space-y-5">
+      {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => save(true)} />}
+      {!viewedAt && isListingViewed(status, getListingViewingRecord(listingId)) && <p>{localEditCopy.unknownVisit}</p>}
+      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); save(); }} className="mt-6 space-y-5">
         <div className="grid gap-5 md:grid-cols-2">
           <RatingSelect
             label={copy.fields.expectedRating}

@@ -1,5 +1,6 @@
 "use client";
 
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
@@ -152,7 +153,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       refreshListingState(listingId);
       setIsLoaded(true);
     }, 0);
-    return () => window.clearTimeout(hydration);
+    const off = subscribeToListingChanges(() => refreshListingState(listingId));
+    return () => { window.clearTimeout(hydration); off(); };
   }, [listingId]);
 
   function closeDeleteDialog() {
@@ -300,7 +302,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
 
         <div id="detail-viewing" className="hf-detail-section">
-          <ListingViewingRecordPanel listingId={listing.id} />
+          <ListingViewingRecordPanel listingId={listing.id} status={listing.status} />
         </div>
 
         <div id="detail-photos" className="hf-detail-section">

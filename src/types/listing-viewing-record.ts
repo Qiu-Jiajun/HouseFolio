@@ -5,6 +5,7 @@ export type ListingViewingRecord = {
   preVisitMemo?: string;
   postVisitImpression?: string;
   plannedViewingAt?: string;
+  viewedWithoutTime?: true;
   viewedAt?: string;
   updatedAt: string;
 };

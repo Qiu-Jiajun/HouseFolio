@@ -16,7 +16,11 @@ import { zhCN, uiCopy } from "@/content/zh-cn";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
-import { saveListingStatus } from "@/lib/local-store/listing-status";
+import { currentLocalMinute, isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import { localEditCopy } from "@/content/zh-cn";
 import {
   getListingViewingRecord,
   getListingViewingRecords,
@@ -55,7 +59,7 @@ function toViewingGroup(
     return "rejected";
   }
 
-  return record?.viewedAt ? "viewed" : "pending";
+  return isListingViewed(listing.status, record) ? "viewed" : "pending";
 }
 
 function formatRating(value: number | undefined): string {
@@ -82,12 +86,12 @@ function toOptionalRating(value: string): number | undefined {
     : undefined;
 }
 
-function getCardMemoValue(record: ListingViewingRecord | null): string {
+function getCardMemoValue(viewed: boolean, record: ListingViewingRecord | null): string {
   if (!record) {
     return "";
   }
 
-  if (record.viewedAt) {
+  if (viewed) {
     return record.postVisitImpression ?? "";
   }
 
@@ -147,16 +151,16 @@ function getCardTimeState(
 } {
   if (group === "viewed") {
     return {
-      emptyLabel: copy.card.noActualViewedAt,
+      emptyLabel: localEditCopy.unknownVisit,
       field: "viewedAt",
       label: copy.card.actualViewedAt,
       value: record?.viewedAt,
     };
   }
 
-  if (group === "rejected" && record?.viewedAt) {
+  if (group === "rejected" && (record?.viewedAt || record?.viewedWithoutTime)) {
     return {
-      emptyLabel: copy.card.noActualViewedAt,
+      emptyLabel: localEditCopy.unknownVisit,
       field: "viewedAt",
       label: copy.card.actualViewedAt,
       value: record.viewedAt,
@@ -174,12 +178,6 @@ function getCardTimeState(
   };
 }
 
-function getCurrentLocalDateTimeMinute(): string {
-  const now = new Date();
-  const timezoneOffsetMs = now.getTimezoneOffset() * 60 * 1000;
-
-  return new Date(now.getTime() - timezoneOffsetMs).toISOString().slice(0, 16);
-}
 
 function sortViewingLogRows(rows: ViewingLogRow[], sortKey: SortKey) {
   return [...rows].sort((a, b) => {
@@ -315,12 +313,12 @@ function ViewingTimeControl({
   onOpenChange?: (isOpen: boolean) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const initialDateTime = value ?? getCurrentLocalDateTimeMinute();
+  const initialDateTime = value ?? currentLocalMinute();
   const [draftDate, setDraftDate] = useState(initialDateTime.slice(0, 10));
   const [draftTime, setDraftTime] = useState(initialDateTime.slice(11, 16));
 
   function openPicker() {
-    const nextDateTime = value ?? getCurrentLocalDateTimeMinute();
+    const nextDateTime = value ?? currentLocalMinute();
 
     setDraftDate(nextDateTime.slice(0, 10));
     setDraftTime(nextDateTime.slice(11, 16));
@@ -435,6 +433,7 @@ function ViewingStatusPicker({
 }
 
 function CardMemoControl({
+  viewed,
   group,
   record,
   onChange,
@@ -442,10 +441,11 @@ function CardMemoControl({
 }: {
   group: ViewingGroup;
   record: ListingViewingRecord | null;
+  viewed: boolean;
   onEdit: () => void;
   onChange: (value: string | undefined) => void;
 }) {
-  const savedValue = getCardMemoValue(record);
+  const savedValue = getCardMemoValue(viewed, record);
   const [value, setValue] = useState(savedValue);
   const [isExpanded, setIsExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -618,9 +618,11 @@ export function ViewingLogWorkbench() {
     }
 
     void loadViewingLogData();
+    const off = subscribeToListingChanges(refreshData);
 
     return () => {
       isActive = false;
+      off();
     };
   }, []);
 
@@ -667,6 +669,7 @@ export function ViewingLogWorkbench() {
   function openDrawer(listing: Listing) {
     const record = getListingViewingRecord(listing.id);
 
+    editor.reset(drawerVersion(listing.id));
     setSaveError("");
     setLeaveTarget(null);
     setSelectedListing(listing);
@@ -730,10 +733,7 @@ export function ViewingLogWorkbench() {
     value: string | undefined,
   ) {
     saveCard(listing.id, () => {
-      saveListingViewingRecord({
-        listingId: listing.id,
-        [field]: value,
-      });
+      updateViewingState(listing, listing.status, { [field]: value }, field === "viewedAt" && !value);
     });
   }
 
@@ -745,7 +745,7 @@ export function ViewingLogWorkbench() {
     saveCard(listing.id, () => {
       saveListingViewingRecord({
         listingId: listing.id,
-        ...(record?.viewedAt
+        ...(isListingViewed(listing.status, record)
           ? { postVisitImpression: value }
           : { preVisitMemo: value }),
       });
@@ -759,53 +759,49 @@ export function ViewingLogWorkbench() {
   ) {
     saveCard(listing.id, () => {
       if (nextGroup === "viewed") {
-        saveListingViewingRecord({
-          listingId: listing.id,
-          viewedAt: record?.viewedAt ?? getCurrentLocalDateTimeMinute(),
+        updateViewingState(listing, listing.status === "shortlisted" ? "shortlisted" : "visited", {
+          viewedAt: record?.viewedAt ?? currentLocalMinute(),
         });
-
-        if (listing.status !== "visited" && listing.status !== "shortlisted") {
-          saveListingStatus(listing.id, "visited");
-        }
-      }
-
-      if (nextGroup === "pending") {
-        saveListingViewingRecord({
-          listingId: listing.id,
-          viewedAt: undefined,
-        });
-
-        if (listing.status === "visited" || listing.status === "rejected") {
-          saveListingStatus(listing.id, "watching");
-        }
-      }
-
-      if (nextGroup === "rejected") {
-        saveListingStatus(listing.id, "rejected");
+      } else if (nextGroup === "pending") {
+        const status = ["visited", "rejected"].includes(listing.status) ? "watching" : listing.status;
+        updateViewingState(listing, status, {}, true);
+      } else {
+        updateViewingState(listing, "rejected");
       }
     });
   }
 
-  function saveDrawer(): boolean {
-    if (!selectedListing) return false;
+  function drawerVersion(id: string) {
+    return JSON.stringify([getAllClientListings().find(item => item.id === id), getListingViewingRecord(id)]);
+  }
+  const editor = useLocalEditor(
+    () => selectedListing ? drawerVersion(selectedListing.id) : "",
+    () => {
+      const latest = getAllClientListings().find(item => item.id === selectedListing?.id);
+      if (latest) openDrawer(latest);
+      else setSelectedListing(null);
+    },
+  );
+  function saveDrawer(force = false): boolean {
+    if (!selectedListing || !editor.canSave(force)) return false;
     setSaveError("");
     try {
-      if (drawerStatus !== selectedListing.status)
-        saveListingStatus(selectedListing.id, drawerStatus);
-      saveListingViewingRecord({
-        listingId: selectedListing.id,
+      const savedStatus = updateViewingState(selectedListing, drawerStatus, {
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
         postVisitImpression: postVisitImpression.trim() || undefined,
         plannedViewingAt: plannedViewingAt || undefined,
-        viewedAt: viewedAt || undefined,
-      });
+        ...(viewedAt ? { viewedAt } : {}),
+      }, Boolean(selectedRecord?.viewedAt && !viewedAt));
       refreshData();
       setPreVisitMemo(preVisitMemo.trim());
       setPostVisitImpression(postVisitImpression.trim());
       setSavedMessage(uiCopy.saved);
-      setSelectedListing({ ...selectedListing, status: drawerStatus });
+      setSelectedListing({ ...selectedListing, status: savedStatus });
+      setDrawerStatus(savedStatus);
+      setViewedAt(getListingViewingRecord(selectedListing.id)?.viewedAt ?? "");
+      editor.reset(drawerVersion(selectedListing.id));
       return true;
     } catch {
       setSavedMessage("");
@@ -1040,6 +1036,7 @@ export function ViewingLogWorkbench() {
 
                         <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_10rem] lg:items-start">
                           <CardMemoControl
+                            viewed={isListingViewed(listing.status, record)}
                             onEdit={() => setCardFeedback(null)}
                             group={group}
                             record={record}
@@ -1137,6 +1134,7 @@ export function ViewingLogWorkbench() {
           <p role="status" className="hf-feedback mb-4">
             {isDirty ? uiCopy.unsaved : savedMessage}
           </p>
+          {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => saveDrawer(true)} />}
           {saveError ? (
             <p role="alert" className="hf-error mb-4">
               {saveError}
@@ -1152,7 +1150,7 @@ export function ViewingLogWorkbench() {
                 ? `${copy.drawer.photoSummaryViewed}${selectedRecord.viewedAt}`
                 : selectedRecord?.plannedViewingAt
                   ? `${copy.drawer.photoSummaryPlanned}${selectedRecord.plannedViewingAt}`
-                  : copy.drawer.photoSummaryPending}
+                  : isListingViewed(selectedListing.status, selectedRecord) ? localEditCopy.unknownVisit : copy.drawer.photoSummaryPending}
             </p>
           </div>
 
@@ -1161,6 +1159,7 @@ export function ViewingLogWorkbench() {
           <form
             onSubmit={handleSave}
             onChange={() => {
+              editor.markDirty();
               setSavedMessage("");
               setSaveError("");
             }}

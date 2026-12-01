@@ -1,3 +1,5 @@
+import { buildComparisonInput } from "@/lib/algorithm/comparison";
+import { getListingPhotos } from "@/lib/storage/photos";
 import type { Listing } from "@/types/listing";
 import type { ListingSubjectiveRatings } from "@/types/listing-note";
 import type { ScoreBreakdown, ScoreInput } from "@/lib/algorithm/score";
@@ -6,7 +8,7 @@ import {
   getScoreByListingId,
 } from "@/lib/algorithm/score";
 import { loadLocalListings } from "@/lib/local-store/listings";
-import { loadListingRatings } from "@/lib/local-store/listing-notes";
+import { loadListingNotes, loadListingRatings } from "@/lib/local-store/listing-notes";
 import { applyListingStatusOverrides } from "@/lib/local-store/listing-status";
 import { getCommuteResultsForListing } from "@/lib/local-store/commute-results";
 
@@ -115,4 +117,22 @@ export function findClientListingScoreById(
   const scores = getPortfolioScoreBreakdowns(listings);
 
   return getScoreByListingId(scores, id);
+}
+
+export async function getComparisonModels(listings: Listing[]) {
+  const scores = getPortfolioScoreBreakdowns(getClientListingsForScoring());
+  return Promise.all(listings.map(async (listing) => {
+    const photos = await getListingPhotos(listing.id).catch(() => undefined);
+    return {
+      ...buildComparisonInput({
+        listing,
+        scoreBreakdown: getScoreByListingId(scores, listing.id),
+        commuteResults: getCommuteResultsForListing(listing.id),
+        subjectiveRatings: loadListingRatings(listing.id) ?? undefined,
+      }),
+      hasNotes: loadListingNotes(listing.id).length > 0,
+      hasPhotos: photos ? photos.length > 0 : undefined,
+      photoCount: photos?.length,
+    };
+  }));
 }

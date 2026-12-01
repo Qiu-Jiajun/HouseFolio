@@ -90,7 +90,7 @@ function buildMissingFields({
     missingFields.push("commuteMinutes");
   }
 
-  if (!listing.compositeScore) {
+  if (listing.compositeScore === undefined) {
     missingFields.push("referenceScore");
   }
 
