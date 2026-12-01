@@ -1434,3 +1434,22 @@ export const rc2Copy = {
   rentFact: (v: number) => `真实月均约 ¥${v}`, areaFact: (v: number) => `面积 ${v} ㎡`,
   commuteFact: (v: number) => `通勤 ${v} 分钟`, rating: (v: number) => `总体评分 ${v}/5`,
 } as const;
+
+export const decisionLabels = {
+  title: "我的找房底线", only: "仅看符合底线房源", rules: "个人底线",
+  mode: {single_primary:"主要地点通勤", dual_max:"最长一方通勤", dual_sum:"两人通勤合计"},
+  budget: (n: number) => `超预算 +¥${n}`, commute: (n: number) => `超通勤 +${n}分钟`,
+  utilities: "水电计费不符合底线", elevator: "无电梯不符合底线", sublease: "转租房源不符合底线",
+  missingRoute: "通勤路线待补齐", anchors: "各地点通勤",
+} as const;
+export const decisionPreferencesCopy = {
+  title: "个人底线与通勤偏好",
+  description: "符合或超出条件的情况会标在房源上，预算和通勤上限可留空。",
+  maxMonthlyCost: "真实月成本上限（元）", maxCommuteMinutes: "通勤上限（分钟）", unlimited: "不限",
+  requireCivilUtilities: "要求民水民电", requireElevator: "要求有电梯", excludeSublease: "排除转租",
+  mode: "通勤时长计算方式",
+  modes: { single_primary: "主要工作地点", dual_max: "最长一方的通勤", dual_sum: "前两个工作地点的通勤总和" },
+  multipleAnchors: "已保存多个工作地点，可以按最长一方或双人总时长查看通勤。",
+  primary: "主要工作地点", shortest: "使用已有公交结果中最短的地点",
+  save: "保存偏好", saved: "偏好已保存到本机。",
+} as const;

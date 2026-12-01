@@ -1,3 +1,8 @@
+import { aggregateCommute } from "@/lib/algorithm/commute-aggregation";
+import { evaluateListingVeto } from "@/lib/algorithm/veto";
+import { decisionLabels, zhCN } from "@/content/zh-cn";
+import { getUserPreferences } from "./user-preferences";
+import { loadWorkLocations } from "./work-locations";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { attachComparisonSignals, buildComparisonInput } from "@/lib/algorithm/comparison";
 import { getListingPhotos } from "@/lib/storage/photos";
@@ -29,18 +34,21 @@ function getSubjectiveAverageScore(
 }
 
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
-  return listings.map((listing) => {
-    const shortest = getCommuteResultsForListing(listing.id)
-      .filter(result => result.mode === "transit" && Number.isFinite(result.durationMinutes))
-      .sort((a, b) => a.durationMinutes - b.durationMinutes)[0];
-
-    if (!shortest) return { ...listing, commuteSource: listing.commuteMinutes !== undefined ? "listing" : undefined };
-    const { walkingDistanceMeters, transferCount, transitCostYuan } = shortest;
+  const preferences = getUserPreferences();
+  const workLocations = loadWorkLocations();
+  return listings.map(listing => {
+    const aggregate = aggregateCommute(getCommuteResultsForListing(listing.id), workLocations, preferences);
+    const fallback = aggregate.mode === "single_primary" ? listing.commuteMinutes : undefined;
+    const minutes = aggregate.minutes ?? fallback;
+    const trip = aggregate.representative;
+    const veto = evaluateListingVeto(listing, preferences, { ...aggregate, minutes });
     return {
-      ...listing,
-      commuteMinutes: Math.round(shortest.durationMinutes),
-      commuteSource: "cachedTransit",
-      transitDetails: { walkingDistanceMeters, transferCount, transitCostYuan },
+      ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? fallback,
+      commuteSource: aggregate.minutes !== undefined ? "cachedTransit" : fallback !== undefined ? "listing" : undefined,
+      transitDetails: trip && { walkingDistanceMeters: trip.walkingDistanceMeters, transferCount: trip.transferCount, transitCostYuan: trip.transitCostYuan },
+      anchorSummary: aggregate.anchors.length >= 2 ? aggregate.anchors.map(a => a.anchorName + " " + a.durationMinutes + zhCN.common.minute).join(" / ") : undefined,
+      commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
+      vetoReasons: veto.reasons.map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });
 }
@@ -57,7 +65,7 @@ function toScoreInput(listing: Listing): ScoreInput {
     rent: listing.rent,
     effectiveMonthlyCost: calculateListingRealCost(listing)?.effectiveMonthlyCost,
     area: listing.area,
-    commuteMinutes: listing.commuteMinutes ?? null,
+    commuteMinutes: listing.scoreCommuteMinutes ?? null,
     lifeCircleScore: listing.lifeCircleScore ?? null,
     subjectiveAverageScore: getSubjectiveAverageScore(ratings),
   };

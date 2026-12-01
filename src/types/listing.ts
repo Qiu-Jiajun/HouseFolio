@@ -105,6 +105,10 @@ export type Listing = ListingRentalFields & {
   district: string;
   status: ListingStatus;
   commuteMinutes?: number;
+  vetoReasons?: string[];
+  anchorSummary?: string;
+  commuteBasis?: string;
+  scoreCommuteMinutes?: number;
   transitDetails?: import("@/lib/lbs/provider").TransitDetails;
   commuteSource?: ListingCommuteSource;
   lifeCircleScore?: number;

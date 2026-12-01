@@ -151,6 +151,7 @@ export function buildComparisonInput({
   const conditions = getRentalTermTags(listing, "conditions");
   if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    vetoReasons: listing.vetoReasons, anchorSummary: listing.anchorSummary, commuteBasis: listing.commuteBasis,
     effectiveMonthlyCost: cost?.effectiveMonthlyCost, initialCashflow: cost?.initialCashflow, rentPerSqm: cost?.rentPerSqmMonthly,
     overallRating: viewing?.overallRating, postVisitImpression: viewing?.postVisitImpression, conditions,
     listingId: listing.id,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
-import { rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -313,6 +313,9 @@ export function CompareTable({ models }: CompareTableProps) {
       const v = m[key], ref = baseline[key];
       return ref === undefined || v === undefined ? undefined : signed(v - ref, rc2Copy.units[index]);
     }));
+  costRows.push({label: decisionLabels.rules, value: m => m.vetoReasons, render: m =>
+    <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span>});
+  addRow(decisionLabels.anchors, m => [m.commuteBasis, m.anchorSummary].filter(Boolean).join(" · "));
   addRow(rc2Copy.conditions, m => m.conditions?.join(" · "));
   addRow(rc2Copy.visit, m => [m.overallRating && rc2Copy.rating(m.overallRating), m.postVisitImpression].filter(Boolean).join(" · "));
   addRow(rc2Copy.transit, m => m.commuteSummaries.map(r =>

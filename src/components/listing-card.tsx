@@ -1,3 +1,4 @@
+import { ListingDecisionSummary } from "./listing-decision-summary";
 import Link from "next/link";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
 import { transitDetailText, getRentalTermTags, portfolioCompareSelectionCopy, uiCopy, zhCN } from "@/content/zh-cn";
@@ -112,6 +113,7 @@ export function ListingCard({
             : zhCN.common.pending}
         </span>
       </div>
+      <ListingDecisionSummary listing={listing} />
       {terms.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {terms.map((tag) => (

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
+import { DecisionPreferencesEditor } from "./decision-preferences-editor";
+import { decisionLabels } from "@/content/zh-cn";
 import { ListingCard } from "@/components/listing-card";
 import { portfolioCompareSelectionCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
@@ -55,6 +57,7 @@ export function PortfolioList() {
   const router = useRouter();
   const [quickOpen,setQuickOpen] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
+  const [matchesOnly, setMatchesOnly] = useState(false);
   const [criteria, setCriteria] = useState<PortfolioFilters>({});
   const filterCopy = zhCN.portfolioFilters;
   const districts = [...new Set(listings.map(listing => listing.district).filter(Boolean))].sort();
@@ -100,9 +103,9 @@ export function PortfolioList() {
   }
 
   const visibleListings = useMemo(() => {
-    const filteredListings = filterListings(listings, criteria);
+    const filteredListings = filterListings(matchesOnly ? listings.filter(item => !item.vetoReasons?.length) : listings, criteria);
     return sortListings(filteredListings, sortKey);
-  }, [listings, criteria, sortKey]);
+  }, [listings, criteria, sortKey, matchesOnly]);
 
   const averageVisibleRent = useMemo(() => {
     const rents = visibleListings.flatMap(item => item.rent === undefined ? [] : [item.rent]);
@@ -267,6 +270,7 @@ export function PortfolioList() {
         </div>
       ) : (
         <>
+          <details className="hf-panel mb-4"><summary>{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
           <div className="hf-panel mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label>{filterCopy.keyword}<input className="hf-field" type="search" placeholder={filterCopy.keywordHint}
               value={criteria.keyword ?? ""} onChange={e => updateFilter({ keyword: e.target.value })} /></label>
@@ -282,7 +286,8 @@ export function PortfolioList() {
             <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
               <label><input type="checkbox" checked={!!criteria.civilUtilities} onChange={e => updateFilter({ civilUtilities: e.target.checked })} /> {filterCopy.civil}</label>
               <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => updateFilter({ elevator: e.target.checked })} /> {filterCopy.elevator}</label>
-              <button type="button" className="hf-button" onClick={() => setCriteria({})}>{filterCopy.clear}</button>
+              <label><input type="checkbox" checked={matchesOnly} onChange={e => setMatchesOnly(e.target.checked)} /> {decisionLabels.only}</label>
+              <button type="button" className="hf-button" onClick={() => { setCriteria({}); setMatchesOnly(false); }}>{filterCopy.clear}</button>
             </div>
           </div>
           <div className="hf-toolbar">
@@ -341,7 +346,7 @@ export function PortfolioList() {
               <p className="hf-muted mt-3">{uiCopy.noResultsBody}</p>
               <button
                 className="hf-button mt-5"
-                onClick={() => setCriteria({})}
+                onClick={() => { setCriteria({}); setMatchesOnly(false); }}
               >
                 {uiCopy.resetFilters}
               </button>

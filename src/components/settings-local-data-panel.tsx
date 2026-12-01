@@ -1,8 +1,10 @@
 "use client";
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { DecisionPreferencesEditor } from "./decision-preferences-editor";
+import { decisionLabels } from "@/content/zh-cn";
 import { CITY_CONFIGS, DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
-import { getSelectedCityCode, saveUserPreferences, clearUserPreferences } from "@/lib/local-store/user-preferences";
+import { getSelectedCityCode, saveUserPreferences } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { zhCN, uiCopy } from "@/content/zh-cn";
@@ -158,6 +160,7 @@ export function SettingsLocalDataPanel() {
         </div>
       ) : null}
 
+      <details className="hf-panel"><summary>{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
       <section className="hf-panel">
         <label htmlFor="search-city" className="block text-xl font-semibold">{zhCN.cityPreferences.label}</label>
         <div className="mt-3 flex items-center gap-3">
@@ -165,7 +168,7 @@ export function SettingsLocalDataPanel() {
             onChange={event => saveUserPreferences({ selectedCityCode: event.target.value })}>
             {CITY_CONFIGS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
           </select>
-          <button type="button" className="hf-button shrink-0" onClick={clearUserPreferences}>
+          <button type="button" className="hf-button shrink-0" onClick={() => saveUserPreferences({selectedCityCode: undefined})}>
             {zhCN.cityPreferences.reset}
           </button>
         </div>

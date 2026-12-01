@@ -1,6 +1,7 @@
 "use client";
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { ListingDecisionSummary } from "./listing-decision-summary";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
@@ -385,6 +386,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           ) : null}
         </div>
 
+      <ListingDecisionSummary listing={listing} />
         <RentalCostPanel listing={listing} />
 
         <button

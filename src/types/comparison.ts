@@ -53,6 +53,9 @@ export type ComparisonModel = {
   listingId: string;
   title: string;
 
+  vetoReasons?: string[];
+  anchorSummary?: string;
+  commuteBasis?: string;
   effectiveMonthlyCost?: number;
   initialCashflow?: number;
   rentPerSqm?: number;
