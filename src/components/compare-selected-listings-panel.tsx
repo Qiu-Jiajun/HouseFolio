@@ -15,7 +15,7 @@ import { getAllClientListings, getComparisonModels } from "@/lib/local-store/lis
 import {
   compareMockAiExplanationCopy,
   compareSelectedListingsCopy,
-  zhCN,
+  rc2Copy, zhCN,
   uiCopy,
 } from "@/content/zh-cn";
 import type { CompareExplanationOutput } from "@/types/ai-compare-explanation";
@@ -67,6 +67,7 @@ const riskFlagLabels: Record<ComparisonInput["riskFlags"][number], string> = {
   highRent: "月租偏高",
   lowArea: "面积偏小",
   longCommute: "通勤偏长",
+  commercialUtilities: rc2Copy.commercial,
 };
 
 function findListingsByIds(
@@ -155,6 +156,7 @@ export function CompareSelectedListingsPanel({
   selectedIds,
 }: CompareSelectedListingsPanelProps) {
   const [listings, setListings] = useState<Listing[]>([]);
+  const [picked, setPicked] = useState(selectedIds);
   const [loaded, setLoaded] = useState(false);
   const [mockAiStatus, setMockAiStatus] =
     useState<MockAiExplanationStatus>("idle");
@@ -233,73 +235,28 @@ export function CompareSelectedListingsPanel({
     );
   }
 
-  if (selectedIds.length === 0) {
-    return (
-      <section className="rounded-[2rem] border border-dashed border-neutral-300 bg-white p-8 shadow-sm">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          {compareSelectedListingsCopy.empty.noIdsTitle}
-        </h2>
-        <p className="mt-3 text-base leading-7 text-neutral-600">
-          {compareSelectedListingsCopy.empty.noIdsBody}
-        </p>
-        <Link
-          href="/portfolio"
-          className="mt-6 inline-flex rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800"
-        >
-          {compareSelectedListingsCopy.returnToPortfolio}
-        </Link>
-      </section>
-    );
-  }
-
-  if (selectedIds.length > 4) {
-    return (
-      <section className="rounded-[2rem] border border-dashed border-neutral-300 bg-white p-8 shadow-sm">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          {compareSelectedListingsCopy.empty.tooManyTitle}
-        </h2>
-        <p className="mt-3 text-base leading-7 text-neutral-600">
-          {compareSelectedListingsCopy.empty.tooManyBody}
-        </p>
-        <Link
-          href="/portfolio"
-          className="mt-6 inline-flex rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800"
-        >
-          {compareSelectedListingsCopy.returnToPortfolio}
-        </Link>
-      </section>
-    );
-  }
-
-  if (comparisonModels.length < 2) {
-    return (
-      <section className="rounded-[2rem] border border-dashed border-neutral-300 bg-white p-8 shadow-sm">
-        <h2 className="text-2xl font-semibold tracking-tight text-neutral-950">
-          {compareSelectedListingsCopy.empty.notEnoughFoundTitle}
-        </h2>
-        <p className="mt-3 text-base leading-7 text-neutral-600">
-          {compareSelectedListingsCopy.empty.notEnoughFoundBody}
-        </p>
-        <p className="mt-4 text-sm text-neutral-500">
-          {compareSelectedListingsCopy.foundPrefix}
-          {comparisonModels.length}
-          {compareSelectedListingsCopy.foundSuffix}
-          {missingIds.length > 0
-            ? `${compareSelectedListingsCopy.missingPrefix}${missingIds.length}${compareSelectedListingsCopy.missingSuffix}`
-            : ""}
-        </p>
-        <Link
-          href="/portfolio"
-          className="mt-6 inline-flex rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800"
-        >
-          {compareSelectedListingsCopy.returnToPortfolio}
-        </Link>
-      </section>
-    );
-  }
+  const picker = listings.length ? (
+    <form action="/compare" method="get" className="hf-panel mb-4">
+      <fieldset><legend className="font-semibold">{rc2Copy.select}</legend>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {listings.map(listing => <label key={listing.id} className="hf-button gap-2">
+            <input type="checkbox" name="ids" value={listing.id} checked={picked.includes(listing.id)}
+              disabled={!picked.includes(listing.id) && picked.filter(id => listings.some(item => item.id === id)).length >= 4}
+              onChange={event => setPicked(event.target.checked ? [...picked, listing.id] : picked.filter(id => id !== listing.id))} />
+            {listing.title}
+          </label>)}
+        </div>
+      </fieldset>
+      <button className="hf-button hf-button-primary mt-3" disabled={listings.filter(item => picked.includes(item.id)).length < 2}>
+        {comparisonModels.length >= 2 ? rc2Copy.change : rc2Copy.start}
+      </button>
+    </form>
+  ) : <Link className="hf-button" href="/portfolio/new">{uiCopy.emptyTitle}</Link>;
+  if (comparisonModels.length < 2 || selectedIds.length > 4) return picker;
 
   return (
     <section className="min-w-0">
+      {picker}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="hf-muted text-sm" role="status">
           {compareSelectedListingsCopy.foundPrefix}
@@ -318,7 +275,7 @@ export function CompareSelectedListingsPanel({
         </Link>
       </div>
 
-      <CompareTable models={comparisonModels} />
+      <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} />
       <CompareExplanationPanel models={comparisonModels} />
 
       <section className="hf-panel mt-6">
@@ -362,6 +319,9 @@ export function CompareSelectedListingsPanel({
               </h3>
               <p className="mt-3 text-sm leading-6 text-neutral-600">
                 {compareMockAiExplanationCopy.confirmation.body}
+              </p>
+              <p className="mt-2 text-sm">
+                {rc2Copy.mapping} · {comparisonModels.map((m,i) => m.title + " → " + rc2Copy.alias(i)).join(" / ")}
               </p>
             </div>
 

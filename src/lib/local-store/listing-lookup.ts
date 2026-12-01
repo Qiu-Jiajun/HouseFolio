@@ -1,4 +1,5 @@
-import { buildComparisonInput } from "@/lib/algorithm/comparison";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
+import { attachComparisonSignals, buildComparisonInput } from "@/lib/algorithm/comparison";
 import { getListingPhotos } from "@/lib/storage/photos";
 import type { Listing } from "@/types/listing";
 import type { ListingSubjectiveRatings } from "@/types/listing-note";
@@ -54,6 +55,7 @@ function toScoreInput(listing: Listing): ScoreInput {
   return {
     id: listing.id,
     rent: listing.rent,
+    effectiveMonthlyCost: calculateListingRealCost(listing)?.effectiveMonthlyCost,
     area: listing.area,
     commuteMinutes: listing.commuteMinutes ?? null,
     lifeCircleScore: listing.lifeCircleScore ?? null,
@@ -62,7 +64,7 @@ function toScoreInput(listing: Listing): ScoreInput {
 }
 
 function getPortfolioScoreBreakdowns(listings: Listing[]): ScoreBreakdown[] {
-  const scoreInputs = listings.filter(item => item.rent !== undefined && item.area !== undefined).map(toScoreInput);
+  const scoreInputs = listings.filter(item => item.rent !== undefined || item.area !== undefined || item.commuteMinutes !== undefined).map(toScoreInput);
   return calculatePortfolioScores(scoreInputs);
 }
 
@@ -81,7 +83,7 @@ function attachReferenceScores(listings: Listing[]): Listing[] {
 
 export function getViewingDrawerVersion(id: string): string {
   const listing = getBaseClientListings().find(item => item.id === id);
-  return JSON.stringify([listing, getListingViewingRecord(id)]);
+  return JSON.stringify([listing?.status, getListingViewingRecord(id)]);
 }
 
 export function getAllClientListings(): Listing[] {
@@ -103,11 +105,11 @@ export function findClientListingScoreById(
 
 export async function getComparisonModels(listings: Listing[]) {
   const scores = getPortfolioScoreBreakdowns(getClientListingsForScoring());
-  return Promise.all(listings.map(async (listing) => {
+  return attachComparisonSignals(await Promise.all(listings.map(async (listing) => {
     const photos = await getListingPhotos(listing.id).catch(() => undefined);
     return {
       ...buildComparisonInput({
-        listing,
+        listing, viewing: getListingViewingRecord(listing.id) ?? undefined,
         scoreBreakdown: getScoreByListingId(scores, listing.id),
         commuteResults: getCommuteResultsForListing(listing.id),
         subjectiveRatings: loadListingRatings(listing.id) ?? undefined,
@@ -116,5 +118,5 @@ export async function getComparisonModels(listings: Listing[]) {
       hasPhotos: photos ? photos.length > 0 : undefined,
       photoCount: photos?.length,
     };
-  }));
+  })));
 }

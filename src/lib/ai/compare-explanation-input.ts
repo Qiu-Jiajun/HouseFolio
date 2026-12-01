@@ -9,6 +9,8 @@ import type {
   CompareExplanationScoreSummary,
 } from "@/types/ai-compare-explanation";
 
+import { rc2Copy } from "@/content/zh-cn";
+
 const COMPARE_EXPLANATION_LOCALE = "zh-CN" as const;
 
 function getNumericBreakdownValue(
@@ -34,7 +36,7 @@ function buildScoreSummary(
   const summary: CompareExplanationScoreSummary = {
     commute: getNumericBreakdownValue(scoreBreakdown, "commuteScore"),
     rent: getNumericBreakdownValue(scoreBreakdown, "rentScore"),
-    lifeCircle: getNumericBreakdownValue(scoreBreakdown, "lifeCircleScore"),
+    lifeCircle: scoreBreakdown?.lifeCircleActive === false ? undefined : getNumericBreakdownValue(scoreBreakdown, "lifeCircleScore"),
     subjective: getNumericBreakdownValue(scoreBreakdown, "subjectiveScore"),
   };
 
@@ -54,11 +56,11 @@ function mapSignals(signals: ComparisonSignal[]): string[] {
 }
 
 export function buildCompareExplanationListingInput(
-  model: ComparisonInput,
+  model: ComparisonInput, index = 0,
 ): CompareExplanationListingInput {
   return {
     listingId: model.listingId,
-    displayTitle: model.title,
+    displayTitle: rc2Copy.alias(index),
 
     rentMonthly: model.rentMonthly,
     areaSqm: model.areaSqm,
@@ -95,6 +97,6 @@ export function buildCompareExplanationInput(
   return {
     locale: COMPARE_EXPLANATION_LOCALE,
     generatedAt,
-    listings: models.map((model) => buildCompareExplanationListingInput(model)),
+    listings: models.map((model, index) => buildCompareExplanationListingInput(model, index)),
   };
 }

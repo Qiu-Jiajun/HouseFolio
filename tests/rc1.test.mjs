@@ -125,13 +125,16 @@ test("直接填写第一次看房时间会更新详情状态，已排除则保�
   assert.equal(visits.getListingViewingRecord("b").viewedAt, viewedAt);
 });
 
-test("房源 B 改价即使改变 A 的参考分，也不会改变 A 抽屉的编辑版本", () => {
+test("独立评分与看房编辑版本分别响应其数据变化", () => {
   listings.saveLocalListing({ ...draft, rent: 5000, area: 45 });
   listings.saveLocalListing({ ...draft, id: "b", rent: 6000, area: 45 });
   const before = lookup.getViewingDrawerVersion("a");
   const score = lookup.findClientListingById("a").compositeScore;
 
   listings.updateLocalListing("b", { rent: 4000 });
+  assert.equal(lookup.findClientListingById("a").compositeScore, score);
+  assert.equal(lookup.getViewingDrawerVersion("a"), before);
+  commute.upsertCommuteResult(trip);
   assert.notEqual(lookup.findClientListingById("a").compositeScore, score);
   assert.equal(lookup.getViewingDrawerVersion("a"), before);
 

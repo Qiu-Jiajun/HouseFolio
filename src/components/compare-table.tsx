@@ -1,10 +1,11 @@
 "use client";
 
+import { ListingCardCoverPhoto } from "./listing-card-cover-photo";
 import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
-import { compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -42,6 +43,7 @@ const riskFlagLabels: Record<ComparisonInput["riskFlags"][number], string> = {
   highRent: "月租偏高",
   lowArea: "面积偏小",
   longCommute: "通勤偏长",
+  commercialUtilities: rc2Copy.commercial,
 };
 
 function formatNumber(value: number | undefined, suffix = "") {
@@ -163,7 +165,7 @@ const tableGroups: CompareTableGroup[] = [
       {
         label: compareTableCopy.fields.sourcePlatform,
         value: (model) => model.sourcePlatform,
-        render: (model) => renderText(model.sourcePlatform),
+        render: (model) => renderText(zhCN.addListingForm.sourcePlatformOptions[model.sourcePlatform as keyof typeof zhCN.addListingForm.sourcePlatformOptions]),
       },
     ],
   },
@@ -206,7 +208,7 @@ const tableGroups: CompareTableGroup[] = [
         value: (model) => model.scoreBreakdown,
         render: (model) =>
           model.scoreBreakdown && Object.keys(model.scoreBreakdown).length > 0
-            ? compareTableCopy.values.hasScoreBreakdown
+            ? String(model.scoreBreakdown.explanation ?? compareTableCopy.values.hasScoreBreakdown)
             : compareTableCopy.values.noScoreBreakdown,
       },
       {
@@ -282,7 +284,12 @@ const tableGroups: CompareTableGroup[] = [
   },
 ];
 
+function formatTravelModeForCompare(mode: string) {
+  return rc2Copy.modes[mode as keyof typeof rc2Copy.modes];
+}
+
 export function CompareTable({ models }: CompareTableProps) {
+  const [budget, setBudget] = useState("");
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [showScores, setShowScores] = useState(false);
   const [focusPair, setFocusPair] = useState(false);
@@ -291,7 +298,27 @@ export function CompareTable({ models }: CompareTableProps) {
     focusPair && models.length > 2
       ? pair.map((index) => models[index])
       : models;
+  const baseline = visibleModels[0];
+  const costRows: CompareTableRow[] = [];
+  function addRow(label: string, value: (model: ComparisonInput) => string | number | undefined) {
+    costRows.push({label, value, render: model => renderText(value(model))});
+  }
+  addRow(zhCN.rentalTerms.costLabels.effectiveMonthlyCost, m => formatCurrency(m.effectiveMonthlyCost));
+  addRow(zhCN.rentalTerms.costLabels.initialCashflow, m => formatCurrency(m.initialCashflow));
+  addRow(rc2Copy.unitPrice, m => m.rentPerSqm);
+  const signed = (n: number, unit: string) => (n > 0 ? "+" : "") + Number(n.toFixed(2)) + unit;
+  if (Number(budget) > 0) addRow(rc2Copy.budgetDiff, m => m.effectiveMonthlyCost === undefined ? undefined : signed(m.effectiveMonthlyCost - Number(budget), rc2Copy.units[0]));
+  (["effectiveMonthlyCost", "areaSqm", "commuteMinutes"] as const).forEach((key,index) =>
+    addRow(rc2Copy.gaps[index] + " · " + rc2Copy.first, m => {
+      const v = m[key], ref = baseline[key];
+      return ref === undefined || v === undefined ? undefined : signed(v - ref, rc2Copy.units[index]);
+    }));
+  addRow(rc2Copy.conditions, m => m.conditions?.join(" · "));
+  addRow(rc2Copy.visit, m => [m.overallRating && rc2Copy.rating(m.overallRating), m.postVisitImpression].filter(Boolean).join(" · "));
+  addRow(rc2Copy.transit, m => m.commuteSummaries.map(r =>
+    [r.anchorName, formatTravelModeForCompare(r.mode), r.durationMinutes + zhCN.common.minute, transitDetailText(r)].filter(Boolean).join(" · ")).join(" / "));
   const groups = [
+    { title: rc2Copy.costs, rows: costRows },
     ...tableGroups.filter(
       (group) => group.title !== compareTableCopy.groups.algorithm,
     ),
@@ -309,6 +336,9 @@ export function CompareTable({ models }: CompareTableProps) {
 
   return (
     <section className="mt-5">
+      <label className="mb-4 block max-w-xs text-sm">{rc2Copy.budget}
+        <input className="hf-field mt-1" type="number" min="0" inputMode="decimal" value={budget} onChange={e => setBudget(e.target.value)} />
+      </label>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div
           className="flex flex-wrap gap-2"
@@ -396,6 +426,7 @@ export function CompareTable({ models }: CompareTableProps) {
               </th>
               {visibleModels.map((model) => (
                 <th key={model.listingId} scope="col">
+                  <ListingCardCoverPhoto listingId={model.listingId} title={model.title} />
                   <Link
                     href={"/portfolio/" + encodeURIComponent(model.listingId)}
                     className="text-base font-semibold leading-6 hover:underline"

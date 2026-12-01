@@ -88,6 +88,7 @@ const allowedRiskFlags = new Set<CompareExplanationRiskFlag>([
   "highRent",
   "lowArea",
   "longCommute",
+  "commercialUtilities",
 ]);
 
 const forbiddenRequestKeys = new Set([

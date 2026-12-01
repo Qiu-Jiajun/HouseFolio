@@ -201,27 +201,27 @@ function ReferenceScorePanel({ score }: { score: ScoreBreakdown | undefined }) {
         <ScoreRow
           label={zhCN.listingDetailView.l2.rows.rent}
           score={score.rentScore}
-          weight="25%"
+          weight={score.lifeCircleActive ? "25%" : "29.4%"}
         />
         <ScoreRow
           label={zhCN.listingDetailView.l2.rows.area}
           score={score.areaScore}
-          weight="20%"
+          weight={score.lifeCircleActive ? "20%" : "23.5%"}
         />
         <ScoreRow
           label={zhCN.listingDetailView.l2.rows.commute}
           score={score.commuteScore}
-          weight="25%"
+          weight={score.lifeCircleActive ? "25%" : "29.4%"}
         />
-        <ScoreRow
+        {score.lifeCircleActive && <ScoreRow
           label={zhCN.listingDetailView.l2.rows.lifeCircle}
           score={score.lifeCircleScore}
-          weight="15%"
-        />
+          weight={score.lifeCircleActive ? "15%" : "17.6%"}
+        />}
         <ScoreRow
           label={zhCN.listingDetailView.l2.rows.subjective}
           score={score.subjectiveScore}
-          weight="15%"
+          weight={score.lifeCircleActive ? "15%" : "17.6%"}
         />
       </div>
 

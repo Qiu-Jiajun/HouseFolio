@@ -1106,7 +1106,7 @@ export const compareSelectedListingsCopy = {
   foundSuffix: " 套有效房源。",
   missingPrefix: " 另有 ",
   missingSuffix: " 个 ID 未在当前本机数据中找到。",
-  referenceNote: "当前结果仅用于辅助比较，不代表最终推荐。本阶段不读取照片文件本体，不重新计算通勤；AI 辅助解释需要用户确认后才会触发，输出仅保留在本次页面会话中。",
+  referenceNote: "当前结果仅用于辅助比较，不代表最终推荐。照片仅在本机展示，通勤取自已保存的记录；AI 辅助解释需要用户确认后才会触发，输出仅保留在本次页面会话中。",
   fields: {
     rent: "月租",
     commute: "通勤",
@@ -1135,7 +1135,7 @@ export const compareTableCopy = {
   description: "把 2–4 套候选房源按同一组字段横向展开，帮助你从基础信息、通勤、参考评分、用户补充资料和风险信号中做维度拆解。",
   dimensionColumn: "比较维度",
   viewDetail: "查看详情",
-  boundaryNote: "横向对比表仅用于辅助比较，不代表最终推荐。本表不读取照片文件本体，不重新计算高德通勤，不新增本地持久化；AI 辅助解释需在下方确认后单独触发。",
+  boundaryNote: "横向对比表仅用于辅助比较，不代表最终推荐。封面照片仅在本机展示，通勤取自已保存的记录，不新增本地持久化；AI 辅助解释需在下方确认后单独触发。",
   groups: {
     basic: "基础信息",
     spatial: "通勤与生活圈",
@@ -1404,3 +1404,22 @@ export function getRentalTermTags(listing: Partial<Listing>, scope: "key" | "con
   if (listing.heatingFeeAnnual !== undefined) tags.push(`取暖费 ${listing.heatingFeeAnnual} 元/年`);
   return tags;
 }
+
+export const rc2Copy = {
+  modes: { walking: "步行", cycling: "骑行", driving: "驾车", transit: "公交" },
+  select: "选择要比较的房源", start: "开始比较", change: "更新对比", choose: "勾选两到四套房源",
+  first: "与当前第一套相比", units: ["元/月", "㎡", "分钟"], budget: "临时月预算（元）", budgetDiff: "与月预算相差",
+  costs: "费用与居住条件", conditions: "居住条件", visit: "看后印象与总体评分", transit: "通勤明细",
+  unitPrice: "真实月成本单价（元/㎡）", gaps: ["月成本差额", "面积差额", "通勤差额"],
+  mapping: "发送时使用以下代称", alias: (i: number) => "房源 " + String.fromCharCode(65 + i),
+  commercial: "商水商电", effective: "计入已知费用与水电估算", insufficient: "关键信息待补充",
+  scoreExplanation(cost: number | null | undefined, area: number | null | undefined, commute: number | null | undefined,
+    coverage: number, sufficient: boolean, life: boolean) {
+    return [cost != null && `月成本按已知费用估算为 ${cost} 元`, area != null && `面积 ${area} ㎡`,
+      commute != null && `通勤 ${commute} 分钟`, `资料覆盖率 ${coverage}%`,
+      !life && "生活圈暂无数据，本次暂停该项权重", !sufficient && "成本、面积或通勤仍待补充，缺项暂不计分"].filter(Boolean).join("。") + "。";
+  },
+  rentalType: { entire: "整租", shared: "合租" },
+  rentFact: (v: number) => `真实月均约 ¥${v}`, areaFact: (v: number) => `面积 ${v} ㎡`,
+  commuteFact: (v: number) => `通勤 ${v} 分钟`, rating: (v: number) => `总体评分 ${v}/5`,
+} as const;

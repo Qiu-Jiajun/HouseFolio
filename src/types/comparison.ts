@@ -2,6 +2,9 @@ import type { StoredCommuteResult } from "@/types/commute-result";
 import type { ListingCommuteSource, ListingStatus } from "@/types/listing";
 
 export type ComparisonCommuteSummary = {
+  walkingDistanceMeters?: number;
+  transferCount?: number;
+  transitCostYuan?: number;
   anchorName: string;
   mode: StoredCommuteResult["mode"];
   durationMinutes: number;
@@ -43,12 +46,19 @@ export type ComparisonRiskFlag =
   | "missingSubjectiveRating"
   | "highRent"
   | "lowArea"
-  | "longCommute";
+  | "longCommute"
+  | "commercialUtilities";
 
 export type ComparisonModel = {
   listingId: string;
   title: string;
 
+  effectiveMonthlyCost?: number;
+  initialCashflow?: number;
+  rentPerSqm?: number;
+  conditions?: string[];
+  overallRating?: number;
+  postVisitImpression?: string;
   rentMonthly?: number;
   areaSqm?: number;
   layout: string;

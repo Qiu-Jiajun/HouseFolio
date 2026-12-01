@@ -57,6 +57,7 @@ type ForbiddenComparisonModelKeys =
   | "unitNumber";
 
 type AllowedComparisonModelKeys =
+  | "effectiveMonthlyCost" | "initialCashflow" | "rentPerSqm" | "conditions" | "overallRating" | "postVisitImpression"
   | "listingId"
   | "title"
   | "rentMonthly"
@@ -151,6 +152,7 @@ const allRiskFlags = [
   "highRent",
   "lowArea",
   "longCommute",
+  "commercialUtilities",
 ] as const satisfies readonly ComparisonRiskFlag[];
 
 type RiskFlagCoverage = AssertTrue<

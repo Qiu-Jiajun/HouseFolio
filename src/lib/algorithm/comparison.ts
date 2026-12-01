@@ -1,3 +1,6 @@
+import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
+import { calculateListingRealCost } from "./cost";
+import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import type { StoredCommuteResult } from "@/types/commute-result";
 import type { Listing } from "@/types/listing";
@@ -24,6 +27,7 @@ export type ComparisonInput = ComparisonModel;
 
 export type BuildComparisonInputOptions = {
   listing: Listing;
+  viewing?: ListingViewingRecord;
   scoreBreakdown?: ScoreBreakdown;
   commuteResults?: StoredCommuteResult[];
   subjectiveRatings?: ListingSubjectiveRatings;
@@ -51,7 +55,7 @@ function buildCommuteSummaries(
     mode: result.mode,
     durationMinutes: result.durationMinutes,
     distanceMeters: result.distanceMeters,
-    summary: result.summary,
+    summary: result.summary, walkingDistanceMeters: result.walkingDistanceMeters, transferCount: result.transferCount, transitCostYuan: result.transitCostYuan,
   }));
 }
 
@@ -112,6 +116,10 @@ function buildRiskFlags({
 }): ComparisonRiskFlag[] {
   const riskFlags: ComparisonRiskFlag[] = [];
 
+  if (listing.utilityType === "commercial") riskFlags.push("commercialUtilities");
+  if ((calculateListingRealCost(listing)?.effectiveMonthlyCost ?? 0) >= 7000) riskFlags.push("highRent");
+  if (listing.area !== undefined && listing.area < 20) riskFlags.push("lowArea");
+  if ((listing.commuteMinutes ?? 0) >= 60) riskFlags.push("longCommute");
   if (!listing.addressHint) {
     riskFlags.push("missingLocation");
   }
@@ -135,11 +143,16 @@ function toComparisonScoreBreakdown(
 
 export function buildComparisonInput({
   listing,
-  scoreBreakdown,
+  scoreBreakdown, viewing,
   commuteResults = [],
   subjectiveRatings,
 }: BuildComparisonInputOptions): ComparisonInput {
+  const cost = calculateListingRealCost(listing);
+  const conditions = getRentalTermTags(listing, "conditions");
+  if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    effectiveMonthlyCost: cost?.effectiveMonthlyCost, initialCashflow: cost?.initialCashflow, rentPerSqm: cost?.rentPerSqmMonthly,
+    overallRating: viewing?.overallRating, postVisitImpression: viewing?.postVisitImpression, conditions,
     listingId: listing.id,
     title: listing.title,
 
@@ -164,7 +177,7 @@ export function buildComparisonInput({
 
     strengths: [],
     weaknesses: [],
-    neutralFacts: [],
+    neutralFacts: cost ? [{code: "effectiveCost", level: "info", label: rc2Copy.rentFact(cost.effectiveMonthlyCost)}] : [],
     missingFields: buildMissingFields({
       listing,
       commuteResults,
@@ -181,5 +194,21 @@ export function buildComparisonInput({
 export function buildComparisonInputs(
   options: BuildComparisonInputOptions[]
 ): ComparisonInput[] {
-  return options.map((item) => buildComparisonInput(item));
+  return attachComparisonSignals(options.map((item) => buildComparisonInput(item)));
+}
+export function attachComparisonSignals(models: ComparisonInput[]): ComparisonInput[] {
+  return models.map(model => {
+    const strengths = [...model.strengths], weaknesses = [...model.weaknesses];
+    for (const [key, lowerBetter, label] of [
+      ["effectiveMonthlyCost", true, rc2Copy.rentFact], ["areaSqm", false, rc2Copy.areaFact],
+      ["commuteMinutes", true, rc2Copy.commuteFact],
+    ] as const) {
+      const value = model[key];
+      const peers = models.flatMap(item => item[key] === undefined ? [] : [item[key]]);
+      if (value === undefined || Math.min(...peers) === Math.max(...peers)) continue;
+      if (value === (lowerBetter ? Math.min(...peers) : Math.max(...peers))) strengths.push({code:key, label:label(value), level:"positive"});
+      if (value === (lowerBetter ? Math.max(...peers) : Math.min(...peers))) weaknesses.push({code:key, label:label(value), level:"warning"});
+    }
+    return { ...model, strengths, weaknesses };
+  });
 }
