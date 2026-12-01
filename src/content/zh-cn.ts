@@ -678,7 +678,7 @@ export const zhCN = {
   },
   "workLocationSettingsPanel": {
     "title": "工作/学习地点（通勤锚点）",
-    "description": "工作/学习地点是 L1 LBS 通勤分析的输入。通勤锚点只持久化在浏览器本地；输入位置候选时，查询词会经本站服务端发送给高德。你在房源详情页主动点击计算后，系统还会通过服务端调用高德完成地理编码和所选方式的参考通勤计算。",
+    "description": "工作/学习地点是 L1 LBS 通勤分析的输入。通勤锚点只持久化在浏览器本地；输入位置候选时，查询词会经本站服务端发送给高德。录入房源或打开详情时，会使用房源与工作地点预估公交通勤。也可以手动计算其他出行方式。",
     "form": {
       "name": {
         "label": "地点名称 *",
@@ -1215,7 +1215,7 @@ export const locationMapPickerCopy = {
 
 export const locationMapPrivacyCopy = {
   workLocation:
-    "此处保存地标名称与区域；在租金地图中确认通勤位置时，会额外保存位置坐标到本机，可随 JSON 备份导出或清除。",
+    "在地图上选点会将坐标保存到本机，供通勤和租金地图使用。坐标可随 JSON 备份导出或清除。",
 } as const;
 
 export const uiCopy = {
@@ -1292,3 +1292,18 @@ export const localEditCopy = {
   mapHint: "在地图上确认的位置坐标会随房源保存在本机，并包含在 JSON 备份中。",
   invalidLink: "请输入完整的 http 或 https 房源链接。",
 };
+
+export const quickPasteIntakeCopy = {
+  heading: "快速粘贴录入", label: "房源分享文案", placeholder: "粘贴房源口令、聊天文案或来源链接",
+  privacy: "原文只在本页处理。识别出的小区会用于地点查询，选定后会预估到已保存地点的公交时间。",
+  clear: "清空文案", missing: "可继续补充", masked: "已隐去", duplicate: "可能已收藏",
+  field: {rent:"月租", area:"面积", layout:"户型", communityQuery:"小区"},
+  pii: {phone:"手机号",contact:"社交账号",email:"邮箱",identity:"身份证号",door:"详细门牌"},
+  ai: "AI 补充识别", confirm: "确认发送", cancel: "取消", previewLabel:"将发送以下脱敏文本，仅用于补充房源字段。",
+  aiBusy:"正在补充识别…", aiDone:"补充识别完成", aiUnavailable:"暂时无法使用 AI，仍可手动补充并保存。",
+  place:"小区位置", otherPlaces:"切换候选地点", choose:"请选择对应的小区", mock:"模拟", map:"在地图上微调",
+  noPlace:"暂时没有可用的落点，可手动填写位置。", minutes:"分钟", noWork:"设置工作地点以预览通勤",
+  rental:"出租方式", entire:"整租", shared:"合租", unknown:"未分类", save:"保存到候选房源",
+  next:"保存并继续录下一套", saved:"已保存", cached:"通勤已保存", background:"可用时自动补算通勤",
+  details:"查看或修改识别字段", preview:"公交 / 地铁", close:"收起快速录入",
+} as const;

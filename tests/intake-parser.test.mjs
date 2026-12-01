@@ -91,3 +91,42 @@ test("通勤增删触发刷新，出租方式备份双向兼容", async()=>{
   for(const value of [undefined,"entire","shared","unknown"])assert.equal(normalize(value)[0].rentalType,value);
   assert.throws(()=>normalize("other"));
 });
+
+test("通勤预览不落库、后台去重，改址后丢弃旧响应，503 停止自动重试", async t => {
+  const data = new Map();
+  globalThis.window = Object.assign(new EventTarget(), {localStorage:{
+    getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),
+  }});
+  const {cacheOrStartCommute,commutePreviewKey,previewTransitCommute,ensureAutoTransitCommuteForListing:ensure} = load("@/lib/lbs/auto-commute");
+  const {getCommuteResultsForListing,clearCommuteResults} = load("@/lib/local-store/commute-results");
+  const {saveLocalListing,updateLocalListing,loadLocalListings} = load("@/lib/local-store/listings");
+  const {saveWorkLocations} = load("@/lib/local-store/work-locations");
+  const listing={id:"a",title:"房源",addressHint:"清河家园",district:"海淀区"};
+  const anchors=[1,2,3,4].map(n=>({id:"w"+n,name:"工作"+n,addressHint:"园区"+n,note:"私人备注"}));
+  let respond, calls=0;
+  t.mock.method(globalThis,"fetch",async(path, options)=>{
+    assert.equal(path,"/api/lbs/commute/transit");
+    const body=JSON.parse(options.body);
+    assert.equal(body.mode,"transit");assert.equal(body.workLocations.length,3);
+    assert.doesNotMatch(options.body,/私人备注/);calls++;
+    return new Promise(resolve=>{respond=(status=200)=>resolve(Response.json({results:body.workLocations.map(w=>({
+      listingId:body.listing.id,anchorId:w.id,anchorName:w.name,mode:"transit",isMock:true,provider:"mock",durationMinutes:22,
+    }))},{status}));});
+  });
+  saveLocalListing(listing);
+  assert.equal((await ensure(listing)).status,"skipped");assert.equal(calls,0);
+  saveWorkLocations(anchors);
+  const preview=previewTransitCommute({...listing,workLocations:anchors});respond();assert.equal((await preview).length,3);
+  assert.equal(getCommuteResultsForListing(listing.id).length,0);
+  const pending=ensure(listing);assert.equal((await ensure(listing)).status,"skipped");
+  respond();await pending;assert.equal(calls,2);assert.equal(getCommuteResultsForListing("a").length,3);
+  assert.equal((await ensure(listing)).status,"skipped");assert.equal(calls,2);
+  clearCommuteResults();const old=ensure(listing);updateLocalListing("a",{addressHint:"新地点"});respond();await old;
+  assert.equal(getCommuteResultsForListing("a").length,0);
+  const current=loadLocalListings()[0];const unavailable=ensure(current);respond(503);await unavailable;
+  await ensure(current);assert.equal(calls,4);
+  const cachedPreview={key:commutePreviewKey(current,anchors),results:[{listingId:"intake-preview",anchorId:"w1",mode:"transit"}]};
+  window.localStorage.setItem=()=>{throw new Error("QuotaExceededError");};
+  assert.equal(cacheOrStartCommute(current,cachedPreview),0);
+  assert.equal(loadLocalListings()[0].id,listing.id);
+});

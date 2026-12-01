@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { zhCN } from "@/content/zh-cn";
 import {
   getCommuteResultsForListing,
   upsertCommuteResult,
 } from "@/lib/local-store/commute-results";
+import { ensureAutoTransitCommuteForListing } from "@/lib/lbs/auto-commute";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import type { MapLocationRef } from "@/types/map-location";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
 import type {
   LbsTravelMode,
@@ -21,6 +24,7 @@ import type { WorkLocation } from "@/types/work-location";
 type ListingCommutePanelProps = {
   listingId: string;
   listingTitle: string;
+  locationRef?: MapLocationRef;
   addressHint: string;
   district: string;
   commuteMinutes?: number;
@@ -110,6 +114,7 @@ function reloadCommuteResults(listingId: string): StoredCommuteResult[] {
 export function ListingCommutePanel({
   listingId,
   listingTitle,
+  locationRef,
   addressHint,
   district,
   commuteMinutes,
@@ -162,8 +167,17 @@ export function ListingCommutePanel({
       setIsLoaded(true);
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    const off = subscribeToListingChanges(() => {
+      setCommuteResults(reloadCommuteResults(listingId));
+      setWorkLocations(loadWorkLocations());
+    });
+    return () => { window.clearTimeout(timeoutId); off(); };
   }, [listingId]);
+
+  const autoCalculate = useEffectEvent(() => {
+    void ensureAutoTransitCommuteForListing({id: listingId, addressHint, district, locationRef});
+  });
+  useEffect(() => { autoCalculate(); }, [listingId, addressHint, district, locationRef?.longitude, locationRef?.latitude]);
 
   function getEmptyStateDescription(): string {
     if (!hasListingAddress) {
@@ -227,14 +241,16 @@ export function ListingCommutePanel({
           listing: {
             id: listingId,
             title: listingTitle,
+            locationRef,
             addressHint,
             district,
           },
           workLocations: selectedWorkLocations.map(
-            ({ id, name, addressHint: anchorAddressHint }) => ({
+            ({ id, name, addressHint: anchorAddressHint, locationRef: anchorPin }) => ({
               id,
               name,
               addressHint: anchorAddressHint,
+              locationRef: anchorPin,
             }),
           ),
           city: "北京",

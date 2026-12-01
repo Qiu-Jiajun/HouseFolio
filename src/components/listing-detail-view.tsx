@@ -343,6 +343,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             listingId={listing.id}
             listingTitle={listing.title}
             addressHint={listing.addressHint}
+            locationRef={listing.locationRef}
             district={listing.district}
             commuteMinutes={listing.commuteMinutes}
             commuteSource={listing.commuteSource}

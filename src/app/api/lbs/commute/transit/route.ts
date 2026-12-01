@@ -63,10 +63,8 @@ function isValidListing(value: unknown): value is TransitCommuteListing {
   return (
     isNonEmptyStringWithin(candidate.id, MAX_ID_LENGTH) &&
     isNonEmptyStringWithin(candidate.title, MAX_TITLE_LENGTH) &&
-    isNonEmptyStringWithin(
-      candidate.addressHint,
-      MAX_ADDRESS_HINT_LENGTH,
-    ) &&
+    (isNonEmptyStringWithin(candidate.addressHint, MAX_ADDRESS_HINT_LENGTH) ||
+      (candidate.addressHint === "" && isMapLocationRef(candidate.locationRef))) &&
     isStringWithin(candidate.district, MAX_DISTRICT_LENGTH)
   );
 }
@@ -83,10 +81,8 @@ function isValidWorkLocation(
   return (
     isNonEmptyStringWithin(candidate.id, MAX_ID_LENGTH) &&
     isNonEmptyStringWithin(candidate.name, MAX_NAME_LENGTH) &&
-    isNonEmptyStringWithin(
-      candidate.addressHint,
-      MAX_ADDRESS_HINT_LENGTH,
-    )
+    (isNonEmptyStringWithin(candidate.addressHint, MAX_ADDRESS_HINT_LENGTH) ||
+      (candidate.addressHint === "" && isMapLocationRef(candidate.locationRef)))
   );
 }
 

@@ -3,7 +3,7 @@ import type { IntakeCoreField, ListingIntakeDraft, LocalIntakeParseResult } from
 import { extractWebUrls, redactIntakeText } from "./redact-intake-text";
 
 const platforms: [ListingSourcePlatform, RegExp][] = [
-  ["beike", /贝壳|ke\.com/i], ["lianjia", /链家|lianjia/i], ["xiaohongshu", /小红书|xiaohongshu|xhslink|xhs\.cn/i],
+  ["beike", /贝壳|(?:^|\.)ke\.com$/i], ["lianjia", /链家|lianjia/i], ["xiaohongshu", /小红书|xiaohongshu|xhslink|xhs\.cn/i],
   ["ziroom", /自如|ziroom/i], ["xiangyu", /相寓|xiangyu/i], ["boyu", /泊寓|portapartment/i], ["guanyu", /冠寓|iguanyu/i],
   ["58", /58同城|58\.com/i], ["anjuke", /安居客|anjuke/i], ["woaiwojia", /我爱我家|5i5j/i],
   ["douban", /豆瓣|douban/i], ["xianyu", /闲鱼|goofish|m\.tb\.cn/i], ["fangtianxia", /房天下|fang\.com/i],
@@ -25,7 +25,7 @@ function monthlyRent(text: string) {
 }
 function community(text: string, district?: string) {
   const cleaned = text.replace(/房东直租|随时看房|民水民电|精装急租|整租|合租|北京(?:市)?|位于|小区名[称]?[:：]?|小区[:：]/g, " ")
-    .replace(district ?? "\0", " ").replace(/(^|\s)区/g, " ");
+    .replace(district?.replace(/区$/, "") ?? "\0", " ").replace(/(^|\s)区/g, " ");
   const header = text.match(/【(?:整租|合租)[·•・]\s*([^\s·【】|，,]+)/)?.[1];
   const named = cleaned.match(/[\u4e00-\u9fffA-Za-z0-9]{1,16}(?:小区|家园|嘉园|花园|新城|西园|东园|南园|北园|公寓|大厦|广场|公馆|华府|新村|号院|苑|轩|湾|城|里|府)(?:[一二三四五\d]期)?/);
   const fallback = cleaned.match(/[\u4e00-\u9fff]{2,9}(?:地铁站|商圈)/);
@@ -38,7 +38,7 @@ export function parseListingTextLocal(rawText: string): LocalIntakeParseResult {
   const platformFor = (text: string) => platforms.find(([, match]) => match.test(text))?.[0];
   const redacted = redactIntakeText(rawText);
   const text = redacted.redactedText.replace(/https?:\/\/[^\s【】（）()，。；！？、]+/gi, " ")
-    .replace(/(?:复制本条信息|打开【小红书】)[\s\S]*$/g, " ").replace(/【闲鱼】.*$/gm, " ").replace(/😆\s*[A-Za-z0-9]+\s*😆/g, " ");
+    .replace(/(?:复制本条信息|打开【小红书】)[\s\S]*$/g, " ").replace(/【闲鱼】(?:https?:\/\/\S+)?/g, " ").replace(/😆\s*[A-Za-z0-9]+\s*😆/g, " ");
   const draft: ListingIntakeDraft = { sourcePlatform: platformFor(url?.hostname ?? "") ?? platformFor(rawText) ?? "manual" };
   if (url) draft.sourceUrl = url.href;
   draft.rent = monthlyRent(text);

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import { AddListingForm } from "./add-listing-form";
+import { quickPasteIntakeCopy as intakeCopy } from "@/content/zh-cn";
 import Link from "next/link";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { useRouter } from "next/navigation";
@@ -50,6 +52,7 @@ const minCompareSelection = 2;
 
 export function PortfolioList() {
   const router = useRouter();
+  const [quickOpen,setQuickOpen] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
   const [statusFilter, setStatusFilter] = useState<ListingStatusFilter>("all");
   const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
@@ -199,6 +202,12 @@ export function PortfolioList() {
           <span aria-hidden="true">＋</span>
           {zhCN.portfolio.actions.addListing}
         </Link>
+      </div>
+      <div className="mb-4">
+        <button type="button" className="hf-button mb-3" aria-expanded={quickOpen} onClick={()=>setQuickOpen(!quickOpen)}>
+          {quickOpen ? intakeCopy.close : intakeCopy.heading}
+        </button>
+        {quickOpen && <AddListingForm compact />}
       </div>
       {!loaded ? (
         <div

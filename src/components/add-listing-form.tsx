@@ -1,6 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { QuickPasteIntakePanel } from "./quick-paste-intake-panel";
+import { quickPasteIntakeCopy as copy } from "@/content/zh-cn";
+import { cacheOrStartCommute, type IntakePreview } from "@/lib/lbs/auto-commute";
+import type { ListingIntakeDraft, ResolvedPoiCandidate } from "@/types/listing-intake";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LocationMapPicker } from "@/components/location-map-picker";
@@ -166,11 +170,24 @@ const customLayoutChoice = "custom";
 
 type AddListingFormProps = {
   initial?: Listing;
+  compact?: boolean;
   onSaved?: () => void;
   onCancel?: () => void;
 };
 
-export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormProps) {
+export function AddListingForm(props: AddListingFormProps) {
+  const [iteration,setIteration] = useState(0);
+  const [notice,setNotice] = useState("");
+  return <>
+    {notice && <p role="status" className="mb-3 rounded-xl border p-3">{notice}</p>}
+    <ListingFormFields key={iteration} {...props} focusOnMount={iteration>0}
+      onContinue={message=>{setNotice(message);setIteration(i=>i+1);}} />
+  </>;
+}
+
+function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, onContinue }: AddListingFormProps & {
+  focusOnMount:boolean; onContinue:(message:string)=>void;
+}) {
   const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<FormField, string>>
@@ -183,6 +200,7 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
   const [customLayout, setCustomLayout] = useState("");
   const [district, setDistrict] = useState("");
   const [addressHint, setAddressHint] = useState("");
+  const [addressTyped, setAddressTyped] = useState(false);
   const [pickedLocation, setPickedLocation] = useState<Listing["locationRef"]>();
   const [sourceUrl, setSourceUrl] = useState("");
   const [sourcePlatform, setSourcePlatform] =
@@ -194,6 +212,40 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
   const layout =
     layoutChoice === customLayoutChoice ? customLayout : layoutChoice;
 
+  const [rentalType,setRentalType] = useState<NonNullable<Listing["rentalType"]>>("unknown");
+  const [parsePending,setParsePending] = useState(false);
+  const dirtyFieldsRef = useRef(new Set<string>());
+  const previewRef = useRef<IntakePreview | undefined>(undefined);
+  const capturePreview = useCallback((value?:IntakePreview)=>{ previewRef.current = value; }, []);
+  const applyLayout = useCallback((value:string)=>{
+    const preset = zhCN.addListingForm.layoutChoices.groups.some(group => group.options.some(option=>option===value));
+    setLayoutChoice(!value || preset ? value : customLayoutChoice);
+    setCustomLayout(preset ? "" : value);
+  },[]);
+  const applyDraft = useCallback((draft:Partial<ListingIntakeDraft>, supplemental=false)=>{
+    const accepts = (key:keyof ListingIntakeDraft)=> !dirtyFieldsRef.current.has(key) && (!supplemental || key in draft);
+    if (accepts("title")) setTitle(draft.title ?? "");
+    if (accepts("rent")) setRent(draft.rent?.toString() ?? "");
+    if (accepts("area")) setArea(draft.area?.toString() ?? "");
+    if (accepts("layout")) applyLayout(draft.layout ?? "");
+    if (accepts("rentalType")) setRentalType(draft.rentalType ?? "unknown");
+    if (accepts("sourceUrl")) setSourceUrl(draft.sourceUrl ?? "");
+    if (accepts("sourcePlatform")) setSourcePlatform(draft.sourcePlatform ?? "manual");
+    if (accepts("district")) setDistrict(draft.district ?? "");
+    if (accepts("addressHint")) { setAddressTyped(false); setAddressHint(draft.addressHint ?? ""); setPickedLocation(undefined); }
+  },[applyLayout]);
+  const applyPlace = useCallback((place:ResolvedPoiCandidate, manual = false)=>{
+    if (!manual && (dirtyFieldsRef.current.has("addressHint") || dirtyFieldsRef.current.has("district"))) return false;
+    if (manual) {
+      dirtyFieldsRef.current.add("addressHint");
+      dirtyFieldsRef.current.add("district");
+    }
+    setAddressTyped(false);
+    setAddressHint(place.address || place.name);
+    if (place.district) setDistrict(place.district);
+    setPickedLocation(place.isMock ? undefined : place.locationRef);
+    return true;
+  },[]);
   const listingId = initial?.id;
   const stored = () => loadLocalListings().find(item => item.id === listingId);
   const version = () => JSON.stringify(stored() ?? null);
@@ -203,8 +255,8 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
     setTitle(latest.title);
     setRent(latest.rent?.toString() ?? "");
     setArea(latest.area?.toString() ?? "");
-    setLayoutChoice(latest.layout ? customLayoutChoice : "");
-    setCustomLayout(latest.layout);
+    applyLayout(latest.layout);
+    setRentalType(latest.rentalType ?? "unknown");
     setDistrict(latest.district);
     setAddressHint(latest.addressHint);
     setPickedLocation(undefined);
@@ -222,6 +274,8 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
   }, [listingId, reset]);
   function handleLocationSelect(suggestion: LocationSelection & { locationRef?: Listing["locationRef"] }) {
     editor.markDirty();
+    dirtyFieldsRef.current.add("district");
+    dirtyFieldsRef.current.add("addressHint");
     setPickedLocation(suggestion.locationRef);
     setAddressHint(formatSuggestionValue(suggestion));
 
@@ -237,11 +291,11 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
     });
   }
 
-  function save(form: HTMLFormElement | null, force = false) {
+  function save(form: HTMLFormElement | null, force = false, continuous = false) {
     if (initial && !editor.canSave(force)) return;
     setError("");
 
-    if (isSaving) return;
+    if (isSaving || parsePending) return;
     const errors: Partial<Record<FormField, string>> = {};
     let url: URL | undefined;
     if (sourceUrl.trim()) {
@@ -277,7 +331,7 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
 
     const fields = {
       title: title.trim() || url?.hostname || "",
-      sourcePlatform,
+      sourcePlatform, rentalType,
       sourceUrl: url?.href,
       rent: rent.trim() ? Number(rent) : undefined,
       area: area.trim() ? Number(area) : undefined,
@@ -294,8 +348,11 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
         onSaved?.();
       } else {
         const id = "listing-" + crypto.randomUUID();
-        saveLocalListing({ ...fields, id, status: "draft", createdAt: new Date().toISOString() });
-        router.push("/portfolio/" + encodeURIComponent(id));
+        const listing:Listing = { ...fields, id, status: "draft", createdAt: new Date().toISOString() };
+        saveLocalListing(listing);
+        const cached = cacheOrStartCommute(listing, previewRef.current);
+        if (continuous || compact) onContinue(copy.saved+"「"+listing.title+"」 · "+(cached ? copy.cached : copy.background));
+        else router.push("/portfolio/" + encodeURIComponent(id));
       }
     } catch {
       setError(uiCopy.saveError);
@@ -308,7 +365,13 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
       key="add-listing-form"
       noValidate
       onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); save(event.currentTarget); }}
-      onChange={editor.markDirty}
+      onChange={event=>{
+        editor.markDirty();
+        const el: EventTarget = event.target;
+        if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) return;
+        const field = el.id === "listing-address-hint" ? "addressHint" : el.name;
+        if (field) dirtyFieldsRef.current.add(field);
+      }}
       aria-busy={isSaving}
       onInput={(event) => {
         const input = event.target as HTMLInputElement;
@@ -321,14 +384,17 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
       }}
       className="hf-panel"
     >
-      <div className="mb-6">
+      {!initial && <QuickPasteIntakePanel compact={compact} focusOnMount={focusOnMount} onDraft={applyDraft} onPlace={applyPlace}
+        onPreview={capturePreview} onPending={setParsePending} addressHint={addressHint} district={district} locationRef={pickedLocation}
+        openMap={hasAmapJsApiKey ? ()=>setIsLocationMapPickerOpen(true) : undefined} />}
+      {!compact && <div className="mb-6">
         <h2 className="text-2xl font-semibold text-white">
           {initial ? localEditCopy.edit : zhCN.addListingForm.title}
         </h2>
         <p className="mt-2 text-sm leading-6 text-slate-400">
           {zhCN.addListingForm.description}
         </p>
-      </div>
+      </div>}
 
       {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => save(null, true)} />}
       {error ? (
@@ -340,6 +406,8 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
         </div>
       ) : null}
 
+      <details open={compact ? undefined : true}>
+        {compact ? <summary className="cursor-pointer font-semibold">{copy.details}</summary> : <summary hidden />}
       <p className="hf-muted mb-5 text-sm">{localEditCopy.linkHint}</p>
       <div className="grid gap-5 md:grid-cols-2">
         <label className="block md:col-span-2">
@@ -349,6 +417,7 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
           <input
             type="url"
             id="listing-source-url"
+            name="sourceUrl"
             value={sourceUrl}
             onChange={(event) => setSourceUrl(event.target.value)}
             placeholder={zhCN.addListingForm.fields.sourceUrl.placeholder}
@@ -384,6 +453,7 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
             <span className="hf-muted text-xs">({uiCopy.optional})</span>
           </span>
           <select
+            name="sourcePlatform"
             value={sourcePlatform}
             onChange={(event) =>
               setSourcePlatform(event.target.value as ListingSourcePlatform)
@@ -460,6 +530,13 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
           ) : null}
         </label>
 
+        <label className="block">
+          <span className="text-sm">{copy.rental}</span>
+          <select name="rentalType" value={rentalType} onChange={e=>setRentalType(e.target.value as typeof rentalType)}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3">
+            {(["unknown","entire","shared"] as const).map(v=><option key={v} value={v}>{copy[v]}</option>)}
+          </select>
+        </label>
         <div className="block">
           <label htmlFor="listing-layout" className="text-sm text-slate-300">
             {zhCN.addListingForm.fields.layout.label}{" "}
@@ -574,8 +651,10 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
           </label>
           <LocationSuggestionInput
             id="listing-address-hint"
+            suggest={addressTyped}
             value={addressHint}
             onValueChange={(value) => {
+              setAddressTyped(true);
               setAddressHint(value);
               setPickedLocation(undefined);
             }}
@@ -607,16 +686,19 @@ export function AddListingForm({ initial, onSaved, onCancel }: AddListingFormPro
 
       </div>
 
+      </details>
       <div className="mt-8 flex flex-wrap gap-3">
         <button
           type="submit"
-          disabled={isSaving}
+          disabled={isSaving || parsePending}
           className="hf-button hf-button-primary"
         >
-          {isSaving ? uiCopy.saving : initial ? "保存修改" : zhCN.addListingForm.actions.save}
+          {isSaving ? uiCopy.saving : initial ? "保存修改" : compact ? copy.next : copy.save}
         </button>
 
-        {onCancel ? (
+        {!initial && !compact && <button type="button" className="hf-button" disabled={isSaving || parsePending}
+          onClick={e=>save(e.currentTarget.form,false,true)}>{copy.next}</button>}
+        {compact ? null : onCancel ? (
           <button type="button" className="hf-button" onClick={onCancel}>
             {zhCN.addListingForm.actions.cancel}
           </button>

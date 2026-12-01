@@ -30,6 +30,7 @@ export function WorkLocationSettingsPanel() {
   const [workLocations, setWorkLocations] = useState<WorkLocation[]>([]);
   const [name, setName] = useState("");
   const [addressHint, setAddressHint] = useState("");
+  const [locationRef, setLocationRef] = useState<WorkLocation["locationRef"]>();
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +39,8 @@ export function WorkLocationSettingsPanel() {
   const [isLocationMapPickerOpen, setIsLocationMapPickerOpen] = useState(false);
   const locationMapTriggerRef = useRef<HTMLButtonElement>(null);
 
-  function handleLocationSelect(suggestion: LocationSelection) {
+  function handleLocationSelect(suggestion: LocationSelection & Pick<WorkLocation, "locationRef">) {
+    setLocationRef(suggestion.locationRef);
     setAddressHint(formatSuggestionValue(suggestion));
   }
 
@@ -81,9 +83,11 @@ export function WorkLocationSettingsPanel() {
       addWorkLocation({
         name: name.trim(),
         addressHint: addressHint.trim(),
+        locationRef,
         note: note.trim() || undefined,
       });
 
+      setLocationRef(undefined);
       setName("");
       setAddressHint("");
       setNote("");
@@ -169,7 +173,7 @@ export function WorkLocationSettingsPanel() {
           <LocationSuggestionInput
             id="work-location-address-hint"
             value={addressHint}
-            onValueChange={setAddressHint}
+            onValueChange={value => { setAddressHint(value); setLocationRef(undefined); }}
             onSuggestionSelect={handleLocationSelect}
             placeholder={
               zhCN.workLocationSettingsPanel.form.addressHint.placeholder

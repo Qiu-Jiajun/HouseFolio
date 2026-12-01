@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { redactIntakeText } from "@/lib/intake/redact-intake-text";
 import { zhCN } from "@/content/zh-cn";
 import type { LocationSuggestion } from "@/lib/lbs/provider";
 import type { LocationSuggestionResponseBody } from "@/types/location-suggestion-route";
@@ -18,6 +19,7 @@ type LocationSuggestionInputProps = {
   onSuggestionSelect?: (suggestion: LocationSuggestion) => void;
   placeholder: string;
   city?: string;
+  suggest?: boolean;
 };
 
 type SuggestionStatus = "idle" | "loading" | "empty" | "error";
@@ -53,6 +55,7 @@ export function LocationSuggestionInput({
   onSuggestionSelect,
   placeholder,
   city = "010",
+  suggest = true,
 }: LocationSuggestionInputProps) {
   const reactId = useId().replaceAll(":", "");
   const listboxId = `${reactId}-location-suggestions`;
@@ -68,7 +71,7 @@ export function LocationSuggestionInput({
   const [isMock, setIsMock] = useState(false);
 
   useEffect(() => {
-    const keywords = value.trim();
+    const keywords = redactIntakeText(value).redactedText.replaceAll("〔已隐去〕", "").trim();
     const requestGeneration = ++requestGenerationRef.current;
 
     if (selectedValueRef.current === value) {
@@ -81,7 +84,7 @@ export function LocationSuggestionInput({
       return () => window.clearTimeout(resetId);
     }
 
-    if (keywords.length < 2) {
+    if (!suggest || keywords.length < 2) {
       const resetId = window.setTimeout(() => {
         setSuggestions([]);
         setStatus("idle");
@@ -161,7 +164,7 @@ export function LocationSuggestionInput({
         requestControllerRef.current = null;
       }
     };
-  }, [city, value]);
+  }, [city, value, suggest]);
 
   function selectSuggestion(suggestion: LocationSuggestion) {
     const nextValue = formatSuggestionValue(suggestion);
