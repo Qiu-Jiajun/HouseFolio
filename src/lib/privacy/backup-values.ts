@@ -1,0 +1,66 @@
+import { isMapLocationRef } from "@/types/map-location";
+import { parseRentSamples } from "@/lib/rent-map/data";
+import type { ImportableHouseFolioLocalStorageKey } from "./local-data-import";
+
+const statuses = ["draft", "watching", "visited", "shortlisted", "rejected"];
+const rating = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 5;
+const positive = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
+const text = (v: unknown) => typeof v === "string";
+const id = (v: unknown) => typeof v === "string" && Boolean(v.trim());
+const object = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown) {
+  let value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+  function invalid(): never { throw new Error(key + " 数据格式无效。"); }
+  if (key === "housefolio:legacy-mock-listings-cleaned-v1") {
+    return typeof value === "boolean" ? value : invalid();
+  }
+  if (key === "housefolio:listing-notes" && object(value)) {
+    value = Object.entries(value).map(([listingId, content]) => ({
+      listingId, content, id: "legacy-note-" + listingId, createdAt: "",
+    }));
+  }
+  if (!Array.isArray(value)) return invalid();
+  if (key === "housefolio:rent-map-samples") return value.length ? parseRentSamples(JSON.stringify(value)) : [];
+  return value.map((row: unknown) => {
+    if (!object(row)) return invalid();
+    const strings = (...fields: string[]) => fields.every(f => row[f] === undefined || text(row[f]));
+    switch (key) {
+      case "housefolio:listings":
+        if (!id(row.id) || !id(row.title) ||
+          !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
+          (row.sourceUrl && !/^https?:\/\//i.test(String(row.sourceUrl))) ||
+          (row.status !== undefined && !statuses.includes(String(row.status))) ||
+          ["area", "rent"].some(f => row[f] !== undefined && !positive(row[f])) ||
+          ["commuteMinutes", "lifeCircleScore", "compositeScore"].some(f => row[f] !== undefined && !Number.isFinite(row[f])) ||
+          (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
+        return { status: "draft", sourcePlatform: "manual", layout: "", addressHint: "", district: "", createdAt: "", ...row };
+      case "housefolio:work-locations":
+        if (!id(row.id) || !id(row.name) || !strings("addressHint", "createdAt", "updatedAt", "note") ||
+          (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
+        return { addressHint: "", createdAt: "", updatedAt: "", ...row };
+      case "housefolio:listing-notes":
+        if (!id(row.listingId) || !id(row.id) || !text(row.content) || !strings("createdAt")) return invalid();
+        return { createdAt: "", ...row };
+      case "housefolio:listing-ratings":
+        if (!id(row.listingId) || ![row.light, row.quiet, row.decoration].every(rating) || !strings("updatedAt")) return invalid();
+        break;
+      case "housefolio:listing-status-overrides":
+        if (!id(row.listingId) || !statuses.includes(String(row.status)) || !strings("updatedAt")) return invalid();
+        break;
+      case "housefolio:listing-viewing-records":
+        if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression") ||
+          ["expectedRating", "overallRating"].some(f => row[f] !== undefined && !rating(row[f])) ||
+          (row.viewedWithoutTime !== undefined && row.viewedWithoutTime !== true)) return invalid();
+        break;
+      case "housefolio:commute-results":
+        if (![row.id, row.listingId, row.anchorName].every(id) || !text(row.summary) || !text(row.calculatedAt) ||
+          !["transit", "driving", "walking", "cycling"].includes(String(row.mode)) ||
+          !["amap", "mock"].includes(String(row.provider)) || typeof row.isMock !== "boolean" ||
+          ![row.durationMinutes, row.distanceMeters].every(v => typeof v === "number" && Number.isFinite(v) && v >= 0)) return invalid();
+        break;
+    }
+    return row;
+  });
+}

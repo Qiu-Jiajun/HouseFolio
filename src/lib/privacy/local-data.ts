@@ -8,7 +8,8 @@ export type LocalStorageItemSnapshot = {
 
 export type LocalHouseFolioDataExport = {
   app: "HouseFolio";
-  version: "phase-1-local-demo";
+  version: "rc1";
+  schemaVersion: 1;
   exportedAt: string;
   storageScope: "browser-localStorage";
   items: LocalStorageItemSnapshot[];
@@ -78,7 +79,8 @@ export function getLocalHouseFolioDataSnapshot(): LocalHouseFolioDataExport {
   if (typeof window === "undefined") {
     return {
       app: "HouseFolio",
-      version: "phase-1-local-demo",
+      version: "rc1",
+    schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       storageScope: "browser-localStorage",
       items: [],
@@ -100,7 +102,8 @@ export function getLocalHouseFolioDataSnapshot(): LocalHouseFolioDataExport {
 
   return {
     app: "HouseFolio",
-    version: "phase-1-local-demo",
+    version: "rc1",
+    schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     storageScope: "browser-localStorage",
     items,

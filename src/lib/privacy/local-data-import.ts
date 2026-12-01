@@ -1,3 +1,4 @@
+import { normalizeBackupValue } from "./backup-values";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
   "housefolio:rent-map-samples",
   "housefolio:listings",
@@ -116,6 +117,10 @@ export function parseHouseFolioLocalDataImportJson(
     };
   }
 
+  if (isRecord(parsed) && ((parsed.schemaVersion !== undefined && parsed.schemaVersion !== 1) ||
+      (parsed.version !== undefined && !["phase-1-local-demo", "rc1"].includes(String(parsed.version))))) {
+    return { ok: false, reason: "invalid-shape", message: "无法识别此备份版本。" };
+  }
   const candidateRecord = extractCandidateRecord(parsed);
 
   if (!candidateRecord) {
@@ -132,7 +137,11 @@ export function parseHouseFolioLocalDataImportJson(
 
   for (const [key, value] of Object.entries(candidateRecord)) {
     if (isImportableHouseFolioKey(key)) {
-      payload[key] = value;
+      try {
+        payload[key] = normalizeBackupValue(key, value);
+      } catch {
+        return { ok: false, reason: "invalid-shape", message: key + " 的数据格式无效，导入已取消。" };
+      }
       importableKeys.push(key);
     } else {
       ignoredKeys.push(key);
@@ -155,18 +164,6 @@ export function parseHouseFolioLocalDataImportJson(
   };
 }
 
-function serializeImportedLocalStorageValue(value: unknown): string | null {
-  if (typeof value === "undefined") {
-    return null;
-  }
-
-  if (typeof value === "string") {
-    return value;
-  }
-
-  return JSON.stringify(value);
-}
-
 export function applyHouseFolioLocalDataImportPayload(
   payload: HouseFolioLocalDataImportPayload,
 ): HouseFolioLocalDataImportApplyResult {
@@ -177,20 +174,21 @@ export function applyHouseFolioLocalDataImportPayload(
   const importedKeys: ImportableHouseFolioLocalStorageKey[] = [];
   const skippedKeys: ImportableHouseFolioLocalStorageKey[] = [];
 
-  for (const key of IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS) {
-    if (!(key in payload)) {
-      continue;
+  const storage = window.localStorage;
+  const entries = IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS.filter(key => key in payload).map(key => ({
+    key, previous: storage.getItem(key), next: JSON.stringify(normalizeBackupValue(key, payload[key])),
+  }));
+  try {
+    for (const entry of entries) {
+      storage.setItem(entry.key, entry.next);
+      importedKeys.push(entry.key);
     }
-
-    const serializedValue = serializeImportedLocalStorageValue(payload[key]);
-
-    if (serializedValue === null) {
-      skippedKeys.push(key);
-      continue;
+  } catch (error) {
+    for (const entry of entries.slice(0, importedKeys.length).reverse()) {
+      if (entry.previous === null) storage.removeItem(entry.key);
+      else storage.setItem(entry.key, entry.previous);
     }
-
-    window.localStorage.setItem(key, serializedValue);
-    importedKeys.push(key);
+    throw error;
   }
 
   return {
