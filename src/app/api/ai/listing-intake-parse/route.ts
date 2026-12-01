@@ -1,0 +1,22 @@
+import { mockListingIntakeProvider, deepSeekListingIntakeProvider } from "@/lib/ai/listing-intake-provider";
+import { redactIntakeText } from "@/lib/intake/redact-intake-text";
+
+const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+export async function POST(request: Request) {
+  const raw = await request.text();
+  if (raw.length > 6000) return reply({error:"request_too_large"}, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return reply({error:"invalid_json"}, 400); }
+  if (!body || Object.keys(body).length !== 1 || typeof body.redactedText !== "string" ||
+      body.redactedText.trim().length < 4 || body.redactedText.length > 3000) return reply({error:"invalid_input"}, 400);
+  const text = redactIntakeText(body.redactedText).redactedText;
+  const provider = process.env.LISTING_INTAKE_AI_PROVIDER?.trim();
+  if (provider !== "mock" && !(provider === "deepseek" && process.env.DEEPSEEK_API_KEY?.trim()))
+    return reply({error:"missing_provider_configuration"}, 503);
+  try {
+    const fields = provider === "mock" ? await mockListingIntakeProvider(text) : await deepSeekListingIntakeProvider(text);
+    return reply({provider, isMock: provider === "mock", fields});
+  } catch {
+    return reply({error:"provider_unavailable"}, 502);
+  }
+}
