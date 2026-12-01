@@ -1,12 +1,8 @@
 import type { ContractClauseSegment } from "@/lib/contract/clause-segmentation";
 
-export type ContractRiskId =
-  | "policy_clearance_no_compensation"
-  | "landlord_entry_without_notice"
-  | "excessive_late_fee_or_auto_termination"
-  | "unclear_deposit_deduction"
-  | "excessive_early_termination_penalty"
-  | "repair_responsibility_shifted_to_tenant";
+import type { contractUpgradeCopy } from "@/content/zh-cn";
+
+export type ContractRiskId = keyof typeof contractUpgradeCopy.rules;
 
 export type ContractRiskCategory =
   | "stability"
@@ -28,6 +24,7 @@ export type ContractRiskRule = ContractRiskMatchStrategy & {
   id: ContractRiskId;
   category: ContractRiskCategory;
   priority: ContractRiskPriority;
+  pattern: RegExp;
   ruleReason: string;
   legalBasisIds: readonly string[];
   shouldExplainWithAI: boolean;

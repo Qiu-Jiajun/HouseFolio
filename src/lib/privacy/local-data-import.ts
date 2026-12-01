@@ -1,6 +1,7 @@
 import { notifyListingChange } from "@/lib/local-store/change-events";
 import { normalizeBackupValue } from "./backup-values";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  "housefolio:listing-contract-checklists",
   "housefolio:photo-categories",
   "housefolio:user-preferences",
   "housefolio:rent-map-samples",

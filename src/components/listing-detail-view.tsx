@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
 import { AddListingForm } from "./add-listing-form";
+import { ListingContractChecklist } from "@/components/listing-contract-checklist";
 import { ListingNotesPanel } from "@/components/listing-notes-panel";
 import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
@@ -388,6 +389,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
       <ListingDecisionSummary listing={listing} />
         <RentalCostPanel listing={listing} />
+        <ListingContractChecklist listingId={listing.id} />
 
         <button
           className="hf-button"

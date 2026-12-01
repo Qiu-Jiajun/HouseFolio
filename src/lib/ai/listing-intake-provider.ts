@@ -1,3 +1,4 @@
+import { getConfiguredDeepSeekModel } from "./deepseek-config";
 import { zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { redactIntakeText } from "@/lib/intake/redact-intake-text";
@@ -46,7 +47,7 @@ export async function deepSeekListingIntakeProvider(text: string) {
     method: "POST", cache: "no-store", signal: AbortSignal.timeout(15000),
     headers: {"Content-Type":"application/json", Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY?.trim()},
     body: JSON.stringify({
-      model: process.env.LISTING_INTAKE_AI_MODEL?.trim() || "deepseek-flash",
+      model: getConfiguredDeepSeekModel("intake"),
       messages: [{role:"system", content:listingIntakeInstruction}, {role:"user", content:buildListingIntakePrompt(text)}],
       response_format:{type:"json_object"}, thinking:{type:"disabled"}, temperature:0.1,
     }),

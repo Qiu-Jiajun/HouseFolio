@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import { ContractChecklistBuilder } from "@/components/contract-checklist-builder";
+import { contractUpgradeCopy } from "@/content/zh-cn";
+import { extractContractDocument } from "@/lib/contract/document-extract";
 import { ContractReviewAiConfirmationPanel } from "@/components/contract-review-ai-confirmation-panel";
 import { ContractReviewAiExplanationPanel } from "@/components/contract-review-ai-explanation-panel";
 import { contractReviewCopy } from "@/content/zh-cn";
@@ -115,10 +118,13 @@ async function readSafeRouteError(response: Response) {
 }
 
 export function ContractReviewPanel() {
+  const revision = useRef(0);
+  const [fileMessage, setFileMessage] = useState("");
   const [contractText, setContractText] = useState("");
   const [aiPreviewInput, setAiPreviewInput] =
     useState<ContractReviewFullRedactedAiInput | null>(null);
   const [aiStatus, setAiStatus] = useState<AiStatus>("idle");
+  const [providerLabel, setProviderLabel] = useState("");
   const [aiOutput, setAiOutput] =
     useState<ContractReviewFullRedactedExplanationOutput | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -169,13 +175,26 @@ export function ContractReviewPanel() {
   }
 
   function handleContractTextChange(value: string) {
+    revision.current++;
+    setFileMessage("");
     setContractText(value);
     clearAiSessionState();
   }
 
   function handleClearContractText() {
-    setContractText("");
+    handleContractTextChange("");
+  }
+
+  async function importFile(file: File) {
+    const request = ++revision.current;
     clearAiSessionState();
+    setFileMessage(contractUpgradeCopy.loading);
+    try {
+      const text = await extractContractDocument(file);
+      if (revision.current === request) handleContractTextChange(text);
+    } catch (error) {
+      if (revision.current === request) setFileMessage(error instanceof Error ? error.message : contractUpgradeCopy.empty);
+    }
   }
 
   function handlePreviewAiInput() {
@@ -217,6 +236,7 @@ export function ContractReviewPanel() {
       return;
     }
 
+    const submittedRevision = revision.current;
     setAiStatus("submitting");
     setAiError(null);
 
@@ -229,13 +249,17 @@ export function ContractReviewPanel() {
         body: JSON.stringify(aiPreviewInput),
       });
 
+      if (revision.current !== submittedRevision) return;
       if (!response.ok) {
-        setAiError(await readSafeRouteError(response));
+        const message = await readSafeRouteError(response);
+        if (revision.current !== submittedRevision) return;
+        setAiError(message);
         setAiStatus("safe-error");
         return;
       }
 
       const body: unknown = await response.json();
+      if (revision.current !== submittedRevision) return;
 
       if (!isContractReviewFullRedactedExplanationOutput(body)) {
         setAiError(contractReviewCopy.aiStates.invalidResponseError);
@@ -243,11 +267,14 @@ export function ContractReviewPanel() {
         return;
       }
 
+      const provider = response.headers.get("X-HouseFolio-AI");
+      setProviderLabel(provider === "mock" ? contractUpgradeCopy.mockProvider : provider ?? "");
       setAiOutput(body);
       setAiPreviewInput(null);
       setAiConfirmationVisible(false);
       setAiStatus("success");
     } catch {
+      if (revision.current !== submittedRevision) return;
       setAiError(contractReviewCopy.aiStates.safeErrorFallback);
       setAiStatus("safe-error");
     }
@@ -277,6 +304,13 @@ export function ContractReviewPanel() {
             </button>
           </div>
 
+          <label className="mt-5 block space-y-2">
+            <span className="font-medium">{contractUpgradeCopy.upload}</span>
+            <input type="file" className="block w-full text-sm" accept=".txt,.md,.docx,.pdf"
+              onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
+          </label>
+          <p className="hf-muted mt-2 text-sm">{contractUpgradeCopy.supported}</p>
+          {fileMessage && <p role="status">{fileMessage}</p>}
           <label className="mt-5 block">
             <span className="sr-only">{contractReviewCopy.input.label}</span>
             <textarea
@@ -434,6 +468,7 @@ export function ContractReviewPanel() {
                 />
               ) : null}
 
+              {aiOutput && providerLabel && <p className="hf-muted text-sm">{contractUpgradeCopy.explainedBy}{providerLabel}</p>}
               {aiOutput ? (
                 <ContractReviewAiExplanationPanel
                   output={aiOutput}
@@ -445,6 +480,7 @@ export function ContractReviewPanel() {
           )}
         </div>
       </div>
+      {hasText && <ContractChecklistBuilder key={contractText} text={contractText} findings={findings} ai={aiOutput} />}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { contractUpgradeCopy } from "@/content/zh-cn";
 import type { LegalBasisEntry } from "@/lib/contract/legal-basis";
 import type { ContractReviewModel } from "@/lib/contract/review-model";
 import type {
@@ -116,38 +117,11 @@ type ContractReviewAiRiskMetadata = {
   readonly whyItMattersZh: string;
 };
 
-export const contractReviewAiRiskMetadata = {
-  policy_clearance_no_compensation: {
-    ruleTitleZh: "政策清退、征收或腾退补偿约定需要确认",
-    whyItMattersZh:
-      "如果租期内因清退、征收、腾退或整治无法继续居住，租客可能突然需要搬离，并承担重新找房、搬家和临时住宿等成本。",
-  },
-  landlord_entry_without_notice: {
-    ruleTitleZh: "出租方进入房屋的通知与同意边界需要确认",
-    whyItMattersZh:
-      "进入房屋的条件和沟通方式不清，可能影响居住安宁、个人隐私和财物安全。",
-  },
-  excessive_late_fee_or_auto_termination: {
-    ruleTitleZh: "逾期费用或自动解除条件需要确认",
-    whyItMattersZh:
-      "逾期费用、宽限期和解除条件不清，可能在短期内放大费用负担和履约争议。",
-  },
-  unclear_deposit_deduction: {
-    ruleTitleZh: "押金扣除条件和退还方式需要确认",
-    whyItMattersZh:
-      "如果没有写清扣除项目、扣除标准和退还时间，退租时容易出现押金返还争议。",
-  },
-  excessive_early_termination_penalty: {
-    ruleTitleZh: "提前退租责任和费用范围需要确认",
-    whyItMattersZh:
-      "如果因工作变动、房屋问题或其他现实原因提前退租，租客可能承担不明确或过重的费用。",
-  },
-  repair_responsibility_shifted_to_tenant: {
-    ruleTitleZh: "维修责任可能被过度转移给租客",
-    whyItMattersZh:
-      "如果没有区分自然损耗、主体维修和人为损坏，入住后容易出现维修责任边界不清和额外费用。",
-  },
-} as const satisfies Readonly<Record<ContractRiskId, ContractReviewAiRiskMetadata>>;
+export const contractReviewAiRiskMetadata = Object.fromEntries(
+  Object.entries(contractUpgradeCopy.rules).map(([id, [title, , reason]]) => [
+    id, { ruleTitleZh: title, whyItMattersZh: reason },
+  ]),
+) as Readonly<Record<ContractRiskId, ContractReviewAiRiskMetadata>>;
 
 function normalizeWhitespace(value: string) {
   return value.replace(/\s+/g, " ").trim();

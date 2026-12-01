@@ -1,3 +1,4 @@
+import { DEFAULT_DEEPSEEK_MODEL, DEEPSEEK_DISPLAY_NAME, getConfiguredDeepSeekModel } from "@/lib/ai/deepseek-config";
 import { NextResponse } from "next/server";
 import {
   ContractReviewDeepSeekProviderError,
@@ -389,7 +390,14 @@ async function handleContractReviewExplanationPost(
               requestInput.input,
             );
 
-    return jsonNoStore(output);
+    const response = jsonNoStore(output);
+    if (resolvedProvider === contractReviewMockProvider) {
+      response.headers.set("X-HouseFolio-AI", "mock");
+    } else if (resolvedProvider === contractReviewDeepSeekProvider) {
+      const model = getConfiguredDeepSeekModel("contract");
+      response.headers.set("X-HouseFolio-AI", model === DEFAULT_DEEPSEEK_MODEL ? DEEPSEEK_DISPLAY_NAME : model);
+    }
+    return response;
   } catch (error) {
     return mapRouteError(error);
   }
