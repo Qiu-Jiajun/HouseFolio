@@ -249,6 +249,7 @@ export function SettingsLocalDataPanel() {
             {uiCopy.loading}
           </p>
         )}
+        {snapshot && <RentalFieldCounts listings={snapshot.items.find(item => item.key === "housefolio:listings")?.value} />}
         <details className="mt-6">
           <summary className="hf-muted cursor-pointer py-2 text-sm">
             {uiCopy.technicalDetails}
@@ -328,5 +329,22 @@ export function SettingsLocalDataPanel() {
         onConfirm={confirmImport}
       />
     </div>
+  );
+}
+
+function RentalFieldCounts({ listings }: { listings: unknown }) {
+  if (!Array.isArray(listings) || listings.length === 0) return null;
+  return (
+    <details className="mt-4">
+      <summary className="hf-muted cursor-pointer py-2 text-sm">{zhCN.rentalTerms.fieldCoverage}</summary>
+      <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        {Object.entries(zhCN.rentalTerms.fields).map(([field, label]) => (
+          <div key={field}>
+            <dt>{label}</dt>
+            <dd className="tabular-nums">{listings.filter(listing => listing?.[field] !== undefined).length} / {listings.length}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

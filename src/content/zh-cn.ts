@@ -1,4 +1,60 @@
+import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
+
 export const zhCN = {
+  rentalTerms: {
+    panelTitle: "真实成本与居住条件",
+    fieldCoverage: "费用与居住条件填写情况（已填写套数 / 本机房源总数）",
+    formTitle: "详细费用与居住条件（选填，用于折算真实月成本）",
+    unfilled: "未填写",
+    floorPlaceholder: "如 6/6层、中楼层",
+    realMonthlyApprox: "真实月均约",
+    upfrontApprox: "签约首笔约",
+    cardApprox: "真实约",
+    amountUnknown: "签约首笔待确认",
+    missingRent: "补充月租后可查看成本折算。",
+    invalidAgencyFee: "中介费请填写 0 到 6 个月的租金，可填小数。",
+    invalidFee: "费用请填写大于或等于 0 的有效金额。",
+    invalidDate: "请填写有效的入住日期。",
+    invalidFloor: "楼层信息最多可填 40 个字符。",
+    saveChanges: "保存修改",
+    estimateNote: "水电附加额是相对民水民电的参考估算。商水商电按每月 250 元、混合或分表计费按 150 元估算，实际支出以用量和账单为准。",
+    upfrontNote: "首笔计入押金、首期租金、一次性中介费及首期服务费。",
+    amortizationNote: "中介费按 12 个月摊销，年取暖费按月折算。未填写的费用按 0 元计。",
+    fields: {
+      paymentCycle: "押付方式", agencyFeeMonths: "中介费（月租倍数）",
+      serviceFeeMonthly: "服务费（元/月）", propertyFeeMonthly: "物业费（元/月）", heatingFeeAnnual: "取暖费（元/年）",
+      utilityType: "水电计费", floorInfo: "楼层", hasElevator: "电梯", orientation: "朝向",
+      ownershipType: "出租方", moveInDate: "可入住日期",
+    },
+    options: {
+      paymentCycle: {
+        deposit1_pay1: "押一付一", deposit1_pay3: "押一付三", deposit1_pay6: "押一付六", deposit1_pay12: "押一付十二",
+        deposit2_pay1: "押二付一", deposit2_pay3: "押二付三", other: "其他押付方式",
+      } satisfies Record<ListingPaymentCycle, string>,
+      utilityType: {
+        civil: "民水民电", commercial: "商水商电", mixed: "商民混合水电", submetered: "分表计费", unknown: "水电计费待确认",
+      } satisfies Record<ListingUtilityType, string>,
+      hasElevator: { yes: "有电梯", no: "步梯", unknown: "电梯待确认" } satisfies Record<ListingElevatorType, string>,
+      orientation: {
+        south: "朝南", south_north: "南北向", east: "朝东", west: "朝西", north: "朝北", other: "其他朝向",
+      } satisfies Record<ListingOrientation, string>,
+      ownershipType: {
+        landlord_direct: "房东直租", managed_brand: "品牌托管", sublease: "转租", agency: "中介出租", unknown: "出租方待确认",
+      } satisfies Record<ListingOwnershipType, string>,
+    },
+    costLabels: {
+      nominalRentMonthly: "名义月租", agencyFeeOneTime: "一次性中介费", agencyFeeAmortizedMonthly: "中介费折月",
+      serviceFeeMonthly: "每月服务费", propertyFeeMonthly: "每月物业费", heatingFeeMonthly: "取暖费折月",
+      contractualMonthlyCost: "合同费用月均", utilitySurchargeEstimateMonthly: "每月水电附加额（估算）",
+      effectiveMonthlyCost: "真实月均成本", hiddenMonthlyDelta: "较名义月租每月多出",
+      rentPerSqmMonthly: "每平方米月成本（元/㎡·月）", initialCashflow: "签约首笔现金流",
+    },
+    flagLabels: {
+      commercial_utilities: "水电按商业标准计费", submetered_utilities: "水电按分表计费",
+      high_upfront_cashflow: "签约首笔达到 4 倍月租或以上", walkup_building: "楼栋无电梯",
+      sublease_verify_owner: "转租房源涉及原出租方授权",
+    },
+  },
   "common": {
     "pending": "待补充",
     "yes": "是",
@@ -1229,7 +1285,7 @@ export const uiCopy = {
   noResults: "没有符合筛选条件的房源", noResultsBody: "试试其他状态，或清除筛选查看全部房源。", resetFilters: "清除筛选",
   removeSelection: "取消选择", manage: "管理房源", scoreDetails: "查看参考评分说明",
   emptyImage: "温馨客厅里的猫咪午睡", emptyTitle: "从第一套心动的房源开始", emptyBody: "记下你在其他渠道找到的房源，再慢慢补充照片、通勤和看房感受。",
-  detailSections: { overview: "房源概览", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },
+  detailSections: { overview: "房源概览", cost: "真实成本与居住条件", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },
   compareNext: "想比较这套房的取舍？", compareNextBody: "回到候选房源，选择 2–4 套进行横向比较，也可以在比较页主动使用 AI 辅助解释。",
   compareNextAction: "去选择比较房源",
   required: "必填", optional: "选填", formHint: "带“必填”的信息用于建立房源档案，其他内容可以稍后补充。",
@@ -1307,3 +1363,26 @@ export const quickPasteIntakeCopy = {
   next:"保存并继续录下一套", saved:"已保存", cached:"通勤已保存", background:"可用时自动补算通勤",
   details:"查看或修改识别字段", preview:"公交 / 地铁", close:"收起快速录入",
 } as const;
+
+export function getRentalTermTags(listing: Partial<Listing>, scope: "key" | "conditions" | "all" = "all"): string[] {
+  const { options } = zhCN.rentalTerms;
+  const tags: string[] = [];
+  if (listing.paymentCycle) tags.push(options.paymentCycle[listing.paymentCycle]);
+  if (listing.utilityType) tags.push(options.utilityType[listing.utilityType]);
+  if (listing.hasElevator) tags.push(options.hasElevator[listing.hasElevator]);
+  if (listing.orientation) tags.push(options.orientation[listing.orientation]);
+  if (scope === "key") return tags;
+
+  if (listing.ownershipType) tags.push(options.ownershipType[listing.ownershipType]);
+  if (listing.floorInfo) tags.push(listing.floorInfo);
+  if (listing.moveInDate) tags.push(listing.moveInDate + " 可入住");
+  if (scope === "conditions") return tags;
+
+  if (listing.agencyFeeMonths !== undefined) {
+    tags.push(listing.agencyFeeMonths === 0 ? "免中介费" : `中介费 ${listing.agencyFeeMonths} 个月租金`);
+  }
+  if (listing.serviceFeeMonthly !== undefined) tags.push(`服务费 ${listing.serviceFeeMonthly} 元/月`);
+  if (listing.propertyFeeMonthly !== undefined) tags.push(`物业费 ${listing.propertyFeeMonthly} 元/月`);
+  if (listing.heatingFeeAnnual !== undefined) tags.push(`取暖费 ${listing.heatingFeeAnnual} 元/年`);
+  return tags;
+}

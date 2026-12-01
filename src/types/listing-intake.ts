@@ -1,11 +1,11 @@
-import type { Listing, ListingSourcePlatform } from "./listing";
+import type { Listing, ListingRentalFields, ListingSourcePlatform } from "./listing";
 import type { MapLocationRef } from "./map-location";
 import type { LbsProviderName } from "@/lib/lbs/provider";
 
 export type IntakeFieldSource = "regex" | "ai" | "user";
 export type IntakeCoreField = "rent" | "area" | "layout" | "communityQuery";
 export type PiiType = "phone" | "contact" | "email" | "identity" | "door";
-export type ListingIntakeDraft = Partial<Pick<Listing, "title" | "sourceUrl" | "rent" | "area" | "layout" | "rentalType" | "district" | "addressHint" | "locationRef">> & {
+export type ListingIntakeDraft = ListingRentalFields & Partial<Pick<Listing, "title" | "sourceUrl" | "rent" | "area" | "layout" | "rentalType" | "district" | "addressHint" | "locationRef">> & {
   sourcePlatform: ListingSourcePlatform;
   communityQuery?: string;
   extraHighlights?: string[];

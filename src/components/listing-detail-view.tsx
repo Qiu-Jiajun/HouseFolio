@@ -12,7 +12,8 @@ import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import {
   findClientListingById,
@@ -35,6 +36,102 @@ function formatCreatedDate(value: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? zhCN.common.pending : date.toLocaleDateString("zh-CN");
+}
+
+function RentalCostPanel({ listing }: { listing: Listing }) {
+  const copy = zhCN.rentalTerms;
+  const cost = calculateListingRealCost(listing);
+  const terms = getRentalTermTags(listing, cost ? "conditions" : "all");
+  const costFacts = cost?.costFlags.filter(flag =>
+    flag === "high_upfront_cashflow" || flag === "sublease_verify_owner"
+  ) ?? [];
+  const monthlyRows = cost ? [
+    [copy.costLabels.nominalRentMonthly, cost.nominalRentMonthly],
+    [
+      copy.costLabels.agencyFeeAmortizedMonthly,
+      listing.agencyFeeMonths === undefined ? undefined : cost.agencyFeeAmortizedMonthly,
+      listing.agencyFeeMonths === undefined ? undefined : copy.costLabels.agencyFeeOneTime + " ¥" + cost.agencyFeeOneTime.toLocaleString("zh-CN"),
+    ],
+    [copy.costLabels.serviceFeeMonthly, listing.serviceFeeMonthly],
+    [copy.costLabels.propertyFeeMonthly, listing.propertyFeeMonthly],
+    [
+      copy.costLabels.heatingFeeMonthly,
+      listing.heatingFeeAnnual === undefined ? undefined : cost.heatingFeeMonthly,
+      listing.heatingFeeAnnual === undefined ? undefined : copy.fields.heatingFeeAnnual + " ¥" + listing.heatingFeeAnnual.toLocaleString("zh-CN"),
+    ],
+    [copy.costLabels.contractualMonthlyCost, cost.contractualMonthlyCost],
+    [copy.costLabels.utilitySurchargeEstimateMonthly, cost.utilitySurchargeEstimateMonthly],
+  ] as const : [];
+
+  return (
+    <section id="detail-cost" className="hf-panel hf-detail-section">
+      <h2 className="text-xl font-semibold">{copy.panelTitle}</h2>
+      {terms.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {terms.map((tag) => (
+            <li key={tag} className="max-w-full break-words rounded-full bg-[#f0eee5] px-2.5 py-1 text-sm text-[#57594a]">
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
+      {cost ? (
+        <>
+          <dl className="mt-4 grid gap-4 rounded-xl bg-[#eef1e4] p-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-[#50583e]">{copy.costLabels.effectiveMonthlyCost}</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}</dd>
+              {cost.hiddenMonthlyDelta > 0 && (
+                <dd className="mt-1 text-sm text-[#50583e]">
+                  {copy.costLabels.hiddenMonthlyDelta} ¥{cost.hiddenMonthlyDelta.toLocaleString("zh-CN")}
+                </dd>
+              )}
+              {cost.rentPerSqmMonthly !== undefined && (
+                <dd className="hf-muted mt-1 text-xs tabular-nums">
+                  {copy.costLabels.rentPerSqmMonthly} {cost.rentPerSqmMonthly.toFixed(1)}
+                </dd>
+              )}
+            </div>
+            <div>
+              <dt className="text-sm text-[#50583e]">{copy.costLabels.initialCashflow}</dt>
+              <dd className="mt-1 font-semibold tabular-nums">
+                {cost.initialCashflow !== undefined
+                  ? <span className="text-2xl">¥{cost.initialCashflow.toLocaleString("zh-CN")}</span>
+                  : <span className="hf-muted text-sm">{copy.amountUnknown}</span>}
+              </dd>
+              {cost.initialCashflow !== undefined && (
+                <dd className="hf-muted mt-1 text-xs leading-5">{copy.upfrontNote}</dd>
+              )}
+            </div>
+          </dl>
+          <dl className="mt-4 divide-y divide-[#e2dfd2] text-sm">
+            {monthlyRows.map(([label, value, basis]) => (
+              <div key={label} className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="hf-muted">
+                  {label}
+                  {basis && <span className="ml-2 inline-block text-xs">{basis}</span>}
+                </dt>
+                <dd className="shrink-0 font-medium tabular-nums">
+                  {value === undefined ? zhCN.common.pending : "¥" + value.toLocaleString("zh-CN")}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="hf-muted mt-3 text-xs leading-5">{copy.amortizationNote}</p>
+          {cost.utilitySurchargeEstimateMonthly > 0 && (
+            <p className="hf-muted mt-1 text-xs leading-5">{copy.estimateNote}</p>
+          )}
+          {costFacts.length > 0 && (
+            <ul className="mt-4 space-y-1 border-l-2 border-[#a29c70] pl-3 text-sm text-[#625c3d]">
+              {costFacts.map(flag => <li key={flag}>{copy.flagLabels[flag]}</li>)}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="hf-muted mt-3 text-sm">{copy.missingRent}</p>
+      )}
+    </section>
+  );
 }
 
 function ScoreRow({
@@ -287,6 +384,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             </a>
           ) : null}
         </div>
+
+        <RentalCostPanel listing={listing} />
 
         <button
           className="hf-button"

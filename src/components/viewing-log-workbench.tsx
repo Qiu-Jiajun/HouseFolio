@@ -13,7 +13,8 @@ import {
   useState,
 } from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { getAllClientListings, getViewingDrawerVersion } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
@@ -828,6 +829,9 @@ export function ViewingLogWorkbench() {
   const selectedRecord = selectedListing
     ? (recordByListingId.get(selectedListing.id) ?? null)
     : null;
+  const drawerListing = selectedListing && listings.find(item => item.id === selectedListing.id);
+  const drawerCost = drawerListing ? calculateListingRealCost(drawerListing) : undefined;
+  const drawerTerms = drawerListing ? getRentalTermTags(drawerListing, "all") : [];
 
   const isDirty =
     Boolean(selectedListing) &&
@@ -1163,6 +1167,21 @@ export function ViewingLogWorkbench() {
                     ? copy.drawer.photoSummaryPlanned + selectedRecord.plannedViewingAt
                     : copy.drawer.photoSummaryPending}
             </p>
+            {drawerCost && (
+              <p className="mt-2 text-sm font-medium text-[#526037]">
+                {zhCN.rentalTerms.realMonthlyApprox} ¥{drawerCost.effectiveMonthlyCost.toLocaleString("zh-CN")}
+              </p>
+            )}
+            {drawerCost?.initialCashflow !== undefined && (
+              <p className="mt-1 text-sm">{zhCN.rentalTerms.upfrontApprox} ¥{drawerCost.initialCashflow.toLocaleString("zh-CN")}</p>
+            )}
+            {drawerTerms.length > 0 && (
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {drawerTerms.map((tag) => (
+                  <li key={tag} className="rounded-full bg-[#f0eee5] px-2 py-1 text-xs text-[#57594a]">{tag}</li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <ReadOnlyRatings ratings={selectedRatings} />

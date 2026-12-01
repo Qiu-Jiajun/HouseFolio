@@ -1,4 +1,5 @@
 import { isMapLocationRef } from "@/types/map-location";
+import { listingRentalFieldValidators } from "@/types/listing";
 import { parseRentSamples } from "@/lib/rent-map/data";
 import type { ImportableHouseFolioLocalStorageKey } from "./local-data-import";
 
@@ -41,6 +42,7 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
           !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
           (row.status !== undefined && !statuses.includes(String(row.status))) ||
           ["area", "rent"].some(f => row[f] !== undefined && !positive(row[f])) ||
+          Object.entries(listingRentalFieldValidators).some(([key, valid]) => row[key] !== undefined && !valid(row[key])) ||
           ["commuteMinutes", "lifeCircleScore", "compositeScore"].some(f => row[f] !== undefined && !Number.isFinite(row[f])) ||
           (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
         const listing = { ...row };

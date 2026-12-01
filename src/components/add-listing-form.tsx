@@ -13,11 +13,12 @@ import {
   LocationSuggestionInput,
   type LocationSelection,
 } from "@/components/location-suggestion-input";
-import { localEditCopy, locationMapPickerCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { getRentalTermTags, localEditCopy, locationMapPickerCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { useLocalEditor } from "./use-local-editor";
 import { LocalEditConflict } from "./local-edit-conflict";
 import { loadLocalListings, updateLocalListing, saveLocalListing } from "@/lib/local-store/listings";
-import type { Listing, ListingSourcePlatform } from "@/types/listing";
+import { listingRentalFieldValidators, type Listing, type ListingRentalFields, type ListingSourcePlatform } from "@/types/listing";
 
 const hasAmapJsApiKey = Boolean(
   process.env.NEXT_PUBLIC_AMAP_JS_API_KEY?.trim(),
@@ -163,8 +164,15 @@ const sourcePlatformSelectItems: SourcePlatformSelectItem[] = [
   { label: zhCN.addListingForm.sourcePlatformOptions.other, value: "other" },
 ];
 
-type FormField =
-  "title" | "rent" | "area" | "layout" | "district" | "addressHint";
+type RentalField = keyof ListingRentalFields;
+type FormField = "title" | "rent" | "area" | "layout" | "district" | "addressHint" | RentalField;
+
+const termCopy = zhCN.rentalTerms;
+const rentalFields = Object.keys(listingRentalFieldValidators) as RentalField[];
+
+function pickRentalTerms(source: ListingRentalFields, keys = rentalFields): ListingRentalFields {
+  return Object.fromEntries(keys.map(key => [key, source[key]]));
+}
 
 const customLayoutChoice = "custom";
 
@@ -213,6 +221,15 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
     layoutChoice === customLayoutChoice ? customLayout : layoutChoice;
 
   const [rentalType,setRentalType] = useState<NonNullable<Listing["rentalType"]>>("unknown");
+  const [rentalTerms, setRentalTerms] = useState<ListingRentalFields>({});
+  const termsDetailsRef = useRef<HTMLDetailsElement>(null);
+  const termTags = getRentalTermTags(rentalTerms);
+  const invalidTerms = rentalFields.filter(key =>
+    rentalTerms[key] !== undefined && !listingRentalFieldValidators[key](rentalTerms[key])
+  );
+  const cost = invalidTerms.length === 0
+    ? calculateListingRealCost({ ...rentalTerms, rent: Number(rent) })
+    : undefined;
   const [parsePending,setParsePending] = useState(false);
   const dirtyFieldsRef = useRef(new Set<string>());
   const previewRef = useRef<IntakePreview | undefined>(undefined);
@@ -229,6 +246,8 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
     if (accepts("area")) setArea(draft.area?.toString() ?? "");
     if (accepts("layout")) applyLayout(draft.layout ?? "");
     if (accepts("rentalType")) setRentalType(draft.rentalType ?? "unknown");
+    const incomingTerms = pickRentalTerms(draft, rentalFields.filter(accepts));
+    setRentalTerms(current => ({ ...current, ...incomingTerms }));
     if (accepts("sourceUrl")) setSourceUrl(draft.sourceUrl ?? "");
     if (accepts("sourcePlatform")) setSourcePlatform(draft.sourcePlatform ?? "manual");
     if (accepts("district")) setDistrict(draft.district ?? "");
@@ -257,6 +276,7 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
     setArea(latest.area?.toString() ?? "");
     applyLayout(latest.layout);
     setRentalType(latest.rentalType ?? "unknown");
+    setRentalTerms(pickRentalTerms(latest));
     setDistrict(latest.district);
     setAddressHint(latest.addressHint);
     setPickedLocation(undefined);
@@ -313,6 +333,13 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       errors.rent = zhCN.addListingForm.errors.validRentRequired;
     if (area.trim() && !(Number.isFinite(+area) && +area > 0))
       errors.area = zhCN.addListingForm.errors.validAreaRequired;
+    for (const key of rentalFields) {
+      const input = termsDetailsRef.current?.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+      if (!invalidTerms.includes(key) && !input?.validity.badInput) continue;
+      if (key === "moveInDate") errors[key] = termCopy.invalidDate;
+      else if (key === "floorInfo") errors[key] = termCopy.invalidFloor;
+      else errors[key] = key === "agencyFeeMonths" ? termCopy.invalidAgencyFee : termCopy.invalidFee;
+    }
     setFieldErrors(errors);
     const firstError = Object.keys(errors)[0] as FormField | undefined;
     if (firstError) {
@@ -323,13 +350,17 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
           : firstError === "layout" && layoutChoice === customLayoutChoice
             ? "listing-layout-custom"
             : "listing-" + firstError;
-      form?.querySelector<HTMLInputElement>("#" + inputId)
-        ?.focus();
+      const input = (form ?? termsDetailsRef.current?.closest("form"))?.querySelector<HTMLElement>("#" + inputId);
+      const details = input?.closest("details");
+      if (details) details.open = true;
+      input?.focus();
       return;
     }
     setIsSaving(true);
 
     const fields = {
+      ...rentalTerms,
+      floorInfo: rentalTerms.floorInfo?.trim() || undefined,
       title: title.trim() || url?.hostname || "",
       sourcePlatform, rentalType,
       sourceUrl: url?.href,
@@ -687,13 +718,66 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       </div>
 
       </details>
+      <details ref={termsDetailsRef} className="mt-5 rounded-xl border px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold">
+          {termCopy.formTitle}
+          {termTags.slice(0, 3).map((tag, index) => (
+            <span key={index} className="ml-2 inline-block rounded-full border px-2 py-0.5 text-xs font-normal">{tag}</span>
+          ))}
+          {termTags.length > 3 && <span className="ml-2 text-xs font-normal">+{termTags.length - 3}</span>}
+        </summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {rentalFields.map(key => {
+            const options = key in termCopy.options ? termCopy.options[key as keyof typeof termCopy.options] : undefined;
+            const id = "listing-" + key;
+            const error = fieldErrors[key];
+            const controlProps = {
+              id, name: key, className: "hf-field mt-1", value: rentalTerms[key] ?? "",
+              "aria-invalid": Boolean(error), "aria-describedby": error ? id + "-error" : undefined,
+            };
+            return (
+              <label key={key} className="block text-sm">
+                {termCopy.fields[key]}
+                {options ? (
+                  <select {...controlProps} onChange={event => {
+                    setRentalTerms({ ...rentalTerms, [key]: event.target.value || undefined });
+                  }}>
+                    <option value="">{termCopy.unfilled}</option>
+                    {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                ) : (
+                  <input {...controlProps}
+                    type={key === "floorInfo" ? "text" : key === "moveInDate" ? "date" : "number"}
+                    {...(key === "floorInfo" ? { maxLength: 40, placeholder: termCopy.floorPlaceholder }
+                      : key === "moveInDate" ? {} : { min: 0, max: key === "agencyFeeMonths" ? 6 : undefined, step: "any" })}
+                    onChange={event => {
+                      const input = event.currentTarget;
+                      const value = input.value === "" ? undefined : input.type === "number" ? input.valueAsNumber : input.value;
+                      setRentalTerms({ ...rentalTerms, [key]: value });
+                    }}
+                  />
+                )}
+                {error && <span id={id + "-error"} className="hf-error mt-1 block">{error}</span>}
+              </label>
+            );
+          })}
+        </div>
+      </details>
+      {cost && (
+        <p role="status" className="mt-3 rounded-xl bg-[#f0f2e8] px-4 py-2 text-sm">
+          {termCopy.realMonthlyApprox} <strong>¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}</strong>
+          {" · "}
+          {cost.initialCashflow === undefined ? termCopy.amountUnknown
+            : <>{termCopy.upfrontApprox} <strong>¥{cost.initialCashflow.toLocaleString("zh-CN")}</strong></>}
+        </p>
+      )}
       <div className="mt-8 flex flex-wrap gap-3">
         <button
           type="submit"
           disabled={isSaving || parsePending}
           className="hf-button hf-button-primary"
         >
-          {isSaving ? uiCopy.saving : initial ? "保存修改" : compact ? copy.next : copy.save}
+          {isSaving ? uiCopy.saving : initial ? termCopy.saveChanges : compact ? copy.next : copy.save}
         </button>
 
         {!initial && !compact && <button type="button" className="hf-button" disabled={isSaving || parsePending}

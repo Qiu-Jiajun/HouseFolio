@@ -1,6 +1,6 @@
 import { deleteCommuteResultsForListing } from "./commute-results";
 import { notifyListingChange } from "./change-events";
-import type { Listing } from "@/types/listing";
+import type { Listing, ListingRentalFields } from "@/types/listing";
 
 const LOCAL_LISTINGS_KEY = "housefolio:listings";
 
@@ -46,7 +46,10 @@ export function clearLocalListings() {
   window.localStorage.removeItem(LOCAL_LISTINGS_KEY);
 }
 
-type EditableListing = Pick<Listing, "title" | "sourceUrl" | "sourcePlatform" | "rent" | "area" | "layout" | "district" | "addressHint" | "locationRef" | "rentalType">;
+type EditableListing = ListingRentalFields & Pick<Listing,
+  "title" | "sourceUrl" | "sourcePlatform" | "rent" | "area" | "layout" |
+  "district" | "addressHint" | "locationRef" | "rentalType"
+>;
 
 export function updateLocalListing(id: string, patch: Partial<EditableListing>) {
   const listings = loadLocalListings();

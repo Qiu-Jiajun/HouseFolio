@@ -1,8 +1,14 @@
 import { zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { redactIntakeText } from "@/lib/intake/redact-intake-text";
+import { listingRentalFieldValidators } from "@/types/listing";
 import type { ListingIntakeDraft } from "@/types/listing-intake";
 import { buildListingIntakePrompt, listingIntakeInstruction } from "./listing-intake-prompt";
+
+function safeIntakeText(value: unknown, maxLength: number): value is string {
+  return typeof value === "string" && Boolean(value.trim()) && value.length <= maxLength &&
+    !/[<>\r\n]|https?:|〔已隐去〕/i.test(value) && !redactIntakeText(value).redactedPiiTypes.length;
+}
 
 export function validateIntakeFields(value: unknown): Partial<ListingIntakeDraft> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -14,8 +20,16 @@ export function validateIntakeFields(value: unknown): Partial<ListingIntakeDraft
   }
   for (const key of ["layout","communityQuery","district"] as const) {
     const v = raw[key];
-    if (typeof v === "string" && v.trim() && v.length <= (key === "communityQuery" ? 80 : 32) &&
-        !/[<>\r\n]|https?:|〔已隐去〕/i.test(v) && !redactIntakeText(v).redactedPiiTypes.length) fields[key] = v.trim();
+    if (safeIntakeText(v, key === "communityQuery" ? 80 : 32)) fields[key] = v.trim();
+  }
+  for (const [key, valid] of Object.entries(listingRentalFieldValidators)) {
+    const field = raw[key];
+    if (!valid(field)) continue;
+    if (key === "floorInfo") {
+      if (safeIntakeText(field, 40) && /楼|层/.test(field)) fields.floorInfo = field.trim();
+    } else {
+      Object.assign(fields, { [key]: field });
+    }
   }
   if (raw.rentalType === "entire" || raw.rentalType === "shared" || raw.rentalType === "unknown") fields.rentalType = raw.rentalType;
   if (typeof raw.sourcePlatform === "string" && Object.hasOwn(zhCN.addListingForm.sourcePlatformOptions, raw.sourcePlatform)) {

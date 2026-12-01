@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { portfolioCompareSelectionCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { getRentalTermTags, portfolioCompareSelectionCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import type { Listing } from "@/types/listing";
 
 type ListingCardProps = {
@@ -23,6 +24,8 @@ export function ListingCard({
   deleteDisabled = false,
 }: ListingCardProps) {
   const detailUrl = "/portfolio/" + encodeURIComponent(listing.id);
+  const cost = calculateListingRealCost(listing);
+  const terms = getRentalTermTags(listing, "key");
   return (
     <article className="hf-listing-card" data-selected={selected}>
       <div className="mb-4 flex items-start justify-between gap-3">
@@ -67,6 +70,14 @@ export function ListingCard({
               /{zhCN.common.month}
             </span>}
           </dd>
+          {cost && (
+            <dd className="mt-1 text-sm font-medium text-[#526037]">
+              {zhCN.rentalTerms.cardApprox} ¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}/{zhCN.common.month}
+            </dd>
+          )}
+          {cost?.initialCashflow !== undefined && (
+            <dd className="hf-muted mt-1 text-xs">{zhCN.rentalTerms.upfrontApprox} ¥{cost.initialCashflow.toLocaleString("zh-CN")}</dd>
+          )}
         </div>
         <div>
           <dt className="hf-muted text-xs">
@@ -98,6 +109,13 @@ export function ListingCard({
             : zhCN.common.pending}
         </span>
       </div>
+      {terms.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {terms.map((tag) => (
+            <li key={tag} className="rounded-full bg-[#f0eee5] px-2 py-1 text-xs text-[#57594a]">{tag}</li>
+          ))}
+        </ul>
+      )}
       <details className="mt-2">
         <summary>{uiCopy.scoreDetails}</summary>
         <p className="hf-muted mb-3 text-sm leading-6">

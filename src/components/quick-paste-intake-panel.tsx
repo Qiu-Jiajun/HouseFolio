@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
+import { getRentalTermTags, quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { findPotentialDuplicateListings } from "@/lib/intake/duplicate-check";
 import { loadLocalListings } from "@/lib/local-store/listings";
@@ -136,7 +136,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
     {parsed && <>
       <div aria-live="polite" className="flex flex-wrap gap-2">
         {[parsed.draft.communityQuery,parsed.draft.rent && parsed.draft.rent+"元/月", parsed.draft.area && parsed.draft.area+"㎡", parsed.draft.layout,
-          zhCN.addListingForm.sourcePlatformOptions[parsed.draft.sourcePlatform]].filter(Boolean).map((v,i)=><span className={tag} key={i}>{v}</span>)}
+          zhCN.addListingForm.sourcePlatformOptions[parsed.draft.sourcePlatform], ...getRentalTermTags(parsed.draft, "key")].filter(Boolean).map((v,i)=><span className={tag} key={i}>{v}</span>)}
       </div>
       {parsed.missingCoreFields.length>0 && <p className="hf-muted text-sm">{copy.missing} · {parsed.missingCoreFields.map(k=>copy.field[k]).join("、")}</p>}
       {parsed.redactedPiiTypes.length>0 && <p className="hf-muted text-sm">{copy.masked} · {parsed.redactedPiiTypes.map(k=>copy.pii[k]).join("、")}</p>}
