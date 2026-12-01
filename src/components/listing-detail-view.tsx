@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
@@ -8,7 +10,7 @@ import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
-import { zhCN } from "@/content/zh-cn";
+import { zhCN, uiCopy } from "@/content/zh-cn";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import {
   findClientListingById,
@@ -25,12 +27,6 @@ const statusText = zhCN.common.listingStatus;
 const sourcePlatformText: Record<string, string> = {
   ...zhCN.common.sourcePlatform,
 };
-
-function formatOptionalNumber(value: number | undefined, suffix = "") {
-  return typeof value === "number"
-    ? `${value.toFixed(1)}${suffix}`
-    : zhCN.common.pending;
-}
 
 function ScoreRow({
   label,
@@ -69,11 +65,7 @@ function ScoreRow({
   );
 }
 
-function ReferenceScorePanel({
-  score,
-}: {
-  score: ScoreBreakdown | undefined;
-}) {
+function ReferenceScorePanel({ score }: { score: ScoreBreakdown | undefined }) {
   if (!score) {
     return (
       <div className="mt-5 rounded-xl bg-slate-950 p-4">
@@ -156,8 +148,11 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }
 
   useEffect(() => {
-    refreshListingState(listingId);
-    setIsLoaded(true);
+    const hydration = window.setTimeout(() => {
+      refreshListingState(listingId);
+      setIsLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(hydration);
   }, [listingId]);
 
   function closeDeleteDialog() {
@@ -204,28 +199,36 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         <p className="mt-3 text-sm leading-6 text-slate-400">
           {zhCN.listingDetailView.notFound.description}
         </p>
-        <a
+        <Link
           href="/portfolio"
           className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200"
         >
           {zhCN.listingDetailView.notFound.action}
-        </a>
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-      <section className="space-y-6">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <section className="min-w-0 space-y-6">
+        <nav
+          aria-label={uiCopy.detailSections.overview}
+          className="hf-section-links"
+        >
+          {Object.entries(uiCopy.detailSections).map(([id, label]) => (
+            <a key={id} href={"#detail-" + id}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <div id="detail-overview" className="hf-panel hf-detail-section">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 text-sm text-slate-500">
                 {listing.district} / {listing.addressHint}
               </p>
-              <h1 className="text-4xl font-bold tracking-tight text-white">
-                {listing.title}
-              </h1>
+              <h1 className="hf-title">{listing.title}</h1>
             </div>
 
             <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">
@@ -287,31 +290,39 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           }
         />
 
-        <ListingNotesPanel
-          listingId={listing.id}
-          onRatingsSaved={() => {
-            refreshListingState(listing.id);
-          }}
-        />
+        <div id="detail-notes" className="hf-detail-section">
+          <ListingNotesPanel
+            listingId={listing.id}
+            onRatingsSaved={() => {
+              refreshListingState(listing.id);
+            }}
+          />
+        </div>
 
-        <ListingViewingRecordPanel listingId={listing.id} />
+        <div id="detail-viewing" className="hf-detail-section">
+          <ListingViewingRecordPanel listingId={listing.id} />
+        </div>
 
-        <ListingPhotoPanel
-          listingId={listing.id}
-          listingTitle={listing.title}
-        />
+        <div id="detail-photos" className="hf-detail-section">
+          <ListingPhotoPanel
+            listingId={listing.id}
+            listingTitle={listing.title}
+          />
+        </div>
 
-        <ListingCommutePanel
-          listingId={listing.id}
-          listingTitle={listing.title}
-          addressHint={listing.addressHint}
-          district={listing.district}
-          commuteMinutes={listing.commuteMinutes}
-          commuteSource={listing.commuteSource}
-          lifeCircleScore={listing.lifeCircleScore}
-        />
+        <div id="detail-commute" className="hf-detail-section">
+          <ListingCommutePanel
+            listingId={listing.id}
+            listingTitle={listing.title}
+            addressHint={listing.addressHint}
+            district={listing.district}
+            commuteMinutes={listing.commuteMinutes}
+            commuteSource={listing.commuteSource}
+            lifeCircleScore={listing.lifeCircleScore}
+          />
+        </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+        <div id="detail-score" className="hf-panel hf-detail-section">
           <h2 className="text-2xl font-semibold text-white">
             {zhCN.listingDetailView.l2.title}
           </h2>
@@ -322,20 +333,14 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           <ReferenceScorePanel score={scoreBreakdown} />
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-          <h2 className="text-2xl font-semibold text-white">
-            {zhCN.listingDetailView.l3.title}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            {zhCN.listingDetailView.l3.description}
+        <div className="hf-panel">
+          <h2 className="text-xl font-semibold">{uiCopy.compareNext}</h2>
+          <p className="hf-muted mt-2 text-sm leading-7">
+            {uiCopy.compareNextBody}
           </p>
-
-          <button
-            disabled
-            className="mt-5 rounded-full border border-slate-700 px-5 py-3 text-sm font-medium text-slate-500"
-          >
-            {zhCN.listingDetailView.l3.disabledButton}
-          </button>
+          <Link href="/portfolio" className="hf-button mt-4">
+            {uiCopy.compareNextAction}
+          </Link>
         </div>
 
         <div className="rounded-2xl border border-[#8f1f1b] bg-[#fff7f2] p-6">
@@ -368,7 +373,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
       </section>
 
-      <aside className="space-y-6">
+      <aside className="space-y-6 lg:sticky lg:top-6">
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="text-xl font-semibold text-white">
             {zhCN.listingDetailView.basicInfo.title}

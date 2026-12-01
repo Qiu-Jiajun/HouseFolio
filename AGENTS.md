@@ -1,7 +1,7 @@
 <!-- BEGIN:nextjs-agent-rules -->
-# This is NOT the Next.js you know
+# Next.js version guidance
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+When changing Next.js APIs or conventions, check the installed version and read the relevant guide in `node_modules/next/dist/docs/`. If those local docs are absent, use official documentation matching the installed version. Read only what the task needs and heed deprecations.
 <!-- END:nextjs-agent-rules -->
 
 <!-- BEGIN:housefolio-phase-11 -->
@@ -38,6 +38,8 @@ Hard rules:
 * Use adaptive Codex batching: prefer one cohesive module task when scope is clear and risk is low.
 * Do not touch the Phase 10 OCR worktree, runner, scratch workspace, or evidence.
 
+For build or local-check failures, diagnose and fix problems caused by this task, then rerun the affected checks. If the environment prevents a build, report it as unverified; other checks do not establish a passing build.
+
 Pause with:
 
 ```
@@ -49,6 +51,5 @@ when:
 * canonical authority is unclear;
 * old JSON import compatibility is uncertain;
 * diff expands beyond approved files;
-* build fails;
 * task crosses into OCR or fragile shared state.
 <!-- END:housefolio-phase-11 -->

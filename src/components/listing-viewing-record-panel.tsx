@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
   getListingViewingRecord,
   saveListingViewingRecord,
@@ -66,44 +66,68 @@ export function ListingViewingRecordPanel({
   const [plannedViewingAt, setPlannedViewingAt] = useState("");
   const [viewedAt, setViewedAt] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
-    const record = getListingViewingRecord(listingId);
+    const hydration = window.setTimeout(() => {
+      const record = getListingViewingRecord(listingId);
 
-    setExpectedRating(record?.expectedRating?.toString() ?? "");
-    setOverallRating(record?.overallRating?.toString() ?? "");
-    setPreVisitMemo(record?.preVisitMemo ?? "");
-    setPostVisitImpression(record?.postVisitImpression ?? "");
-    setPlannedViewingAt(record?.plannedViewingAt ?? "");
-    setViewedAt(record?.viewedAt ?? "");
-    setSavedMessage("");
+      setExpectedRating(record?.expectedRating?.toString() ?? "");
+      setOverallRating(record?.overallRating?.toString() ?? "");
+      setPreVisitMemo(record?.preVisitMemo ?? "");
+      setPostVisitImpression(record?.postVisitImpression ?? "");
+      setPlannedViewingAt(record?.plannedViewingAt ?? "");
+      setViewedAt(record?.viewedAt ?? "");
+      setSavedMessage("");
+    }, 0);
+    return () => window.clearTimeout(hydration);
   }, [listingId]);
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    saveListingViewingRecord({
-      listingId,
-      expectedRating: toOptionalRating(expectedRating),
-      overallRating: toOptionalRating(overallRating),
-      preVisitMemo: preVisitMemo.trim() || undefined,
-      postVisitImpression: postVisitImpression.trim() || undefined,
-      plannedViewingAt: plannedViewingAt || undefined,
-      viewedAt: viewedAt || undefined,
-    });
+    setSaveError("");
+    try {
+      saveListingViewingRecord({
+        listingId,
+        expectedRating: toOptionalRating(expectedRating),
+        overallRating: toOptionalRating(overallRating),
+        preVisitMemo: preVisitMemo.trim() || undefined,
+        postVisitImpression: postVisitImpression.trim() || undefined,
+        plannedViewingAt: plannedViewingAt || undefined,
+        viewedAt: viewedAt || undefined,
+      });
 
-    setSavedMessage(copy.savedMessage);
+      setSavedMessage(copy.savedMessage);
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <h2 className="text-2xl font-semibold text-white">{copy.title}</h2>
+    <section
+      className="hf-panel"
+      onChange={() => {
+        setSavedMessage("");
+        setSaveError("");
+      }}
+    >
+      <h2 className="text-xl font-semibold text-[#28291e]">{copy.title}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-400">
         {copy.description}
       </p>
 
+      {saveError ? (
+        <p role="alert" className="hf-error mt-4">
+          {saveError}
+        </p>
+      ) : null}
       {savedMessage ? (
-        <div className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {savedMessage}
         </div>
       ) : null}
@@ -135,9 +159,7 @@ export function ListingViewingRecordPanel({
         </label>
 
         <label className="block">
-          <span className="text-sm text-slate-300">
-            {copy.fields.viewedAt}
-          </span>
+          <span className="text-sm text-slate-300">{copy.fields.viewedAt}</span>
           <input
             type="datetime-local"
             value={viewedAt}

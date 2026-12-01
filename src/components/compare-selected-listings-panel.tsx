@@ -16,6 +16,7 @@ import {
   compareMockAiExplanationCopy,
   compareSelectedListingsCopy,
   zhCN,
+  uiCopy,
 } from "@/content/zh-cn";
 import type { CompareExplanationOutput } from "@/types/ai-compare-explanation";
 import type { Listing, ListingCommuteSource } from "@/types/listing";
@@ -45,7 +46,10 @@ type MockAiExplanationApiResponse =
       };
     };
 
-const missingFieldLabels: Record<ComparisonInput["missingFields"][number], string> = {
+const missingFieldLabels: Record<
+  ComparisonInput["missingFields"][number],
+  string
+> = {
   rentMonthly: "月租",
   areaSqm: "面积",
   layout: "户型",
@@ -87,15 +91,11 @@ function findListingsByIds(
 }
 
 function formatNumber(value: number | undefined, suffix = "") {
-  return typeof value === "number"
-    ? `${value}${suffix}`
-    : zhCN.common.pending;
+  return typeof value === "number" ? `${value}${suffix}` : zhCN.common.pending;
 }
 
 function formatScore(value: number | undefined) {
-  return typeof value === "number"
-    ? value.toFixed(1)
-    : zhCN.common.pending;
+  return typeof value === "number" ? value.toFixed(1) : zhCN.common.pending;
 }
 
 function getCommuteSourceLabel(source: ListingCommuteSource | undefined) {
@@ -165,8 +165,11 @@ export function CompareSelectedListingsPanel({
     useState(false);
 
   useEffect(() => {
-    setListings(getAllClientListings());
-    setLoaded(true);
+    const hydration = window.setTimeout(() => {
+      setListings(getAllClientListings());
+      setLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(hydration);
   }, []);
 
   const { foundListings, missingIds } = useMemo(
@@ -199,8 +202,7 @@ export function CompareSelectedListingsPanel({
         body: JSON.stringify(buildCompareExplanationInput(comparisonModels)),
       });
 
-      const result =
-        (await response.json()) as MockAiExplanationApiResponse;
+      const result = (await response.json()) as MockAiExplanationApiResponse;
 
       if (!response.ok || !result.ok) {
         throw new Error("mock_ai_explanation_failed");
@@ -297,45 +299,29 @@ export function CompareSelectedListingsPanel({
   }
 
   return (
-    <section className="rounded-[2rem] border border-neutral-200 bg-white p-8 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-neutral-500">
-            {compareSelectedListingsCopy.badge}
-          </p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-neutral-950">
-            {compareSelectedListingsCopy.title}
-          </h2>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-neutral-600">
-            {compareSelectedListingsCopy.description}
-          </p>
-        </div>
-
-        <Link
-          href="/portfolio"
-          className="inline-flex rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:border-neutral-500"
-        >
+    <section className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="hf-muted text-sm" role="status">
+          {compareSelectedListingsCopy.foundPrefix}
+          {comparisonModels.length}
+          {compareSelectedListingsCopy.foundSuffix}
+          {missingIds.length > 0 ? (
+            <>
+              {compareSelectedListingsCopy.missingPrefix}
+              {missingIds.length}
+              {compareSelectedListingsCopy.missingSuffix}
+            </>
+          ) : null}
+        </p>
+        <Link href="/portfolio" className="hf-button">
           {compareSelectedListingsCopy.returnToPortfolio}
         </Link>
-      </div>
-
-      <div className="mt-6 rounded-2xl bg-neutral-100 px-4 py-3 text-sm leading-6 text-neutral-600">
-        {compareSelectedListingsCopy.foundPrefix}
-        {comparisonModels.length}
-        {compareSelectedListingsCopy.foundSuffix}
-        {missingIds.length > 0 ? (
-          <>
-            {compareSelectedListingsCopy.missingPrefix}
-            {missingIds.length}
-            {compareSelectedListingsCopy.missingSuffix}
-          </>
-        ) : null}
       </div>
 
       <CompareTable models={comparisonModels} />
       <CompareExplanationPanel models={comparisonModels} />
 
-      <section className="mt-6 rounded-[2rem] border border-neutral-200 bg-neutral-50 p-6 shadow-sm">
+      <section className="hf-panel mt-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-neutral-500">
@@ -505,115 +491,122 @@ export function CompareSelectedListingsPanel({
         ) : null}
       </section>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        {comparisonModels.map((model) => (
-          <article
-            key={model.listingId}
-            className="rounded-3xl border border-neutral-200 bg-neutral-50 p-5"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
+      <details className="hf-panel mt-6">
+        <summary className="cursor-pointer py-2 font-semibold">
+          {uiCopy.compareSummaries}
+        </summary>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          {comparisonModels.map((model) => (
+            <article
+              key={model.listingId}
+              className="rounded-3xl border border-neutral-200 bg-neutral-50 p-5"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs text-neutral-500">
+                    {model.district} / {model.areaLabel ?? zhCN.common.pending}
+                  </p>
+                  <h3 className="mt-2 text-xl font-semibold tracking-tight text-neutral-950">
+                    {model.title}
+                  </h3>
+                </div>
+
+                <span className="rounded-full bg-white px-3 py-1 text-xs text-neutral-500">
+                  {zhCN.common.listingStatus[model.status]}
+                </span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3">
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.rent}
+                  </p>
+                  <p className="mt-2 text-xl font-semibold text-neutral-950">
+                    {zhCN.common.currencyCny}
+                    {model.rentMonthly}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.commute}
+                  </p>
+                  <p className="mt-2 text-xl font-semibold text-neutral-950">
+                    {formatNumber(model.commuteMinutes, zhCN.common.minute)}
+                  </p>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {getCommuteSourceLabel(model.commuteSource)}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.referenceScore}
+                  </p>
+                  <p className="mt-2 text-xl font-semibold text-neutral-950">
+                    {formatScore(model.referenceScore)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.area}
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-neutral-800">
+                    {formatNumber(model.areaSqm, zhCN.common.sqm)}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.layout}
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-neutral-800">
+                    {model.layout}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-white p-4">
+                  <p className="text-xs text-neutral-500">
+                    {compareSelectedListingsCopy.fields.lifeCircle}
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-neutral-800">
+                    {formatScore(model.lifeCircleScore)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-2xl bg-white p-4">
                 <p className="text-xs text-neutral-500">
-                  {model.district} / {model.areaLabel ?? zhCN.common.pending}
+                  {compareSelectedListingsCopy.fields.missingFields}
                 </p>
-                <h3 className="mt-2 text-xl font-semibold tracking-tight text-neutral-950">
-                  {model.title}
-                </h3>
+                <div className="mt-2">
+                  {renderTagList(
+                    model.missingFields.map(
+                      (field) => missingFieldLabels[field],
+                    ),
+                    compareSelectedListingsCopy.empty.noMissingFields,
+                  )}
+                </div>
               </div>
 
-              <span className="rounded-full bg-white px-3 py-1 text-xs text-neutral-500">
-                {zhCN.common.listingStatus[model.status]}
-              </span>
-            </div>
-
-            <div className="mt-5 grid gap-3 md:grid-cols-3">
-              <div className="rounded-2xl bg-white p-4">
+              <div className="mt-4 rounded-2xl bg-white p-4">
                 <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.rent}
+                  {compareSelectedListingsCopy.fields.riskFlags}
                 </p>
-                <p className="mt-2 text-xl font-semibold text-neutral-950">
-                  {zhCN.common.currencyCny}
-                  {model.rentMonthly}
-                </p>
+                <div className="mt-2">
+                  {renderTagList(
+                    model.riskFlags.map((flag) => riskFlagLabels[flag]),
+                    compareSelectedListingsCopy.empty.noRiskFlags,
+                  )}
+                </div>
               </div>
-
-              <div className="rounded-2xl bg-white p-4">
-                <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.commute}
-                </p>
-                <p className="mt-2 text-xl font-semibold text-neutral-950">
-                  {formatNumber(model.commuteMinutes, zhCN.common.minute)}
-                </p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {getCommuteSourceLabel(model.commuteSource)}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-white p-4">
-                <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.referenceScore}
-                </p>
-                <p className="mt-2 text-xl font-semibold text-neutral-950">
-                  {formatScore(model.referenceScore)}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-3 md:grid-cols-3">
-              <div className="rounded-2xl bg-white p-4">
-                <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.area}
-                </p>
-                <p className="mt-2 text-sm font-medium text-neutral-800">
-                  {formatNumber(model.areaSqm, zhCN.common.sqm)}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-white p-4">
-                <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.layout}
-                </p>
-                <p className="mt-2 text-sm font-medium text-neutral-800">
-                  {model.layout}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-white p-4">
-                <p className="text-xs text-neutral-500">
-                  {compareSelectedListingsCopy.fields.lifeCircle}
-                </p>
-                <p className="mt-2 text-sm font-medium text-neutral-800">
-                  {formatScore(model.lifeCircleScore)}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl bg-white p-4">
-              <p className="text-xs text-neutral-500">
-                {compareSelectedListingsCopy.fields.missingFields}
-              </p>
-              <div className="mt-2">
-                {renderTagList(
-                  model.missingFields.map((field) => missingFieldLabels[field]),
-                  compareSelectedListingsCopy.empty.noMissingFields,
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-2xl bg-white p-4">
-              <p className="text-xs text-neutral-500">
-                {compareSelectedListingsCopy.fields.riskFlags}
-              </p>
-              <div className="mt-2">
-                {renderTagList(
-                  model.riskFlags.map((flag) => riskFlagLabels[flag]),
-                  compareSelectedListingsCopy.empty.noRiskFlags,
-                )}
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
+      </details>
 
       <p className="mt-6 rounded-2xl bg-neutral-100 px-4 py-3 text-sm leading-6 text-neutral-600">
         {compareSelectedListingsCopy.referenceNote}

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
   loadListingNotes,
   loadListingRatings,
@@ -55,17 +55,21 @@ export function ListingNotesPanel({
   const [quiet, setQuiet] = useState(3);
   const [decoration, setDecoration] = useState(3);
   const [savedMessage, setSavedMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
-    setNotes(loadListingNotes(listingId));
+    const hydration = window.setTimeout(() => {
+      setNotes(loadListingNotes(listingId));
 
-    const existingRatings = loadListingRatings(listingId);
+      const existingRatings = loadListingRatings(listingId);
 
-    if (existingRatings) {
-      setLight(existingRatings.light);
-      setQuiet(existingRatings.quiet);
-      setDecoration(existingRatings.decoration);
-    }
+      if (existingRatings) {
+        setLight(existingRatings.light);
+        setQuiet(existingRatings.quiet);
+        setDecoration(existingRatings.decoration);
+      }
+    }, 0);
+    return () => window.clearTimeout(hydration);
   }, [listingId]);
 
   function handleSaveNote(event: FormEvent<HTMLFormElement>) {
@@ -85,10 +89,16 @@ export function ListingNotesPanel({
       createdAt: new Date().toISOString(),
     };
 
-    saveListingNote(nextNote);
-    setNotes(loadListingNotes(listingId));
-    setNoteContent("");
-    setSavedMessage(zhCN.listingNotesPanel.savedMessages.noteSaved);
+    setSaveError("");
+    try {
+      saveListingNote(nextNote);
+      setNotes(loadListingNotes(listingId));
+      setNoteContent("");
+      setSavedMessage(zhCN.listingNotesPanel.savedMessages.noteSaved);
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
   function handleSaveRatings() {
@@ -100,16 +110,28 @@ export function ListingNotesPanel({
       updatedAt: new Date().toISOString(),
     };
 
-    saveListingRatings(nextRatings);
-    setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
-    onRatingsSaved?.();
+    setSaveError("");
+    try {
+      saveListingRatings(nextRatings);
+      setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
+      onRatingsSaved?.();
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
   const averageRating = ((light + quiet + decoration) / 3).toFixed(1);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <h2 className="text-2xl font-semibold text-white">
+    <div
+      className="hf-panel"
+      onChange={() => {
+        setSavedMessage("");
+        setSaveError("");
+      }}
+    >
+      <h2 className="text-xl font-semibold text-[#28291e]">
         {zhCN.listingNotesPanel.title}
       </h2>
 
@@ -117,8 +139,16 @@ export function ListingNotesPanel({
         {zhCN.listingNotesPanel.description}
       </p>
 
+      {saveError ? (
+        <p role="alert" className="hf-error mt-4">
+          {saveError}
+        </p>
+      ) : null}
       {savedMessage ? (
-        <div className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {savedMessage}
         </div>
       ) : null}
@@ -200,7 +230,7 @@ export function ListingNotesPanel({
                   {note.content}
                 </p>
                 <p className="mt-3 text-xs text-slate-600">
-                  {new Date(note.createdAt).toLocaleString()}
+                  {new Date(note.createdAt).toLocaleString("zh-CN")}
                 </p>
               </article>
             ))}

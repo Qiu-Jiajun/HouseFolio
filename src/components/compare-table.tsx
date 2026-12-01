@@ -1,8 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
-import { compareTableCopy, zhCN } from "@/content/zh-cn";
+import { compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -10,6 +12,7 @@ type CompareTableProps = {
 
 type CompareTableRow = {
   label: string;
+  value: (model: ComparisonInput) => unknown;
   render: (model: ComparisonInput) => ReactNode;
 };
 
@@ -42,9 +45,7 @@ const riskFlagLabels: Record<ComparisonInput["riskFlags"][number], string> = {
 };
 
 function formatNumber(value: number | undefined, suffix = "") {
-  return typeof value === "number"
-    ? `${value}${suffix}`
-    : zhCN.common.pending;
+  return typeof value === "number" ? `${value}${suffix}` : zhCN.common.pending;
 }
 
 function formatCurrency(value: number | undefined) {
@@ -54,9 +55,7 @@ function formatCurrency(value: number | undefined) {
 }
 
 function formatScore(value: number | undefined) {
-  return typeof value === "number"
-    ? value.toFixed(1)
-    : zhCN.common.pending;
+  return typeof value === "number" ? value.toFixed(1) : zhCN.common.pending;
 }
 
 function formatBoolean(value: boolean | undefined) {
@@ -109,7 +108,7 @@ function renderStringTags(items: string[], emptyText: string) {
   }
 
   return (
-    <div className="flex min-w-48 flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2">
       {items.map((item) => (
         <span
           key={item}
@@ -138,26 +137,32 @@ const tableGroups: CompareTableGroup[] = [
     rows: [
       {
         label: compareTableCopy.fields.rent,
+        value: (model) => model.rentMonthly,
         render: (model) => formatCurrency(model.rentMonthly),
       },
       {
         label: compareTableCopy.fields.area,
+        value: (model) => model.areaSqm,
         render: (model) => formatNumber(model.areaSqm, zhCN.common.sqm),
       },
       {
         label: compareTableCopy.fields.layout,
+        value: (model) => model.layout,
         render: (model) => renderText(model.layout),
       },
       {
         label: compareTableCopy.fields.district,
+        value: (model) => model.district,
         render: (model) => renderText(model.district),
       },
       {
         label: compareTableCopy.fields.areaLabel,
+        value: (model) => model.areaLabel,
         render: (model) => renderText(model.areaLabel),
       },
       {
         label: compareTableCopy.fields.sourcePlatform,
+        value: (model) => model.sourcePlatform,
         render: (model) => renderText(model.sourcePlatform),
       },
     ],
@@ -167,18 +172,23 @@ const tableGroups: CompareTableGroup[] = [
     rows: [
       {
         label: compareTableCopy.fields.commute,
-        render: (model) => formatNumber(model.commuteMinutes, zhCN.common.minute),
+        value: (model) => model.commuteMinutes,
+        render: (model) =>
+          formatNumber(model.commuteMinutes, zhCN.common.minute),
       },
       {
         label: compareTableCopy.fields.commuteSource,
+        value: (model) => model.commuteSource,
         render: (model) => formatCommuteSource(model.commuteSource),
       },
       {
         label: compareTableCopy.fields.lifeCircle,
+        value: (model) => model.lifeCircleScore,
         render: (model) => formatScore(model.lifeCircleScore),
       },
       {
         label: compareTableCopy.fields.commuteSummaryCount,
+        value: (model) => model.commuteSummaries.length,
         render: (model) => `${model.commuteSummaries.length}`,
       },
     ],
@@ -188,10 +198,12 @@ const tableGroups: CompareTableGroup[] = [
     rows: [
       {
         label: compareTableCopy.fields.referenceScore,
+        value: (model) => model.referenceScore,
         render: (model) => formatScore(model.referenceScore),
       },
       {
         label: compareTableCopy.fields.scoreBreakdown,
+        value: (model) => model.scoreBreakdown,
         render: (model) =>
           model.scoreBreakdown && Object.keys(model.scoreBreakdown).length > 0
             ? compareTableCopy.values.hasScoreBreakdown
@@ -199,16 +211,19 @@ const tableGroups: CompareTableGroup[] = [
       },
       {
         label: compareTableCopy.fields.strengths,
+        value: (model) => model.strengths,
         render: (model) =>
           renderSignalTags(model.strengths, compareTableCopy.values.noSignals),
       },
       {
         label: compareTableCopy.fields.weaknesses,
+        value: (model) => model.weaknesses,
         render: (model) =>
           renderSignalTags(model.weaknesses, compareTableCopy.values.noSignals),
       },
       {
         label: compareTableCopy.fields.neutralFacts,
+        value: (model) => model.neutralFacts,
         render: (model) =>
           renderSignalTags(
             model.neutralFacts,
@@ -222,18 +237,22 @@ const tableGroups: CompareTableGroup[] = [
     rows: [
       {
         label: compareTableCopy.fields.subjectiveSummary,
+        value: (model) => model.subjectiveSummary,
         render: (model) => formatSubjectiveSummary(model.subjectiveSummary),
       },
       {
         label: compareTableCopy.fields.hasNotes,
+        value: (model) => model.hasNotes,
         render: (model) => formatBoolean(model.hasNotes),
       },
       {
         label: compareTableCopy.fields.hasPhotos,
+        value: (model) => model.hasPhotos,
         render: (model) => formatBoolean(model.hasPhotos),
       },
       {
         label: compareTableCopy.fields.photoCount,
+        value: (model) => model.photoCount,
         render: (model) => formatNumber(model.photoCount),
       },
     ],
@@ -243,6 +262,7 @@ const tableGroups: CompareTableGroup[] = [
     rows: [
       {
         label: compareTableCopy.fields.missingFields,
+        value: (model) => model.missingFields,
         render: (model) =>
           renderStringTags(
             model.missingFields.map((field) => missingFieldLabels[field]),
@@ -251,6 +271,7 @@ const tableGroups: CompareTableGroup[] = [
       },
       {
         label: compareTableCopy.fields.riskFlags,
+        value: (model) => model.riskFlags,
         render: (model) =>
           renderStringTags(
             model.riskFlags.map((flag) => riskFlagLabels[flag]),
@@ -262,92 +283,183 @@ const tableGroups: CompareTableGroup[] = [
 ];
 
 export function CompareTable({ models }: CompareTableProps) {
-  return (
-    <div className="mt-6">
-      <div className="rounded-3xl border border-neutral-200 bg-neutral-50 p-5">
-        <p className="text-sm font-medium text-neutral-500">
-          {compareTableCopy.badge}
-        </p>
-        <h3 className="mt-2 text-xl font-semibold tracking-tight text-neutral-950">
-          {compareTableCopy.title}
-        </h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-600">
-          {compareTableCopy.description}
-        </p>
-      </div>
+  const [differencesOnly, setDifferencesOnly] = useState(false);
+  const [showScores, setShowScores] = useState(false);
+  const [focusPair, setFocusPair] = useState(false);
+  const [pair, setPair] = useState([0, 1]);
+  const visibleModels =
+    focusPair && models.length > 2
+      ? pair.map((index) => models[index])
+      : models;
+  const groups = [
+    ...tableGroups.filter(
+      (group) => group.title !== compareTableCopy.groups.algorithm,
+    ),
+    ...tableGroups.filter(
+      (group) =>
+        showScores && group.title === compareTableCopy.groups.algorithm,
+    ),
+  ];
+  function isDifferent(row: CompareTableRow) {
+    const values = visibleModels.map((model) =>
+      JSON.stringify(row.value(model)),
+    );
+    return values.some((value) => value !== values[0]);
+  }
 
-      <div className="mt-4 overflow-x-auto rounded-3xl border border-neutral-200 bg-white">
-        <table className="w-full min-w-[920px] border-collapse text-sm">
+  return (
+    <section className="mt-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={compareTableCopy.title}
+        >
+          <button
+            type="button"
+            aria-pressed={!differencesOnly}
+            className={
+              !differencesOnly ? "hf-button hf-button-primary" : "hf-button"
+            }
+            onClick={() => setDifferencesOnly(false)}
+          >
+            {uiCopy.compareAll}
+          </button>
+          <button
+            type="button"
+            aria-pressed={differencesOnly}
+            className={
+              differencesOnly ? "hf-button hf-button-primary" : "hf-button"
+            }
+            onClick={() => setDifferencesOnly(true)}
+          >
+            {uiCopy.compareDifferences}
+          </button>
+        </div>
+        {models.length > 2 ? (
+          <button
+            type="button"
+            aria-pressed={focusPair}
+            className="hf-button"
+            onClick={() => setFocusPair(!focusPair)}
+          >
+            {focusPair ? uiCopy.compareShowAll : uiCopy.compareFocus}
+          </button>
+        ) : null}
+      </div>
+      {focusPair && models.length > 2 ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          {[0, 1].map((position) => (
+            <label key={position} className="hf-muted text-sm">
+              {position === 0 ? uiCopy.compareFirst : uiCopy.compareSecond}
+              <select
+                value={pair[position]}
+                className="hf-field mt-2"
+                onChange={(event) =>
+                  setPair(
+                    pair.map((value, index) =>
+                      index === position ? Number(event.target.value) : value,
+                    ),
+                  )
+                }
+              >
+                {models.map((model, index) => (
+                  <option
+                    key={model.listingId}
+                    value={index}
+                    disabled={pair[1 - position] === index}
+                  >
+                    {model.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <p className="hf-muted mb-3 text-xs lg:hidden">{uiCopy.compareSwipe}</p>
+      <div
+        className="hf-compare-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label={compareTableCopy.title}
+      >
+        <table
+          className="hf-compare-table"
+          style={{ minWidth: 110 + visibleModels.length * 200 }}
+        >
+          <caption className="sr-only">{compareTableCopy.title}</caption>
           <thead>
-            <tr className="border-b border-neutral-200 bg-neutral-100">
-              <th className="sticky left-0 z-10 w-44 bg-neutral-100 px-4 py-4 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <tr>
+              <th scope="col" className="hf-compare-dimension">
                 {compareTableCopy.dimensionColumn}
               </th>
-
-              {models.map((model) => (
-                <th
-                  key={model.listingId}
-                  className="min-w-56 px-4 py-4 text-left align-top"
-                >
-                  <div className="flex flex-col gap-2">
-                    <span className="text-base font-semibold leading-6 text-neutral-950">
-                      {model.title}
-                    </span>
-                    <span className="w-fit rounded-full bg-white px-2.5 py-1 text-xs font-medium text-neutral-500">
-                      {zhCN.common.listingStatus[model.status]}
-                    </span>
-                    <Link
-                      href={`/portfolio/${model.listingId}`}
-                      className="text-xs font-medium text-neutral-600 underline underline-offset-4 hover:text-neutral-950"
-                    >
-                      {compareTableCopy.viewDetail}
-                    </Link>
-                  </div>
+              {visibleModels.map((model) => (
+                <th key={model.listingId} scope="col">
+                  <Link
+                    href={"/portfolio/" + encodeURIComponent(model.listingId)}
+                    className="text-base font-semibold leading-6 hover:underline"
+                  >
+                    {model.title}
+                  </Link>
+                  <p className="hf-muted mt-2 text-xs font-normal">
+                    {zhCN.common.listingStatus[model.status]}
+                  </p>
                 </th>
               ))}
             </tr>
           </thead>
-
           <tbody>
-            {tableGroups.map((group) => (
-              <Fragment key={group.title}>
-                <tr key={group.title} className="border-b border-neutral-200">
-                  <td
-                    colSpan={models.length + 1}
-                    className="bg-neutral-950 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white"
-                  >
-                    {group.title}
-                  </td>
-                </tr>
-
-                {group.rows.map((row) => (
-                  <tr
-                    key={`${group.title}-${row.label}`}
-                    className="border-b border-neutral-200 last:border-b-0"
-                  >
-                    <th className="sticky left-0 z-10 bg-white px-4 py-4 text-left text-xs font-medium text-neutral-500">
-                      {row.label}
+            {groups.map((group) => {
+              const rows = group.rows.filter(
+                (row) => !differencesOnly || isDifferent(row),
+              );
+              return (
+                <Fragment key={group.title}>
+                  <tr className="hf-compare-group">
+                    <th colSpan={visibleModels.length + 1} scope="colgroup">
+                      {group.title}
                     </th>
-
-                    {models.map((model) => (
-                      <td
-                        key={`${model.listingId}-${group.title}-${row.label}`}
-                        className="px-4 py-4 align-top text-neutral-800"
-                      >
-                        {row.render(model)}
-                      </td>
-                    ))}
                   </tr>
-                ))}
-              </Fragment>
-            ))}
+                  {rows.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={visibleModels.length + 1}
+                        className="hf-muted text-sm"
+                      >
+                        {uiCopy.compareSame}
+                      </td>
+                    </tr>
+                  ) : (
+                    rows.map((row) => (
+                      <tr key={row.label}>
+                        <th scope="row" className="hf-compare-dimension">
+                          {row.label}
+                        </th>
+                        {visibleModels.map((model) => (
+                          <td key={model.listingId}>{row.render(model)}</td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
-
-      <p className="mt-4 rounded-2xl bg-neutral-100 px-4 py-3 text-sm leading-6 text-neutral-600">
+      <label className="mt-4 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={showScores}
+          onChange={(event) => setShowScores(event.target.checked)}
+          className="h-5 w-5 accent-[#667139]"
+        />
+        {uiCopy.compareScores}
+      </label>
+      <p className="hf-muted mt-3 text-sm leading-6">
         {compareTableCopy.boundaryNote}
       </p>
-    </div>
+    </section>
   );
 }

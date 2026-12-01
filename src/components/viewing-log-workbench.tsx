@@ -1,9 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Modal } from "@/components/ui/modal";
+import {
+  type FormEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { zhCN } from "@/content/zh-cn";
+import { zhCN, uiCopy } from "@/content/zh-cn";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
@@ -73,10 +82,7 @@ function toOptionalRating(value: string): number | undefined {
     : undefined;
 }
 
-function getCardMemoValue(
-  record: ListingViewingRecord | null,
-  _group: ViewingGroup,
-): string {
+function getCardMemoValue(record: ListingViewingRecord | null): string {
   if (!record) {
     return "";
   }
@@ -88,28 +94,10 @@ function getCardMemoValue(
   return record.preVisitMemo ?? "";
 }
 
-function groupClassName(group: ViewingGroup): string {
-  if (group === "viewed") {
-    return "border-[#d4e0c7] bg-[#f2f7ed]";
-  }
-
-  if (group === "rejected") {
-    return "border-[#d8c3b7] bg-[#f5eee9]";
-  }
-
-  return "border-[#f0bdd1] bg-[#fff4f8]";
-}
-
 function groupAccentClassName(group: ViewingGroup): string {
-  if (group === "viewed") {
-    return "border-[#d4e0c7] bg-[#eef5e8] text-[#3f5632]";
-  }
-
-  if (group === "rejected") {
-    return "border-[#d8c3b7] bg-[#f7eee8] text-[#6b4f45]";
-  }
-
-  return "border-[#efb9cf] bg-[#fff1f7] text-[#84234d]";
+  if (group === "viewed") return "text-[#3f5632]";
+  if (group === "rejected") return "text-[#72584d]";
+  return "text-[#735722]";
 }
 
 function groupBadgeClassName(group: ViewingGroup): string {
@@ -121,7 +109,7 @@ function groupBadgeClassName(group: ViewingGroup): string {
     return "bg-[#876252] text-[#fffaf2]";
   }
 
-  return "bg-[#b7346d] text-[#fffaf2]";
+  return "bg-[#806525] text-[#fffaf2]";
 }
 
 function decisionBadgeClassName(group: ViewingGroup): string {
@@ -190,9 +178,7 @@ function getCurrentLocalDateTimeMinute(): string {
   const now = new Date();
   const timezoneOffsetMs = now.getTimezoneOffset() * 60 * 1000;
 
-  return new Date(now.getTime() - timezoneOffsetMs)
-    .toISOString()
-    .slice(0, 16);
+  return new Date(now.getTime() - timezoneOffsetMs).toISOString().slice(0, 16);
 }
 
 function sortViewingLogRows(rows: ViewingLogRow[], sortKey: SortKey) {
@@ -242,43 +228,43 @@ function StarRatingControl({
   filledClassName: string;
   emptyClassName: string;
 }) {
-  const [hoverValue, setHoverValue] = useState<number | null>(null);
-  const displayValue = hoverValue ?? value ?? 0;
-
+  const groupId = useId();
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-full border border-[#ded6c8] bg-white px-3 py-1.5">
-      <span className="text-xs font-medium text-[#4c5130]">
+    <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 py-1">
+      <span className="text-sm font-medium text-[#4c5130]">
         {label}: {formatRating(value)}
       </span>
-      <div
-        className="flex items-center gap-1"
-        onMouseLeave={() => setHoverValue(null)}
-        role="radiogroup"
-        aria-label={copy.card.incrementRating}
-      >
+      <div className="flex items-center" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map((ratingValue) => (
-          <button
+          <label
             key={ratingValue}
-            type="button"
-            onClick={() => onChange(ratingValue)}
-            onMouseEnter={() => setHoverValue(ratingValue)}
-            className={[
-              "grid h-8 w-7 place-items-center text-2xl leading-none transition hover:scale-110",
-              displayValue >= ratingValue ? filledClassName : emptyClassName,
-            ].join(" ")}
-            aria-checked={value === ratingValue}
-            aria-label={`${label} ${ratingValue}/5`}
-            role="radio"
+            className="hf-rating-option relative grid h-11 w-11 cursor-pointer place-items-center rounded-lg text-2xl"
           >
-            {icon}
-          </button>
+            <input
+              className="sr-only"
+              type="radio"
+              name={groupId}
+              value={ratingValue}
+              checked={value === ratingValue}
+              onChange={() => onChange(ratingValue)}
+              aria-label={label + " " + ratingValue + "/5"}
+            />
+            <span
+              aria-hidden="true"
+              className={
+                (value ?? 0) >= ratingValue ? filledClassName : emptyClassName
+              }
+            >
+              {icon}
+            </span>
+          </label>
         ))}
       </div>
       {value ? (
         <button
           type="button"
           onClick={() => onChange(undefined)}
-          className="text-xs text-[#6f665a] underline decoration-[#c8bca9] underline-offset-2 hover:text-[#4f5131]"
+          className="min-h-11 px-2 text-xs text-[#6f665a] underline"
         >
           {copy.card.clearRating}
         </button>
@@ -297,7 +283,9 @@ function ViewingRating({
   onChange: (value: number | undefined) => void;
 }) {
   const showsOverall = group === "viewed" || Boolean(record?.viewedAt);
-  const label = showsOverall ? copy.card.overallRating : copy.card.expectedRating;
+  const label = showsOverall
+    ? copy.card.overallRating
+    : copy.card.expectedRating;
   const value = showsOverall ? record?.overallRating : record?.expectedRating;
   const icon = showsOverall ? "★" : "♥";
 
@@ -307,8 +295,8 @@ function ViewingRating({
       value={value}
       onChange={onChange}
       icon={icon}
-      filledClassName={showsOverall ? "text-[#d9a441]" : "text-[#b7346d]"}
-      emptyClassName={showsOverall ? "text-[#d6cfc2]" : "text-[#e6c7d5]"}
+      filledClassName={showsOverall ? "text-[#d9a441]" : "text-[#806525]"}
+      emptyClassName={showsOverall ? "text-[#d6cfc2]" : "text-[#d8d3c2]"}
     />
   );
 }
@@ -348,65 +336,72 @@ function ViewingTimeControl({
     }
   }
 
+  function closePicker() {
+    setIsOpen(false);
+    onOpenChange?.(false);
+  }
+  const titleId = useId();
   return (
-    <div className="relative z-50">
+    <div>
       <button
         type="button"
         onClick={openPicker}
-        className="block w-full rounded-2xl border border-[#d9cdb9] bg-white/80 px-5 py-4 text-left text-sm text-[#5f5a50] transition hover:border-[#b7346d] hover:bg-white"
+        className="hf-field !text-left"
+        aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
-        <span className="block text-xs text-[#6f665a]">{label}</span>
+        <span className="hf-muted block text-xs">{label}</span>
         <span className="mt-1 block">{formatDateTime(value, emptyLabel)}</span>
       </button>
-
-      {isOpen ? (
-        <div className="absolute left-0 top-full z-[80] mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border border-[#d8cdbc] bg-[#fffaf2] p-4 shadow-[0_18px_55px_rgba(74,57,35,0.20)]">
-          <label className="block">
-            <span className="text-xs font-medium text-[#5d584d]">
-              {copy.card.viewedAtTimeLabel}
-            </span>
+      <Modal open={isOpen} titleId={titleId} onClose={closePicker}>
+        <h2 id={titleId} className="text-xl font-semibold">
+          {label}
+        </h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="text-sm">
+            {copy.card.viewedAtDateLabel}
+            <input
+              type="date"
+              value={draftDate}
+              onChange={(event) => setDraftDate(event.target.value)}
+              className="hf-field mt-2"
+            />
+          </label>
+          <label className="text-sm">
+            {copy.card.viewedAtTimeLabel}
             <input
               type="time"
               value={draftTime}
               onChange={(event) => setDraftTime(event.target.value)}
               step="60"
-              className="mt-2 w-full rounded-xl border border-[#ddd2c0] bg-white px-3 py-2 text-sm text-[#282417] outline-none focus:border-[#8a8f55]"
+              className="hf-field mt-2"
             />
           </label>
-          <label className="mt-3 block">
-            <span className="text-xs font-medium text-[#5d584d]">
-              {copy.card.viewedAtDateLabel}
-            </span>
-            <input
-              type="date"
-              value={draftDate}
-              onChange={(event) => setDraftDate(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-[#ddd2c0] bg-white px-3 py-2 text-sm text-[#282417] outline-none focus:border-[#8a8f55]"
-            />
-          </label>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={applyPickerValue}
-              className="rounded-full bg-[#727a3f] px-4 py-2 text-xs font-medium text-[#ffffff]"
-            >
-              {copy.card.applyViewedAt}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onChange(undefined);
-                setIsOpen(false);
-                onOpenChange?.(false);
-              }}
-              className="rounded-full border border-[#d8cdbc] bg-white px-4 py-2 text-xs font-medium text-[#4f5131]"
-            >
-              {copy.card.clearViewedAt}
-            </button>
-          </div>
         </div>
-      ) : null}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={applyPickerValue}
+            disabled={!draftDate || !draftTime}
+            className="hf-button hf-button-primary"
+          >
+            {copy.card.applyViewedAt}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onChange(undefined);
+              closePicker();
+            }}
+            className="hf-button"
+          >
+            {copy.card.clearViewedAt}
+          </button>
+          <button type="button" onClick={closePicker} className="hf-button">
+            {copy.drawer.close}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -418,49 +413,24 @@ function ViewingStatusPicker({
   group: ViewingGroup;
   onChange: (group: ViewingGroup) => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-
   return (
-    <div className="relative inline-flex">
-      <button
-        type="button"
-        onClick={() => setIsOpen((current) => !current)}
-        className={[
-          "rounded-full px-3 py-1 pr-7 text-xs font-medium outline-none transition",
-          groupBadgeClassName(group),
-          "hover:shadow-[0_0_0_3px_rgba(183,52,109,0.16)] focus-visible:ring-2 focus-visible:ring-[#b7346d]/35",
-        ].join(" ")}
-        aria-expanded={isOpen}
-        aria-label={copy.card.statusPickerLabel}
+    <label className="inline-flex">
+      <span className="sr-only">{copy.card.statusPickerLabel}</span>
+      <select
+        value={group}
+        onChange={(event) => onChange(event.target.value as ViewingGroup)}
+        className={
+          "min-h-11 rounded-full border border-[#d8cdbc] px-3 text-sm font-medium " +
+          groupBadgeClassName(group)
+        }
       >
-        {copy.groupLabels[group]}
-      </button>
-      <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[0.65rem] text-[#ffffff]">
-        v
-      </span>
-
-      {isOpen ? (
-        <div className="absolute left-0 top-full z-20 mt-2 grid min-w-28 gap-1 rounded-2xl border border-[#d8cdbc] bg-white p-2 shadow-[0_16px_45px_rgba(74,57,35,0.18)]">
-          {viewingGroupOptions.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                onChange(option);
-                setIsOpen(false);
-              }}
-              className={[
-                "rounded-full px-3 py-1.5 text-left text-xs font-medium transition",
-                groupBadgeClassName(option),
-                option === group ? "ring-2 ring-white/80" : "opacity-90",
-              ].join(" ")}
-            >
-              {copy.groupLabels[option]}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
+        {viewingGroupOptions.map((option) => (
+          <option key={option} value={option}>
+            {copy.groupLabels[option]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -468,19 +438,25 @@ function CardMemoControl({
   group,
   record,
   onChange,
+  onEdit,
 }: {
   group: ViewingGroup;
   record: ListingViewingRecord | null;
+  onEdit: () => void;
   onChange: (value: string | undefined) => void;
 }) {
-  const [value, setValue] = useState(getCardMemoValue(record, group));
+  const savedValue = getCardMemoValue(record);
+  const [value, setValue] = useState(savedValue);
   const [isExpanded, setIsExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  useEffect(() => {
-    setValue(getCardMemoValue(record, group));
+  const source = group + ":" + savedValue;
+  const [previousSource, setPreviousSource] = useState(source);
+  if (source !== previousSource) {
+    setPreviousSource(source);
+    setValue(savedValue);
     setIsExpanded(false);
-  }, [group, record]);
+  }
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -499,11 +475,13 @@ function CardMemoControl({
   return (
     <div className="block rounded-2xl border border-[#eadfcd] bg-white/85 p-4 transition focus-within:border-[#d8cdbc]">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-[#6f665a]">{copy.card.recordSummary}</span>
+        <span className="text-xs text-[#6f665a]">
+          {copy.card.recordSummary}
+        </span>
         <button
           type="button"
           onClick={() => setIsExpanded((current) => !current)}
-          className="rounded-full border border-[#d8cdbc] bg-[#fffaf2] px-3 py-1 text-xs font-medium text-[#6a5f50] transition hover:bg-[#f4eadb]"
+          className="rounded-full border border-[#d8cdbc] bg-[#fffaf2] min-h-11 px-3 py-1 text-xs font-medium text-[#6a5f50] transition hover:bg-[#f4eadb]"
           aria-expanded={isExpanded}
         >
           {isExpanded ? copy.card.collapseMemo : copy.card.expandMemo}
@@ -511,11 +489,17 @@ function CardMemoControl({
       </div>
       <textarea
         ref={textareaRef}
+        aria-label={copy.card.recordSummary}
         value={value}
-        onChange={(event) => setValue(event.target.value)}
+        onChange={(event) => {
+          setValue(event.target.value);
+          onEdit();
+        }}
         onClick={() => setIsExpanded(true)}
         onFocus={() => setIsExpanded(true)}
-        onBlur={() => onChange(value.trim() || undefined)}
+        onBlur={() => {
+          if (value.trim() !== savedValue) onChange(value.trim() || undefined);
+        }}
         rows={3}
         placeholder={copy.card.emptyMemo}
         className="mt-2 w-full resize-none overflow-hidden bg-transparent text-sm leading-6 text-[#514b40] outline-none placeholder:text-[#6f675c]"
@@ -581,6 +565,20 @@ function ReadOnlyRatings({
 }
 
 export function ViewingLogWorkbench() {
+  const router = useRouter();
+  const drawerTitleId = useId();
+  const leaveTitleId = useId();
+  const [leaveTarget, setLeaveTarget] = useState<"close" | "detail" | null>(
+    null,
+  );
+  const [saveError, setSaveError] = useState("");
+  const [cardFeedback, setCardFeedback] = useState<{
+    listingId: string;
+    message: string;
+    error: boolean;
+  } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [records, setRecords] = useState<ListingViewingRecord[]>([]);
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
@@ -609,10 +607,13 @@ export function ViewingLogWorkbench() {
     let isActive = true;
 
     async function loadViewingLogData() {
-      await runLegacyMockListingCleanupOnce();
-
-      if (isActive) {
-        refreshData();
+      try {
+        await runLegacyMockListingCleanupOnce();
+        if (isActive) refreshData();
+      } catch {
+        if (isActive) setLoadError(uiCopy.loadError);
+      } finally {
+        if (isActive) setLoaded(true);
       }
     }
 
@@ -666,6 +667,8 @@ export function ViewingLogWorkbench() {
   function openDrawer(listing: Listing) {
     const record = getListingViewingRecord(listing.id);
 
+    setSaveError("");
+    setLeaveTarget(null);
     setSelectedListing(listing);
     setSelectedRatings(loadListingRatings(listing.id));
     setDrawerStatus(listing.status);
@@ -678,9 +681,29 @@ export function ViewingLogWorkbench() {
     setSavedMessage("");
   }
 
-  function closeDrawer() {
+  function completeLeave(target: "close" | "detail") {
+    const id = selectedListing?.id;
+    setLeaveTarget(null);
     setSelectedListing(null);
     setSavedMessage("");
+    setSaveError("");
+    if (target === "detail" && id)
+      router.push("/portfolio/" + encodeURIComponent(id));
+  }
+
+  function requestLeave(target: "close" | "detail") {
+    if (isDirty) setLeaveTarget(target);
+    else completeLeave(target);
+  }
+
+  function saveCard(listingId: string, action: () => void) {
+    try {
+      action();
+      refreshData();
+      setCardFeedback({ listingId, message: uiCopy.saved, error: false });
+    } catch {
+      setCardFeedback({ listingId, message: uiCopy.saveError, error: true });
+    }
   }
 
   function handleCardRatingChange(
@@ -689,16 +712,16 @@ export function ViewingLogWorkbench() {
     group: ViewingGroup,
     value: number | undefined,
   ) {
-    const shouldSaveOverall = group === "viewed" || Boolean(record?.viewedAt);
+    saveCard(listing.id, () => {
+      const shouldSaveOverall = group === "viewed" || Boolean(record?.viewedAt);
 
-    saveListingViewingRecord({
-      listingId: listing.id,
-      ...(shouldSaveOverall
-        ? { overallRating: value }
-        : { expectedRating: value }),
+      saveListingViewingRecord({
+        listingId: listing.id,
+        ...(shouldSaveOverall
+          ? { overallRating: value }
+          : { expectedRating: value }),
+      });
     });
-
-    setRecords(getListingViewingRecords());
   }
 
   function handleCardTimeChange(
@@ -706,12 +729,12 @@ export function ViewingLogWorkbench() {
     field: "plannedViewingAt" | "viewedAt",
     value: string | undefined,
   ) {
-    saveListingViewingRecord({
-      listingId: listing.id,
-      [field]: value,
+    saveCard(listing.id, () => {
+      saveListingViewingRecord({
+        listingId: listing.id,
+        [field]: value,
+      });
     });
-
-    setRecords(getListingViewingRecords());
   }
 
   function handleCardMemoChange(
@@ -719,14 +742,14 @@ export function ViewingLogWorkbench() {
     record: ListingViewingRecord | null,
     value: string | undefined,
   ) {
-    saveListingViewingRecord({
-      listingId: listing.id,
-      ...(record?.viewedAt
-        ? { postVisitImpression: value }
-        : { preVisitMemo: value }),
+    saveCard(listing.id, () => {
+      saveListingViewingRecord({
+        listingId: listing.id,
+        ...(record?.viewedAt
+          ? { postVisitImpression: value }
+          : { preVisitMemo: value }),
+      });
     });
-
-    setRecords(getListingViewingRecords());
   }
 
   function handleViewingGroupChange(
@@ -734,93 +757,99 @@ export function ViewingLogWorkbench() {
     record: ListingViewingRecord | null,
     nextGroup: ViewingGroup,
   ) {
-    if (nextGroup === "viewed") {
-      saveListingViewingRecord({
-        listingId: listing.id,
-        viewedAt: record?.viewedAt ?? getCurrentLocalDateTimeMinute(),
-      });
+    saveCard(listing.id, () => {
+      if (nextGroup === "viewed") {
+        saveListingViewingRecord({
+          listingId: listing.id,
+          viewedAt: record?.viewedAt ?? getCurrentLocalDateTimeMinute(),
+        });
 
-      if (listing.status !== "visited" && listing.status !== "shortlisted") {
-        saveListingStatus(listing.id, "visited");
+        if (listing.status !== "visited" && listing.status !== "shortlisted") {
+          saveListingStatus(listing.id, "visited");
+        }
       }
-    }
 
-    if (nextGroup === "pending") {
-      saveListingViewingRecord({
-        listingId: listing.id,
-        viewedAt: undefined,
-      });
+      if (nextGroup === "pending") {
+        saveListingViewingRecord({
+          listingId: listing.id,
+          viewedAt: undefined,
+        });
 
-      if (listing.status === "visited" || listing.status === "rejected") {
-        saveListingStatus(listing.id, "watching");
+        if (listing.status === "visited" || listing.status === "rejected") {
+          saveListingStatus(listing.id, "watching");
+        }
       }
-    }
 
-    if (nextGroup === "rejected") {
-      saveListingStatus(listing.id, "rejected");
-    }
-
-    refreshData();
+      if (nextGroup === "rejected") {
+        saveListingStatus(listing.id, "rejected");
+      }
+    });
   }
 
+  function saveDrawer(): boolean {
+    if (!selectedListing) return false;
+    setSaveError("");
+    try {
+      if (drawerStatus !== selectedListing.status)
+        saveListingStatus(selectedListing.id, drawerStatus);
+      saveListingViewingRecord({
+        listingId: selectedListing.id,
+        expectedRating: toOptionalRating(expectedRating),
+        overallRating: toOptionalRating(overallRating),
+        preVisitMemo: preVisitMemo.trim() || undefined,
+        postVisitImpression: postVisitImpression.trim() || undefined,
+        plannedViewingAt: plannedViewingAt || undefined,
+        viewedAt: viewedAt || undefined,
+      });
+      refreshData();
+      setPreVisitMemo(preVisitMemo.trim());
+      setPostVisitImpression(postVisitImpression.trim());
+      setSavedMessage(uiCopy.saved);
+      setSelectedListing({ ...selectedListing, status: drawerStatus });
+      return true;
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+      return false;
+    }
+  }
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!selectedListing) {
-      return;
-    }
-
-    if (drawerStatus !== selectedListing.status) {
-      saveListingStatus(selectedListing.id, drawerStatus);
-    }
-
-    saveListingViewingRecord({
-      listingId: selectedListing.id,
-      expectedRating: toOptionalRating(expectedRating),
-      overallRating: toOptionalRating(overallRating),
-      preVisitMemo: preVisitMemo.trim() || undefined,
-      postVisitImpression: postVisitImpression.trim() || undefined,
-      plannedViewingAt: plannedViewingAt || undefined,
-      viewedAt: viewedAt || undefined,
-    });
-
-    refreshData();
-    setSavedMessage(copy.drawer.savedMessage);
-    setSelectedListing({
-      ...selectedListing,
-      status: drawerStatus,
-    });
+    saveDrawer();
   }
 
   const selectedRecord = selectedListing
-    ? recordByListingId.get(selectedListing.id) ?? null
+    ? (recordByListingId.get(selectedListing.id) ?? null)
     : null;
+
+  const isDirty =
+    Boolean(selectedListing) &&
+    (drawerStatus !== selectedListing?.status ||
+      expectedRating !== (selectedRecord?.expectedRating?.toString() ?? "") ||
+      overallRating !== (selectedRecord?.overallRating?.toString() ?? "") ||
+      preVisitMemo !== (selectedRecord?.preVisitMemo ?? "") ||
+      postVisitImpression !== (selectedRecord?.postVisitImpression ?? "") ||
+      plannedViewingAt !== (selectedRecord?.plannedViewingAt ?? "") ||
+      viewedAt !== (selectedRecord?.viewedAt ?? ""));
 
   return (
     <>
-      <section className="mb-6 rounded-[2rem] border border-[#e6ddcf] bg-[#fffaf2] p-6 shadow-[0_24px_80px_rgba(92,74,48,0.10)] sm:p-8">
+      <section className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <p className="text-sm font-medium text-[#73744b]">
-              {copy.eyebrow}
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-[#242114]">
-              {copy.title}
-            </h1>
+            <p className="text-sm font-medium hf-muted">{copy.eyebrow}</p>
+            <h1 className="hf-title mt-2">{copy.title}</h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-[#6f675c]">
               {copy.description}
             </p>
           </div>
 
-          <Link
-            href="/portfolio/new"
-            className="rounded-full bg-[#727a3f] px-5 py-3 text-sm font-medium text-[#ffffff] shadow-sm transition hover:bg-[#606936]"
-          >
+          <Link href="/portfolio/new" className="hf-button hf-button-primary">
             {copy.actions.addListing}
           </Link>
         </div>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-2 gap-3">
           <label className="block">
             <span className="text-sm text-[#5d584d]">
               {copy.controls.filter}
@@ -841,9 +870,7 @@ export function ViewingLogWorkbench() {
           </label>
 
           <label className="block">
-            <span className="text-sm text-[#5d584d]">
-              {copy.controls.sort}
-            </span>
+            <span className="text-sm text-[#5d584d]">{copy.controls.sort}</span>
             <select
               value={sortKey}
               onChange={(event) => setSortKey(event.target.value as SortKey)}
@@ -859,21 +886,31 @@ export function ViewingLogWorkbench() {
         </div>
       </section>
 
-      <section className="mb-6 grid gap-3 md:grid-cols-3">
+      <section className="hf-viewing-summary">
         {copy.groups.map((group) => (
           <div
             key={group.value}
-            className="rounded-2xl border border-[#e5dccd] bg-white/78 p-5 shadow-sm"
+            className="flex items-center gap-3 rounded-full px-4 py-2"
           >
             <p className="text-sm text-[#6f665a]">{group.label}</p>
-            <p className="mt-2 text-3xl font-semibold text-[#282417]">
+            <p className="text-lg font-semibold text-[#282417]">
               {groupCounts[group.value as ViewingGroup]}
             </p>
           </div>
         ))}
       </section>
 
-      {rows.length === 0 ? (
+      {!loaded ? (
+        <div
+          className="hf-skeleton"
+          role="status"
+          aria-label={uiCopy.loading}
+        />
+      ) : loadError ? (
+        <p role="alert" className="hf-error">
+          {loadError}
+        </p>
+      ) : rows.length === 0 ? (
         <section className="rounded-[2rem] border border-[#e3dacb] bg-[#fffaf2] p-8 text-center shadow-sm">
           <h2 className="text-2xl font-semibold text-[#282417]">
             {copy.empty.title}
@@ -881,6 +918,21 @@ export function ViewingLogWorkbench() {
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#746c5f]">
             {copy.empty.description}
           </p>
+          {listings.length === 0 ? (
+            <Link
+              className="hf-button hf-button-primary mt-5"
+              href="/portfolio/new"
+            >
+              {uiCopy.viewingEmptyAction}
+            </Link>
+          ) : (
+            <button
+              className="hf-button mt-5"
+              onClick={() => setGroupFilter("all")}
+            >
+              {uiCopy.clearGroup}
+            </button>
+          )}
         </section>
       ) : (
         <section className="space-y-6 overflow-visible">
@@ -888,7 +940,7 @@ export function ViewingLogWorkbench() {
             <div
               key={section.group}
               className={[
-                "overflow-visible rounded-[2rem] border p-4 sm:p-5",
+                "overflow-visible py-2",
                 groupAccentClassName(section.group),
               ].join(" ")}
             >
@@ -912,9 +964,8 @@ export function ViewingLogWorkbench() {
                     <article
                       key={listing.id}
                       className={[
-                        "relative grid overflow-visible gap-5 rounded-[1.5rem] border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(96,74,45,0.10)] lg:grid-cols-[14rem_1fr_auto]",
+                        "hf-viewing-row relative",
                         openTimeListingId === listing.id ? "z-40" : "z-0",
-                        groupClassName(group),
                       ].join(" ")}
                     >
                       <div>
@@ -940,6 +991,16 @@ export function ViewingLogWorkbench() {
                       </div>
 
                       <div className="min-w-0">
+                        <h2 className="text-xl font-semibold leading-7 text-[#272318]">
+                          {listing.title}
+                        </h2>
+                        <p className="mt-1 text-sm text-[#6f665a]">
+                          {listing.district} / {listing.addressHint}
+                        </p>
+
+                        <p className="hf-muted mb-2 mt-3 text-xs">
+                          {uiCopy.quickSave}
+                        </p>
                         <div className="flex flex-wrap items-center gap-2">
                           <ViewingStatusPicker
                             group={group}
@@ -977,22 +1038,16 @@ export function ViewingLogWorkbench() {
                           ) : null}
                         </div>
 
-                        <h2 className="mt-3 text-2xl font-semibold leading-8 text-[#272318]">
-                          {listing.title}
-                        </h2>
-                        <p className="mt-1 text-sm text-[#6f665a]">
-                          {listing.district} / {listing.addressHint}
-                        </p>
-
-                        <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_13rem] lg:items-start">
+                        <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_10rem] lg:items-start">
                           <CardMemoControl
+                            onEdit={() => setCardFeedback(null)}
                             group={group}
                             record={record}
                             onChange={(value) =>
                               handleCardMemoChange(listing, record, value)
                             }
                           />
-                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                          <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
                             <div className="rounded-2xl border border-[#eadfcd] bg-white/75 px-4 py-3">
                               <p className="text-xs text-[#6f665a]">
                                 {copy.card.rent}
@@ -1014,20 +1069,30 @@ export function ViewingLogWorkbench() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap content-start gap-3 lg:w-32 lg:flex-col">
+                      <div className="flex flex-wrap content-start gap-3 lg:flex-col">
                         <button
                           type="button"
                           onClick={() => openDrawer(listing)}
-                          className="rounded-full bg-[#727a3f] px-4 py-2 text-sm font-medium text-[#ffffff] transition hover:bg-[#606936]"
+                          className="hf-button hf-button-primary"
                         >
                           {copy.actions.editRecord}
                         </button>
                         <Link
                           href={`/portfolio/${listing.id}`}
-                          className="rounded-full border border-[#d8cdbc] bg-white/80 px-4 py-2 text-center text-sm font-medium text-[#4f5131] transition hover:border-[#b8ad8c]"
+                          className="hf-button"
                         >
                           {copy.actions.viewDetail}
                         </Link>
+                        {cardFeedback?.listingId === listing.id ? (
+                          <p
+                            role={cardFeedback.error ? "alert" : "status"}
+                            className={
+                              cardFeedback.error ? "hf-error" : "hf-feedback"
+                            }
+                          >
+                            {cardFeedback.message}
+                          </p>
+                        ) : null}
                       </div>
                     </article>
                   );
@@ -1039,158 +1104,208 @@ export function ViewingLogWorkbench() {
       )}
 
       {selectedListing ? (
-        <div className="fixed inset-0 z-50 bg-slate-950/45">
-          <button
-            type="button"
-            aria-label={copy.drawer.close}
-            className="absolute inset-0 h-full w-full cursor-default"
-            onClick={closeDrawer}
-          />
-          <aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-[#f8f4ec] p-5 shadow-2xl sm:p-7">
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm text-[#73744b]">{copy.drawer.eyebrow}</p>
-                <h2 className="mt-2 text-2xl font-semibold text-[#242114]">
-                  {selectedListing.title}
-                </h2>
-                <p className="mt-1 text-sm text-[#6f675c]">
-                  {selectedListing.district} / {selectedListing.addressHint}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeDrawer}
-                className="rounded-full border border-[#d8cdbc] bg-white px-4 py-2 text-sm text-[#4f5131]"
+        <Modal
+          open
+          titleId={drawerTitleId}
+          drawer
+          onClose={() => requestLeave("close")}
+        >
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm hf-muted">{copy.drawer.eyebrow}</p>
+              <h2
+                id={drawerTitleId}
+                tabIndex={-1}
+                data-modal-autofocus
+                className="mt-2 text-2xl font-semibold text-[#242114]"
               >
-                {copy.drawer.close}
-              </button>
-            </div>
-
-            {savedMessage ? (
-              <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                {savedMessage}
-              </div>
-            ) : null}
-
-            <div className="mb-5 rounded-2xl border border-[#e2d8ca] bg-white p-4">
-              <ListingCardCoverPhoto
-                listingId={selectedListing.id}
-                title={selectedListing.title}
-              />
-              <p className="text-sm leading-6 text-[#6f675c]">
-                {selectedRecord?.viewedAt
-                  ? `${copy.drawer.photoSummaryViewed}${selectedRecord.viewedAt}`
-                  : selectedRecord?.plannedViewingAt
-                    ? `${copy.drawer.photoSummaryPlanned}${selectedRecord.plannedViewingAt}`
-                    : copy.drawer.photoSummaryPending}
+                {selectedListing.title}
+              </h2>
+              <p className="mt-1 text-sm text-[#6f675c]">
+                {selectedListing.district} / {selectedListing.addressHint}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => requestLeave("close")}
+              className="hf-button"
+            >
+              {copy.drawer.close}
+            </button>
+          </div>
 
-            <ReadOnlyRatings ratings={selectedRatings} />
+          <p role="status" className="hf-feedback mb-4">
+            {isDirty ? uiCopy.unsaved : savedMessage}
+          </p>
+          {saveError ? (
+            <p role="alert" className="hf-error mb-4">
+              {saveError}
+            </p>
+          ) : null}
+          <div className="mb-5 rounded-2xl border border-[#e2d8ca] bg-white p-4">
+            <ListingCardCoverPhoto
+              listingId={selectedListing.id}
+              title={selectedListing.title}
+            />
+            <p className="text-sm leading-6 text-[#6f675c]">
+              {selectedRecord?.viewedAt
+                ? `${copy.drawer.photoSummaryViewed}${selectedRecord.viewedAt}`
+                : selectedRecord?.plannedViewingAt
+                  ? `${copy.drawer.photoSummaryPlanned}${selectedRecord.plannedViewingAt}`
+                  : copy.drawer.photoSummaryPending}
+            </p>
+          </div>
 
-            <form onSubmit={handleSave} className="mt-5 space-y-5">
-              <label className="block">
-                <span className="text-sm text-[#5d584d]">
-                  {copy.drawer.fields.status}
-                </span>
-                <select
-                  value={drawerStatus}
-                  onChange={(event) =>
-                    setDrawerStatus(event.target.value as ListingStatus)
-                  }
-                  className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-                >
-                  {statusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {statusText[status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          <ReadOnlyRatings ratings={selectedRatings} />
 
-              <div className="grid gap-5 md:grid-cols-2">
-                <RatingSelect
-                  label={copy.drawer.fields.expectedRating}
-                  value={expectedRating}
-                  onChange={setExpectedRating}
-                />
-                <RatingSelect
-                  label={copy.drawer.fields.overallRating}
-                  value={overallRating}
-                  onChange={setOverallRating}
-                />
-              </div>
+          <form
+            onSubmit={handleSave}
+            onChange={() => {
+              setSavedMessage("");
+              setSaveError("");
+            }}
+            className="mt-5 space-y-5"
+          >
+            <label className="block">
+              <span className="text-sm text-[#5d584d]">
+                {copy.drawer.fields.status}
+              </span>
+              <select
+                value={drawerStatus}
+                onChange={(event) =>
+                  setDrawerStatus(event.target.value as ListingStatus)
+                }
+                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
+              >
+                {statusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {statusText[status]}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-              <label className="block">
-                <span className="text-sm text-[#5d584d]">
-                  {copy.drawer.fields.plannedViewingAt}
-                </span>
-                <input
-                  type="datetime-local"
-                  value={plannedViewingAt}
-                  onChange={(event) => setPlannedViewingAt(event.target.value)}
-                  className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-                />
-              </label>
+            <div className="grid gap-5 md:grid-cols-2">
+              <RatingSelect
+                label={copy.drawer.fields.expectedRating}
+                value={expectedRating}
+                onChange={setExpectedRating}
+              />
+              <RatingSelect
+                label={copy.drawer.fields.overallRating}
+                value={overallRating}
+                onChange={setOverallRating}
+              />
+            </div>
 
-              <label className="block">
-                <span className="text-sm text-[#5d584d]">
-                  {copy.drawer.fields.viewedAt}
-                </span>
-                <input
-                  type="datetime-local"
-                  value={viewedAt}
-                  onChange={(event) => setViewedAt(event.target.value)}
-                  className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-                />
-              </label>
+            <label className="block">
+              <span className="text-sm text-[#5d584d]">
+                {copy.drawer.fields.plannedViewingAt}
+              </span>
+              <input
+                type="datetime-local"
+                value={plannedViewingAt}
+                onChange={(event) => setPlannedViewingAt(event.target.value)}
+                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
+              />
+            </label>
 
-              <label className="block">
-                <span className="text-sm text-[#5d584d]">
-                  {copy.drawer.fields.preVisitMemo}
-                </span>
-                <textarea
-                  value={preVisitMemo}
-                  onChange={(event) => setPreVisitMemo(event.target.value)}
-                  rows={4}
-                  placeholder={copy.drawer.placeholders.preVisitMemo}
-                  className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm leading-6 text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-                />
-              </label>
+            <label className="block">
+              <span className="text-sm text-[#5d584d]">
+                {copy.drawer.fields.viewedAt}
+              </span>
+              <input
+                type="datetime-local"
+                value={viewedAt}
+                onChange={(event) => setViewedAt(event.target.value)}
+                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
+              />
+            </label>
 
-              <label className="block">
-                <span className="text-sm text-[#5d584d]">
-                  {copy.drawer.fields.postVisitImpression}
-                </span>
-                <textarea
-                  value={postVisitImpression}
-                  onChange={(event) =>
-                    setPostVisitImpression(event.target.value)
-                  }
-                  rows={4}
-                  placeholder={copy.drawer.placeholders.postVisitImpression}
-                  className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm leading-6 text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-                />
-              </label>
+            <label className="block">
+              <span className="text-sm text-[#5d584d]">
+                {copy.drawer.fields.preVisitMemo}
+              </span>
+              <textarea
+                value={preVisitMemo}
+                onChange={(event) => setPreVisitMemo(event.target.value)}
+                rows={4}
+                placeholder={copy.drawer.placeholders.preVisitMemo}
+                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm leading-6 text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
+              />
+            </label>
 
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#727a3f] px-5 py-3 text-sm font-medium text-[#ffffff] transition hover:bg-[#606936]"
-                >
-                  {copy.drawer.saveButton}
-                </button>
-                <Link
-                  href={`/portfolio/${selectedListing.id}`}
-                  className="rounded-full border border-[#d8cdbc] bg-white px-5 py-3 text-sm font-medium text-[#4f5131] transition hover:border-[#b8ad8c]"
-                >
-                  {copy.actions.viewDetail}
-                </Link>
-              </div>
-            </form>
-          </aside>
-        </div>
+            <label className="block">
+              <span className="text-sm text-[#5d584d]">
+                {copy.drawer.fields.postVisitImpression}
+              </span>
+              <textarea
+                value={postVisitImpression}
+                onChange={(event) => setPostVisitImpression(event.target.value)}
+                rows={4}
+                placeholder={copy.drawer.placeholders.postVisitImpression}
+                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm leading-6 text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
+              />
+            </label>
+
+            <div className="hf-sticky-actions flex flex-wrap gap-3">
+              <button type="submit" className="hf-button hf-button-primary">
+                {copy.drawer.saveButton}
+              </button>
+              <button
+                type="button"
+                className="hf-button"
+                onClick={() => requestLeave("detail")}
+              >
+                {copy.actions.viewDetail}
+              </button>
+            </div>
+          </form>
+        </Modal>
       ) : null}
+      <Modal
+        open={leaveTarget !== null}
+        titleId={leaveTitleId}
+        onClose={() => setLeaveTarget(null)}
+      >
+        <h2 id={leaveTitleId} className="text-xl font-semibold">
+          {uiCopy.leaveTitle}
+        </h2>
+        <p className="hf-muted mt-3 leading-7">{uiCopy.leaveBody}</p>
+        {saveError ? (
+          <p className="hf-error mt-3" role="alert">
+            {saveError}
+          </p>
+        ) : null}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="hf-button"
+            autoFocus
+            onClick={() => setLeaveTarget(null)}
+          >
+            {uiCopy.stay}
+          </button>
+          <button
+            type="button"
+            className="hf-button hf-button-danger"
+            onClick={() => {
+              if (leaveTarget) completeLeave(leaveTarget);
+            }}
+          >
+            {uiCopy.discard}
+          </button>
+          <button
+            type="button"
+            className="hf-button hf-button-primary"
+            onClick={() => {
+              if (leaveTarget && saveDrawer()) completeLeave(leaveTarget);
+            }}
+          >
+            {uiCopy.saveLeave}
+          </button>
+        </div>
+      </Modal>
     </>
   );
 }

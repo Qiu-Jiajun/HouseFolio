@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
 import { ListingCard } from "@/components/listing-card";
-import {
-  portfolioCompareSelectionCopy,
-  zhCN,
-} from "@/content/zh-cn";
+import { portfolioCompareSelectionCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
   filterListingsByStatus,
   sortListings,
@@ -17,7 +16,7 @@ import {
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { deleteListingCompletely } from "@/lib/local-store/listing-deletion";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
-import type { Listing, ListingStatus } from "@/types/listing";
+import type { Listing } from "@/types/listing";
 
 const statusOptions: {
   value: ListingStatusFilter;
@@ -45,30 +44,35 @@ const sortOptions: {
   { value: "scoreDesc", label: zhCN.portfolioList.sortOptions.scoreDesc },
 ];
 
-const statusText: Record<ListingStatus, string> = zhCN.common.listingStatus;
 const maxCompareSelection = 4;
 const minCompareSelection = 2;
 
 export function PortfolioList() {
   const router = useRouter();
   const [listings, setListings] = useState<Listing[]>([]);
-  const [statusFilter, setStatusFilter] =
-    useState<ListingStatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<ListingStatusFilter>("all");
   const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
   const [selectedListingIds, setSelectedListingIds] = useState<string[]>([]);
-  const [listingIdPendingDeletion, setListingIdPendingDeletion] =
-    useState<string | null>(null);
+  const [listingIdPendingDeletion, setListingIdPendingDeletion] = useState<
+    string | null
+  >(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let isActive = true;
 
     async function loadListings() {
-      await runLegacyMockListingCleanupOnce();
-
-      if (isActive) {
-        setListings(getAllClientListings());
+      try {
+        await runLegacyMockListingCleanupOnce();
+        if (isActive) setListings(getAllClientListings());
+      } catch {
+        if (isActive) setLoadError(uiCopy.loadError);
+      } finally {
+        if (isActive) setLoaded(true);
       }
     }
 
@@ -77,7 +81,7 @@ export function PortfolioList() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [loadAttempt]);
 
   function refreshListings() {
     setListings(getAllClientListings());
@@ -95,7 +99,7 @@ export function PortfolioList() {
 
     return Math.round(
       visibleListings.reduce((sum, item) => sum + item.rent, 0) /
-        visibleListings.length
+        visibleListings.length,
     );
   }, [visibleListings]);
 
@@ -106,7 +110,8 @@ export function PortfolioList() {
 
   const selectedCount = selectedListingIds.length;
   const canCompare =
-    selectedCount >= minCompareSelection && selectedCount <= maxCompareSelection;
+    selectedCount >= minCompareSelection &&
+    selectedCount <= maxCompareSelection;
 
   function toggleCompareSelection(listingId: string) {
     setSelectedListingIds((current) => {
@@ -150,7 +155,7 @@ export function PortfolioList() {
     try {
       await deleteListingCompletely(listingIdPendingDeletion);
       setSelectedListingIds((current) =>
-        current.filter((id) => id !== listingIdPendingDeletion)
+        current.filter((id) => id !== listingIdPendingDeletion),
       );
       refreshListings();
       setListingIdPendingDeletion(null);
@@ -166,7 +171,9 @@ export function PortfolioList() {
       return;
     }
 
-    const ids = selectedListingIds.map((id) => encodeURIComponent(id)).join(",");
+    const ids = selectedListingIds
+      .map((id) => encodeURIComponent(id))
+      .join(",");
     router.push(`/compare?ids=${ids}`);
   }
 
@@ -181,193 +188,208 @@ export function PortfolioList() {
 
   return (
     <>
-      <div className="mb-6 grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-[#e5dccd] bg-white/78 p-5 shadow-sm">
-          <p className="text-sm text-[#6f665a]">
-            {zhCN.portfolioList.stats.totalListings}
-          </p>
-          <p className="mt-2 text-3xl font-semibold text-[#282417]">
-            {listings.length}
+      <div className="hf-page-heading">
+        <div>
+          <h1 className="hf-title">{uiCopy.portfolioTitle}</h1>
+          <p className="hf-muted mt-2 hidden text-sm sm:block">
+            {uiCopy.portfolioSubtitle}
           </p>
         </div>
-
-        <div className="rounded-2xl border border-[#e5dccd] bg-white/78 p-5 shadow-sm">
-          <p className="text-sm text-[#6f665a]">
-            {zhCN.portfolioList.stats.currentlyVisible}
-          </p>
-          <p className="mt-2 text-3xl font-semibold text-[#282417]">
-            {visibleListings.length}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-[#e5dccd] bg-white/78 p-5 shadow-sm">
-          <p className="text-sm text-[#6f665a]">
-            {zhCN.portfolioList.stats.averageVisibleRent}
-          </p>
-          <p className="mt-2 text-3xl font-semibold text-[#282417]">
-            {zhCN.common.currencyCny}
-            {averageVisibleRent}
-          </p>
-        </div>
+        <Link
+          href="/portfolio/new"
+          className="hf-button hf-button-primary shrink-0"
+        >
+          <span aria-hidden="true">＋</span>
+          {zhCN.portfolio.actions.addListing}
+        </Link>
       </div>
-
-      <div className="mb-6 rounded-[1.75rem] border border-[#e3dacb] bg-[#fffaf2]/90 p-5 shadow-sm sm:p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold text-[#282417]">
-              {zhCN.portfolioList.controls.title}
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[#746c5f]">
-              {zhCN.portfolioList.controls.description}
-            </p>
-          </div>
-
-          <div className="rounded-full border border-[#dfd5c4] bg-white/80 px-4 py-2 text-sm text-[#65683e]">
-            {zhCN.portfolioList.controls.shortlisted}: {shortlistedCount}
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="block">
-            <span className="text-sm text-[#5d584d]">
-              {zhCN.portfolioList.controls.filterByStatus}
-            </span>
-            <select
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as ListingStatusFilter)
-              }
-              className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none transition focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-            >
-              {statusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block">
-            <span className="text-sm text-[#5d584d]">
-              {zhCN.portfolioList.controls.sortBy}
-            </span>
-            <select
-              value={sortKey}
-              onChange={(event) =>
-                setSortKey(event.target.value as ListingSortKey)
-              }
-              className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none transition focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-            >
-              {sortOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {statusFilter !== "all" ? (
-          <p className="mt-4 text-sm text-[#6f665a]">
-            {zhCN.portfolioList.controls.showingStatusPrefix}
-            “{statusText[statusFilter]}”
-            {zhCN.portfolioList.controls.showingStatusSuffix}
+      {!loaded ? (
+        <div
+          aria-busy="true"
+          aria-label={uiCopy.loading}
+          className="grid gap-5 lg:grid-cols-2"
+        >
+          <div className="hf-skeleton" />
+          <div className="hf-skeleton" />
+          <p role="status" className="sr-only">
+            {uiCopy.loading}
           </p>
-        ) : (
-          <p className="mt-4 text-sm text-[#6f665a]">
-            {zhCN.portfolioList.controls.showingAll}
-          </p>
-        )}
-      </div>
-
-      <div className="mb-7 rounded-[1.75rem] border border-[#d9ddbd] bg-[#f1f4e4] p-5 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-[#5b6435]">
-              {portfolioCompareSelectionCopy.title}
-            </p>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[#6d714e]">
-              {portfolioCompareSelectionCopy.description}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-full bg-white/75 px-4 py-2 text-sm text-[#5a6135]">
-              {portfolioCompareSelectionCopy.selectedPrefix}
-              {selectedCount}
-              {portfolioCompareSelectionCopy.selectedSuffix}
-            </span>
-
-            <button
-              type="button"
-              onClick={clearCompareSelection}
-              disabled={selectedCount === 0}
-              className="rounded-full border border-[#c7cca2] bg-transparent px-4 py-2 text-sm text-[#5a6135] transition hover:border-[#9ba36c] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {portfolioCompareSelectionCopy.clearAction}
-            </button>
-
-            <button
-              type="button"
-              onClick={goToCompare}
-              disabled={!canCompare}
-              className="rounded-full bg-[#727a3f] px-4 py-2 text-sm font-medium text-[#ffffff] transition hover:bg-[#606936] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {portfolioCompareSelectionCopy.compareAction}
-            </button>
-          </div>
         </div>
-
-        <p className="mt-4 text-sm leading-6 text-[#697048]">{compareHint}</p>
-        <p className="mt-2 text-xs leading-5 text-[#5f6538]">
-          {portfolioCompareSelectionCopy.referenceNote}
-        </p>
-      </div>
-
-      {deleteError ? (
-        <p className="mb-5 rounded-2xl border border-[#8f1f1b] bg-[#fff3ef] px-5 py-4 text-sm leading-6 text-[#7b1f1a]">
-          {deleteError}
-        </p>
-      ) : null}
-
-      {visibleListings.length === 0 ? (
-        <div className="rounded-[2rem] border border-[#e3dacb] bg-[#fffaf2] p-8 text-center shadow-sm">
-          <h2 className="text-2xl font-semibold text-[#282417]">
-            {zhCN.portfolioList.empty.title}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#746c5f]">
-            {zhCN.portfolioList.empty.description}
+      ) : loadError ? (
+        <div className="hf-panel">
+          <p role="alert" className="hf-error">
+            {loadError}
           </p>
-          <a
-            href="/portfolio/new"
-            className="mt-6 inline-flex rounded-full bg-[#727a3f] px-5 py-3 text-sm font-medium text-[#ffffff] transition hover:bg-[#606936]"
+          <button
+            className="hf-button mt-4"
+            onClick={() => {
+              setLoaded(false);
+              setLoadError("");
+              setLoadAttempt((v) => v + 1);
+            }}
           >
-            {zhCN.portfolioList.empty.action}
-          </a>
+            {uiCopy.retry}
+          </button>
+        </div>
+      ) : listings.length === 0 ? (
+        <div className="hf-panel grid items-center gap-8 sm:grid-cols-2">
+          <Image
+            src="/images/phase-8b/portfolio-hero-cat-nap.png"
+            alt={uiCopy.emptyImage}
+            width={840}
+            height={560}
+            className="w-full rounded-2xl"
+          />
+          <div className="py-4">
+            <h2 className="text-2xl font-semibold">{uiCopy.emptyTitle}</h2>
+            <p className="hf-muted mt-3 text-base leading-7">
+              {uiCopy.emptyBody}
+            </p>
+            <Link
+              href="/portfolio/new"
+              className="hf-button hf-button-primary mt-6"
+            >
+              {zhCN.portfolioList.empty.action}
+            </Link>
+          </div>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {visibleListings.map((listing) => {
-            const selected = selectedListingIds.includes(listing.id);
-            const selectionDisabled =
-              !selected && selectedListingIds.length >= maxCompareSelection;
-
-            return (
-              <ListingCard
-                key={listing.id}
-                listing={listing}
-                selectable
-                selected={selected}
-                selectionDisabled={selectionDisabled}
-                onToggleSelect={toggleCompareSelection}
-                onDelete={openDeleteDialog}
-                deleteDisabled={isDeleting}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="hf-toolbar">
+            <div className="hf-filters">
+              <label>
+                {zhCN.portfolioList.controls.filterByStatus}
+                <select
+                  className="hf-field"
+                  value={statusFilter}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value as ListingStatusFilter)
+                  }
+                >
+                  {statusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {zhCN.portfolioList.controls.sortBy}
+                <select
+                  className="hf-field"
+                  value={sortKey}
+                  onChange={(event) =>
+                    setSortKey(event.target.value as ListingSortKey)
+                  }
+                >
+                  {sortOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="hf-muted text-sm" role="status">
+              {uiCopy.visible} {visibleListings.length} / {listings.length} ·{" "}
+              {uiCopy.shortlisted} {shortlistedCount}
+              {visibleListings.length > 0 ? (
+                <span className="ml-3 hidden sm:inline">
+                  {uiCopy.average} ¥{averageVisibleRent.toLocaleString("zh-CN")}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          {deleteError ? (
+            <p role="alert" className="hf-error mb-4">
+              {deleteError}
+            </p>
+          ) : null}
+          {visibleListings.length === 0 ? (
+            <div className="hf-panel py-12 text-center">
+              <h2 className="text-xl font-semibold">{uiCopy.noResults}</h2>
+              <p className="hf-muted mt-3">{uiCopy.noResultsBody}</p>
+              <button
+                className="hf-button mt-5"
+                onClick={() => setStatusFilter("all")}
+              >
+                {uiCopy.resetFilters}
+              </button>
+            </div>
+          ) : (
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+              {visibleListings.map((listing) => (
+                <ListingCard
+                  key={listing.id}
+                  listing={listing}
+                  selectable
+                  selected={selectedListingIds.includes(listing.id)}
+                  selectionDisabled={
+                    !selectedListingIds.includes(listing.id) &&
+                    selectedCount >= maxCompareSelection
+                  }
+                  onToggleSelect={toggleCompareSelection}
+                  onDelete={openDeleteDialog}
+                  deleteDisabled={isDeleting}
+                />
+              ))}
+            </div>
+          )}
+          {selectedCount > 0 ? (
+            <div
+              className="hf-compare-bar"
+              aria-label={portfolioCompareSelectionCopy.title}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 text-sm font-semibold" role="status">
+                  {compareHint}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {selectedListingIds.map((id) => (
+                    <button
+                      key={id}
+                      className="hf-button max-w-52 !px-3 !py-2 !text-xs"
+                      aria-label={
+                        uiCopy.removeSelection +
+                        "：" +
+                        listings.find((listing) => listing.id === id)?.title
+                      }
+                      onClick={() => toggleCompareSelection(id)}
+                    >
+                      <span className="truncate">
+                        {listings.find((listing) => listing.id === id)?.title}
+                      </span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  className="hf-button"
+                  onClick={clearCompareSelection}
+                >
+                  {portfolioCompareSelectionCopy.clearAction}
+                </button>
+                <button
+                  type="button"
+                  className="hf-button hf-button-primary"
+                  disabled={!canCompare}
+                  onClick={goToCompare}
+                >
+                  {portfolioCompareSelectionCopy.compareAction} ({selectedCount}
+                  /4)
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="hf-muted mt-5 text-sm">
+              {portfolioCompareSelectionCopy.hints.none}
+            </p>
+          )}
+        </>
       )}
-
       <ListingDeleteConfirmationDialog
         isOpen={listingIdPendingDeletion !== null}
         isDeleting={isDeleting}

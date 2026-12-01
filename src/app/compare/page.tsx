@@ -12,7 +12,7 @@ type ComparePageProps = {
 };
 
 function parseListingIds(rawIds: string | string[] | undefined): string[] {
-  const joined = Array.isArray(rawIds) ? rawIds.join(",") : rawIds ?? "";
+  const joined = Array.isArray(rawIds) ? rawIds.join(",") : (rawIds ?? "");
 
   return Array.from(
     new Set(
@@ -29,19 +29,17 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
   const selectedIds = parseListingIds(params?.ids);
 
   return (
-    <main className="hf-warm-scope min-h-screen bg-[#f8f4ec] px-4 py-6 text-[#242114] sm:px-6 lg:px-8">
+    <main className="hf-warm-scope hf-page">
       <section className="mx-auto w-full max-w-6xl">
         <AppNav />
 
-        <div className="rounded-[2rem] border border-[#e6ddcf] bg-[#fffaf2] p-8 shadow-[0_24px_80px_rgba(92,74,48,0.10)]">
-          <p className="text-sm font-medium text-[#73744b]">
+        <div className="">
+          <p className="text-sm font-medium hf-muted">
             {compareRouteCopy.badge}
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-[#242114]">
-              {compareRouteCopy.title}
-            </h1>
+            <h1 className="hf-title">{compareRouteCopy.title}</h1>
             <p className="max-w-3xl text-base leading-7 text-[#6f675c]">
               {compareRouteCopy.subtitle}
             </p>

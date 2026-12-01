@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AppNav } from "@/components/app-nav";
 import { ComplianceFooter } from "@/components/compliance-footer";
 import { ListingDetailView } from "@/components/listing-detail-view";
@@ -15,17 +16,17 @@ export default async function ListingDetailPage({
   const { id } = await params;
 
   return (
-    <main className="hf-warm-scope min-h-screen bg-[#f8f4ec] px-4 py-6 text-[#242114] sm:px-6 lg:px-8">
+    <main className="hf-warm-scope hf-page">
       <section className="mx-auto max-w-6xl">
         <AppNav />
 
         <div className="mb-6">
-          <a
+          <Link
             href="/portfolio"
             className="text-sm text-[#6f675c] hover:text-[#282417]"
           >
             {zhCN.listingDetail.actions.backToPortfolio}
-          </a>
+          </Link>
         </div>
 
         <ListingDetailView listingId={id} />
