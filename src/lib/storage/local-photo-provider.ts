@@ -1,3 +1,4 @@
+import { withPhotoCategories, removePhotoCategories } from "./photo-categories";
 import type {
   ListingPhoto,
   ListingPhotoBinary,
@@ -286,7 +287,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         const photos = await getPhotosByListingId(photosStore, listingId);
         await transactionToPromise(transaction);
 
-        return photos;
+        return withPhotoCategories(photos);
       } finally {
         database.close();
       }
@@ -301,11 +302,8 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         const photos = await getPhotosByListingId(photosStore, listingId);
         await transactionToPromise(transaction);
 
-        return (
-          photos.find((photo) => photo.isCover) ??
-          photos[0] ??
-          null
-        );
+        const cover = photos.find(photo => photo.isCover) ?? photos[0];
+        return cover ? withPhotoCategories([cover])[0] : null;
       } finally {
         database.close();
       }
@@ -340,7 +338,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         }
 
         return {
-          photo,
+          photo: withPhotoCategories([photo])[0],
           blob: blobRecord.blob,
         };
       } finally {
@@ -379,7 +377,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         }
 
         return {
-          photo,
+          photo: withPhotoCategories([photo])[0],
           blob: blobRecord.blob,
         };
       } finally {
@@ -422,6 +420,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         }
 
         await transactionToPromise(transaction);
+        removePhotoCategories({ photoId });
       } finally {
         database.close();
       }
@@ -452,6 +451,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         }
 
         await transactionToPromise(transaction);
+        removePhotoCategories({ listingId });
       } finally {
         database.close();
       }
@@ -470,6 +470,7 @@ export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
         await requestToPromise(photosStore.clear());
         await requestToPromise(blobsStore.clear());
         await transactionToPromise(transaction);
+        removePhotoCategories({});
       } finally {
         database.close();
       }

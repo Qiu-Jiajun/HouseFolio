@@ -815,6 +815,7 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:photo-categories": "照片分类记录",
       "housefolio:user-preferences": "找房偏好",
       "housefolio:listings": "用户添加的候选房源",
       "housefolio:listing-notes": "房源笔记",
@@ -853,7 +854,7 @@ export const zhCN = {
       "ignoredKeys": "将被忽略的未知数据项",
       "importedKeys": "已导入数据项",
       "messages": {
-        "success": "导入成功。已更新本机结构化数据。看房照片不包含在 JSON 导入中，如需迁移照片，请等待后续备份包功能。"
+        "success": "导入成功。已更新本机结构化数据。导入的分类会关联本机已有照片。"
       },
       "errors": {
         "noFileSelected": "请选择一个 HouseFolio JSON 文件。",
@@ -861,7 +862,16 @@ export const zhCN = {
       }
     }
   },
+  portfolioFilters: {
+    keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "真实月均成本上限（元）",
+    district: "区域", rentalType: "出租方式", all: "不限", entire: "整租", shared: "合租",
+    civil: "民水民电", elevator: "有电梯", clear: "清空筛选",
+  },
   "listingPhotoPanel": {
+    categories: { living: "客厅", bedroom: "卧室", bathroom: "卫浴", kitchen: "厨房", view: "窗外", meter: "表计", defect: "瑕疵", other: "其他" },
+    category: "照片分类", unclassified: "未分类", preview: "放大查看", close: "关闭预览",
+    processing: (index: number, count: number) => "正在处理 " + index + "/" + count,
+    savedCount: (count: number, total: number) => "已保存 " + count + "/" + total + " 张照片。",
     "eyebrow": "基础层 · 本机照片资料",
     "title": "看房照片｜本机保存",
     "description": "把你实地看房时主动拍摄的照片保存到这套房源档案中。照片文件本体仅保存在当前浏览器与设备中，不会默认上传云端。",
@@ -875,7 +885,7 @@ export const zhCN = {
     },
     "empty": {
       "title": "还没有为这套房源保存看房照片",
-      "description": "你可以添加 JPG、PNG 或 WebP 图片。当前最小实现只做本机保存、展示和删除，不做云同步、AI 分析或公开分享。"
+      "description": "可以一次选择多张 JPG、PNG 或 WebP 图片，再按空间或瑕疵分类。"
     },
     "messages": {
       "saved": "照片已保存到本机。",
@@ -883,7 +893,8 @@ export const zhCN = {
     },
     "errors": {
       "unsupportedType": "当前仅支持 JPG、PNG 或 WebP 图片。",
-      "fileTooLarge": "单张照片不能超过 5MB。",
+      "fileTooLarge": "压缩后仍超过 5 MB，请裁剪后重试。",
+      "heic": "请先在相册中把 HEIC 或 HEIF 照片转为 JPG 或 PNG，再添加。",
       "loadFailed": "本机照片读取失败，请稍后重试。",
       "saveFailed": "照片保存失败，请稍后重试。",
       "deleteFailed": "照片删除失败，请稍后重试。"
@@ -917,8 +928,8 @@ export const zhCN = {
       "noCloudSync": "当前未开启云端同步，照片不会默认上传云端。",
       "noAi": "当前不会将照片发送给 AI，也不会进行 AI 照片分析。",
       "browserDataWarning": "更换设备、清除网站数据或使用无痕模式，可能导致本机照片不可见。",
-      "backupLater": "后续将通过候选房源备份包支持照片导出与导入；当前 JSON 导出暂不包含照片文件本体。",
-      "clearScope": "清除全部本机照片只会删除照片文件本体，不会删除房源、笔记、评分、状态、通勤锚点或通勤结果。"
+      "backupLater": "JSON 备份可恢复照片分类。图片文件保存在本机，导入分类后会关联本机仍存在的照片。",
+      "clearScope": "清除全部本机照片会同时删除图片和分类记录。"
     },
     "messages": {
       "clearConfirm": "确认清除当前浏览器与设备中保存的全部看房照片吗？该操作不会删除房源、笔记、评分或通勤结果，但照片文件本体将从本机删除，且当前阶段无法恢复。",
@@ -1300,7 +1311,7 @@ export const uiCopy = {
   stay: "继续编辑", discard: "放弃修改", saveLeave: "保存并继续",
   portfolioTitle: "候选房源", portfolioSubtitle: "把每套房的预算、通勤与真实感受放在一起。",
   total: "套房源", visible: "当前显示", average: "平均月租", shortlisted: "候选",
-  noResults: "没有符合筛选条件的房源", noResultsBody: "试试其他状态，或清除筛选查看全部房源。", resetFilters: "清除筛选",
+  noResults: "没有符合筛选条件的房源", noResultsBody: "调整条件，或清空筛选查看全部房源。", resetFilters: "清除筛选",
   removeSelection: "取消选择", manage: "管理房源", scoreDetails: "查看参考评分说明",
   emptyImage: "温馨客厅里的猫咪午睡", emptyTitle: "从第一套心动的房源开始", emptyBody: "记下你在其他渠道找到的房源，再慢慢补充照片、通勤和看房感受。",
   detailSections: { overview: "房源概览", cost: "真实成本与居住条件", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },

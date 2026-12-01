@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { zhCN } from "@/content/zh-cn";
@@ -9,7 +10,9 @@ import {
   getListingPhotos,
   saveListingPhoto,
 } from "@/lib/storage/photos";
-import type { ListingPhoto } from "@/types/listing-photo";
+import { prepareListingPhoto } from "@/lib/storage/photo-compress";
+import { setPhotoCategory } from "@/lib/storage/photo-categories";
+import { PHOTO_CATEGORIES, type PhotoCategory, type ListingPhoto } from "@/types/listing-photo";
 
 type ListingPhotoPanelProps = {
   listingId: string;
@@ -21,8 +24,7 @@ type PhotoPreview = Readonly<{
   objectUrl: string;
 }>;
 
-const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-const maxPhotoSizeBytes = 5 * 1024 * 1024;
+const copy = zhCN.listingPhotoPanel;
 
 function formatFileSize(sizeBytes: number): string {
   if (sizeBytes >= 1024 * 1024) {
@@ -49,6 +51,10 @@ export function ListingPhotoPanel({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
+
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const [activePreview, setActivePreview] = useState<PhotoPreview>();
+  const [progress, setProgress] = useState("");
 
   function revokePreviewUrls() {
     for (const objectUrl of objectUrlsRef.current) {
@@ -124,45 +130,44 @@ export function ListingPhotoPanel({
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const input = event.currentTarget;
-    const file = input.files?.[0];
-
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (!files.length) return;
     setStatusMessage(null);
     setErrorMessage(null);
-
-    if (!file) {
-      return;
-    }
-
-    if (!allowedMimeTypes.has(file.type)) {
-      setErrorMessage(zhCN.listingPhotoPanel.errors.unsupportedType);
-      input.value = "";
-      return;
-    }
-
-    if (file.size > maxPhotoSizeBytes) {
-      setErrorMessage(zhCN.listingPhotoPanel.errors.fileTooLarge);
-      input.value = "";
-      return;
-    }
-
     setIsSaving(true);
-
+    const failures: string[] = [];
+    let saved = 0;
     try {
-      await saveListingPhoto({
-        listingId,
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        sourceBlob: file,
-      });
-
+      for (const [index, file] of files.entries()) {
+        setProgress(copy.processing(index + 1, files.length));
+        try {
+          await saveListingPhoto({ listingId, ...await prepareListingPhoto(file) });
+          saved++;
+        } catch (error) {
+          const known = Object.values(copy.errors).find(message => error instanceof Error && message === error.message);
+          failures.push(file.name + " · " + (known ?? copy.errors.saveFailed));
+        }
+      }
       await reloadPhotos();
-      setStatusMessage(zhCN.listingPhotoPanel.messages.saved);
-      input.value = "";
+      setStatusMessage(copy.savedCount(saved, files.length));
+      setErrorMessage(failures.join(" · "));
     } catch {
-      setErrorMessage(zhCN.listingPhotoPanel.errors.saveFailed);
+      setErrorMessage(copy.errors.loadFailed);
     } finally {
+      setProgress("");
       setIsSaving(false);
+    }
+  }
+
+  function changeCategory(id: string, category: string) {
+    try {
+      const value = category ? category as PhotoCategory : undefined;
+      setPhotoCategory(listingId, id, value);
+      setPhotos(current => current.map(entry => entry.photo.id === id
+        ? { ...entry, photo: { ...entry.photo, category: value } } : entry));
+    } catch {
+      setErrorMessage(copy.errors.saveFailed);
     }
   }
 
@@ -213,7 +218,8 @@ export function ListingPhotoPanel({
             : zhCN.listingPhotoPanel.actions.addPhoto}
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            multiple
+            accept="image/*,.heic,.heif"
             className="sr-only"
             disabled={isSaving}
             aria-label={`${zhCN.listingPhotoPanel.actions.addPhoto} - ${listingTitle}`}
@@ -228,6 +234,7 @@ export function ListingPhotoPanel({
         </p>
       </div>
 
+      {progress && <p role="status" className="mt-4 text-sm">{progress}</p>}
       {statusMessage ? (
         <p className="mt-4 text-sm text-emerald-300">{statusMessage}</p>
       ) : null}
@@ -247,11 +254,14 @@ export function ListingPhotoPanel({
               key={photo.id}
               className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
             >
+              <button type="button" className="block w-full" aria-label={copy.preview + " " + photo.fileName}
+                onClick={() => { setActivePreview({ photo, objectUrl }); previewDialog.current?.showModal(); }}>
               <img
                 src={objectUrl}
                 alt={`${zhCN.listingPhotoPanel.photoAltPrefix}${photo.fileName}`}
                 className="h-40 w-full object-cover"
               />
+              </button>
 
               <div className="space-y-3 p-4">
                 <div>
@@ -263,6 +273,12 @@ export function ListingPhotoPanel({
                   </p>
                 </div>
 
+                <label className="grid gap-1 text-sm">{copy.category}
+                  <select className="hf-field" value={photo.category ?? ""} onChange={e => changeCategory(photo.id, e.target.value)}>
+                    <option value="">{copy.unclassified}</option>
+                    {PHOTO_CATEGORIES.map(key => <option key={key} value={key}>{copy.categories[key]}</option>)}
+                  </select>
+                </label>
                 <button
                   type="button"
                   onClick={() => setPhotoPendingDeletion(photo)}
@@ -288,6 +304,14 @@ export function ListingPhotoPanel({
         </div>
       )}
 
+      <dialog ref={previewDialog} aria-label={copy.preview} onClose={() => setActivePreview(undefined)}
+        className="m-auto max-h-[94vh] max-w-[96vw] rounded-xl bg-white p-3 backdrop:bg-black/75">
+        {activePreview && <div className="grid gap-2">
+          <button className="hf-button justify-self-end" type="button" onClick={() => previewDialog.current?.close()}>{copy.close}</button>
+          <Image unoptimized width={activePreview.photo.width ?? 1000} height={activePreview.photo.height ?? 750}
+            src={activePreview.objectUrl} alt={activePreview.photo.fileName} className="max-h-[78vh] w-auto object-contain" />
+        </div>}
+      </dialog>
       <ConfirmDialog
         isOpen={photoPendingDeletion !== null}
         title={zhCN.listingPhotoPanel.deleteDialog.title}

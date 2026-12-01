@@ -1,3 +1,4 @@
+import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
 import { isMapLocationRef } from "@/types/map-location";
 import { listingRentalFieldValidators } from "@/types/listing";
@@ -38,6 +39,9 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
     if (!object(row)) return invalid();
     const strings = (...fields: string[]) => fields.every(f => row[f] === undefined || text(row[f]));
     switch (key) {
+      case "housefolio:photo-categories":
+        if (!id(row.listingId) || !id(row.photoId) || !isPhotoCategory(row.category)) return invalid();
+        return { listingId: row.listingId, photoId: row.photoId, category: row.category };
       case "housefolio:listings": {
         if (!id(row.id) || !id(row.title) ||
           (row.rentalType !== undefined && (typeof row.rentalType !== "string" || !["entire", "shared", "unknown"].includes(row.rentalType))) ||

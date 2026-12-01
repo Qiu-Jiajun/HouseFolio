@@ -11,7 +11,8 @@ import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-con
 import { ListingCard } from "@/components/listing-card";
 import { portfolioCompareSelectionCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
-  filterListingsByStatus,
+  filterListings,
+  type PortfolioFilters,
   sortListings,
   type ListingSortKey,
   type ListingStatusFilter,
@@ -54,7 +55,12 @@ export function PortfolioList() {
   const router = useRouter();
   const [quickOpen,setQuickOpen] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
-  const [statusFilter, setStatusFilter] = useState<ListingStatusFilter>("all");
+  const [criteria, setCriteria] = useState<PortfolioFilters>({});
+  const filterCopy = zhCN.portfolioFilters;
+  const districts = [...new Set(listings.map(listing => listing.district).filter(Boolean))].sort();
+  function updateFilter(patch: PortfolioFilters) {
+    setCriteria(current => ({ ...current, ...patch }));
+  }
   const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
   const [selectedListingIds, setSelectedListingIds] = useState<string[]>([]);
   const [listingIdPendingDeletion, setListingIdPendingDeletion] = useState<
@@ -94,9 +100,9 @@ export function PortfolioList() {
   }
 
   const visibleListings = useMemo(() => {
-    const filteredListings = filterListingsByStatus(listings, statusFilter);
+    const filteredListings = filterListings(listings, criteria);
     return sortListings(filteredListings, sortKey);
-  }, [listings, statusFilter, sortKey]);
+  }, [listings, criteria, sortKey]);
 
   const averageVisibleRent = useMemo(() => {
     const rents = visibleListings.flatMap(item => item.rent === undefined ? [] : [item.rent]);
@@ -261,15 +267,33 @@ export function PortfolioList() {
         </div>
       ) : (
         <>
+          <div className="hf-panel mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label>{filterCopy.keyword}<input className="hf-field" type="search" placeholder={filterCopy.keywordHint}
+              value={criteria.keyword ?? ""} onChange={e => updateFilter({ keyword: e.target.value })} /></label>
+            <label>{filterCopy.budget}<input className="hf-field" type="number" min="0"
+              value={criteria.maxMonthlyCost ?? ""} onChange={e => updateFilter({ maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined })} /></label>
+            <label>{filterCopy.district}<select className="hf-field" value={criteria.district ?? ""}
+              onChange={e => updateFilter({ district: e.target.value })}>
+              <option value="">{filterCopy.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
+            <label>{filterCopy.rentalType}<select className="hf-field" value={criteria.rentalType ?? ""}
+              onChange={e => updateFilter({ rentalType: e.target.value as PortfolioFilters["rentalType"] })}>
+              <option value="">{filterCopy.all}</option><option value="entire">{filterCopy.entire}</option>
+              <option value="shared">{filterCopy.shared}</option></select></label>
+            <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
+              <label><input type="checkbox" checked={!!criteria.civilUtilities} onChange={e => updateFilter({ civilUtilities: e.target.checked })} /> {filterCopy.civil}</label>
+              <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => updateFilter({ elevator: e.target.checked })} /> {filterCopy.elevator}</label>
+              <button type="button" className="hf-button" onClick={() => setCriteria({})}>{filterCopy.clear}</button>
+            </div>
+          </div>
           <div className="hf-toolbar">
             <div className="hf-filters">
               <label>
                 {zhCN.portfolioList.controls.filterByStatus}
                 <select
                   className="hf-field"
-                  value={statusFilter}
+                  value={criteria.status ?? "all"}
                   onChange={(event) =>
-                    setStatusFilter(event.target.value as ListingStatusFilter)
+                    updateFilter({ status: event.target.value as ListingStatusFilter })
                   }
                 >
                   {statusOptions.map((option) => (
@@ -317,7 +341,7 @@ export function PortfolioList() {
               <p className="hf-muted mt-3">{uiCopy.noResultsBody}</p>
               <button
                 className="hf-button mt-5"
-                onClick={() => setStatusFilter("all")}
+                onClick={() => setCriteria({})}
               >
                 {uiCopy.resetFilters}
               </button>

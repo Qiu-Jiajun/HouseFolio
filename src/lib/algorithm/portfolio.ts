@@ -1,5 +1,34 @@
 import type { Listing, ListingStatus } from "@/types/listing";
 
+import { calculateListingRealCost } from "./cost";
+
+export type PortfolioFilters = {
+  keyword?: string;
+  status?: ListingStatusFilter;
+  maxMonthlyCost?: number;
+  district?: string;
+  rentalType?: Listing["rentalType"];
+  civilUtilities?: boolean;
+  elevator?: boolean;
+};
+
+export function filterListings(listings: Listing[], criteria: PortfolioFilters): Listing[] {
+  const keyword = criteria.keyword?.trim().toLocaleLowerCase();
+  return listings.filter(listing => {
+    if (criteria.status && criteria.status !== "all" && criteria.status !== listing.status) return false;
+    if (criteria.district && criteria.district !== listing.district) return false;
+    if (criteria.rentalType && criteria.rentalType !== listing.rentalType) return false;
+    if (criteria.civilUtilities && listing.utilityType !== "civil") return false;
+    if (criteria.elevator && listing.hasElevator !== "yes") return false;
+    if (criteria.maxMonthlyCost !== undefined) {
+      const monthlyCost = calculateListingRealCost(listing)?.effectiveMonthlyCost;
+      if (monthlyCost === undefined || monthlyCost > criteria.maxMonthlyCost) return false;
+    }
+    return !keyword || [listing.title, listing.district, listing.addressHint, listing.layout, listing.floorInfo]
+      .some(value => value?.toLocaleLowerCase().includes(keyword));
+  });
+}
+
 export type ListingStatusFilter = "all" | ListingStatus;
 
 export type ListingSortKey =
