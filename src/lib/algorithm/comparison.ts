@@ -1,3 +1,4 @@
+import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
 import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "./cost";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
@@ -151,6 +152,7 @@ export function buildComparisonInput({
   const conditions = getRentalTermTags(listing, "conditions");
   if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    inspectionSummary: summarizeInspection(viewing?.inspectionChecks),
     vetoReasons: listing.vetoReasons, anchorSummary: listing.anchorSummary, commuteBasis: listing.commuteBasis,
     effectiveMonthlyCost: cost?.effectiveMonthlyCost, initialCashflow: cost?.initialCashflow, rentPerSqm: cost?.rentPerSqmMonthly,
     overallRating: viewing?.overallRating, postVisitImpression: viewing?.postVisitImpression, conditions,

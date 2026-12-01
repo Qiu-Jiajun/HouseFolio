@@ -1,8 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { ListingInspectionChecklist } from "./listing-inspection-checklist";
 import { useLocalEditor } from "./use-local-editor";
 import { LocalEditConflict } from "./local-edit-conflict";
+import type { InspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { localEditCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
   getListingViewingRecord,
@@ -66,6 +68,7 @@ function RatingSelect({
 export function ListingViewingRecordPanel({
   listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
   const [preVisitMemo, setPreVisitMemo] = useState("");
@@ -81,6 +84,7 @@ export function ListingViewingRecordPanel({
   function hydrate() {
       const record = getListingViewingRecord(listingId);
 
+      setInspectionChecks(record?.inspectionChecks ?? {});
       setExpectedRating(record?.expectedRating?.toString() ?? "");
       setOverallRating(record?.overallRating?.toString() ?? "");
       setPreVisitMemo(record?.preVisitMemo ?? "");
@@ -105,6 +109,7 @@ export function ListingViewingRecordPanel({
     try {
       const previous = getListingViewingRecord(listingId);
       updateViewingState({ id: listingId, status }, status, {
+        inspectionChecks,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -211,6 +216,8 @@ export function ListingViewingRecordPanel({
             className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm leading-6 text-white outline-none focus:border-slate-400"
           />
         </label>
+
+        <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
         <button
           type="submit"

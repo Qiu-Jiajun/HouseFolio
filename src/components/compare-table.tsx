@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
-import { decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -317,6 +317,11 @@ export function CompareTable({ models }: CompareTableProps) {
     <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span>});
   addRow(decisionLabels.anchors, m => [m.commuteBasis, m.anchorSummary].filter(Boolean).join(" · "));
   addRow(rc2Copy.conditions, m => m.conditions?.join(" · "));
+  addRow(inspectionCopy.title, m => {
+    const summary = m.inspectionSummary;
+    if (!summary?.checked) return inspectionCopy.pending;
+    return summary.issueIds.length ? summary.issueIds.map(id => inspectionCopy.items[id].title).join(" · ") : inspectionCopy.passed(summary.passed);
+  });
   addRow(rc2Copy.visit, m => [m.overallRating && rc2Copy.rating(m.overallRating), m.postVisitImpression].filter(Boolean).join(" · "));
   addRow(rc2Copy.transit, m => m.commuteSummaries.map(r =>
     [r.anchorName, formatTravelModeForCompare(r.mode), r.durationMinutes + zhCN.common.minute, transitDetailText(r)].filter(Boolean).join(" · ")).join(" / "));

@@ -1453,3 +1453,24 @@ export const decisionPreferencesCopy = {
   primary: "主要工作地点", shortest: "使用已有公交结果中最短的地点",
   save: "保存偏好", saved: "偏好已保存到本机。",
 } as const;
+
+export const inspectionCopy = {
+  coverage: "现场验房清单覆盖情况（已填写套数 / 看房记录总数）",
+  title: "现场验房", pending: "待验房",
+  summary: (checked: number, issues: number) => `已查 ${checked}/10 · 隐患 ${issues} 项`,
+  issues: (count: number) => `验房隐患 ${count} 项`,
+  passed: (count: number) => `已通过 ${count}/10 项`,
+  states: { pass: "正常", issue: "有隐患", na: "暂未查" },
+  items: {
+    water_pressure: { title: "水压与下水", hint: "同时打开花洒和水龙头，观察水流和地漏排水速度。" },
+    bathroom_odor: { title: "卫生间与地漏反味", hint: "在卫生间门口和地漏附近闻一闻，确认有无持续异味。" },
+    mold_leak: { title: "墙角与窗台霉斑渗水", hint: "查看窗框边、外墙内侧和柜后有无水印、起皮或霉斑。" },
+    mobile_signal: { title: "室内手机信号", hint: "在卧室和客厅分别拨打电话，关闭 Wi-Fi 试用移动网络。" },
+    soundproofing: { title: "关窗隔音", hint: "关闭窗户静听片刻，留意交通声、邻户谈话声和楼上脚步声。" },
+    daylight_view: { title: "采光与窗外遮挡", hint: "关灯查看自然光，从常用房间的窗边观察楼距和遮挡。" },
+    appliances: { title: "家电通电实测", hint: "请出租人演示空调、热水器和洗衣机，记下故障或异响。" },
+    kitchen_gas: { title: "灶具、油烟机与通风", hint: "请出租人演示灶具与油烟机，查看厨房窗户及排风情况。" },
+    locks_screens: { title: "门锁与防蚊纱窗", hint: "试开关入户门和窗锁，检查纱窗有无缺口。" },
+    neighborhood_night: { title: "夜间环境与收件便利", hint: "晚间沿回家路线走一趟，确认照明、门禁和快递外卖取件点。" },
+  },
+};

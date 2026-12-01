@@ -53,6 +53,7 @@ export type ComparisonModel = {
   listingId: string;
   title: string;
 
+  inspectionSummary?: ReturnType<typeof import("@/lib/viewing/inspection-checklist").summarizeInspection>;
   vetoReasons?: string[];
   anchorSummary?: string;
   commuteBasis?: string;

@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { DecisionPreferencesEditor } from "./decision-preferences-editor";
-import { decisionLabels } from "@/content/zh-cn";
+import { decisionLabels, inspectionCopy } from "@/content/zh-cn";
 import { CITY_CONFIGS, DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { getSelectedCityCode, saveUserPreferences } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
@@ -270,6 +270,8 @@ export function SettingsLocalDataPanel() {
           </p>
         )}
         {snapshot && <>
+          <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
+            title={inspectionCopy.coverage} labels={{ inspectionChecks: inspectionCopy.title }} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listings")?.value}
             title={zhCN.rentalTerms.fieldCoverage} labels={zhCN.rentalTerms.fields} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:commute-results")?.value}

@@ -57,6 +57,7 @@ type ForbiddenComparisonModelKeys =
   | "unitNumber";
 
 type AllowedComparisonModelKeys =
+  | "inspectionSummary"
   | "vetoReasons" | "anchorSummary" | "commuteBasis"
   | "effectiveMonthlyCost" | "initialCashflow" | "rentPerSqm" | "conditions" | "overallRating" | "postVisitImpression"
   | "listingId"

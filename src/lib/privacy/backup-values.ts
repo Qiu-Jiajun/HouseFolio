@@ -1,3 +1,4 @@
+import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
 import { isMapLocationRef } from "@/types/map-location";
@@ -77,6 +78,10 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression") ||
           ["expectedRating", "overallRating"].some(f => row[f] !== undefined && !rating(row[f])) ||
           (row.viewedWithoutTime !== undefined && row.viewedWithoutTime !== true)) return invalid();
+        if (row.inspectionChecks !== undefined) {
+          if (!object(row.inspectionChecks)) return invalid();
+          return { ...row, inspectionChecks: normalizeInspectionChecks(row.inspectionChecks) };
+        }
         break;
       case "housefolio:commute-results":
         if (![row.id, row.listingId, row.anchorName].every(id) || !text(row.summary) || !text(row.calculatedAt) ||

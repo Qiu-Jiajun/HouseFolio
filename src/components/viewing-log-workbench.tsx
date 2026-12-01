@@ -13,13 +13,15 @@ import {
   useState,
 } from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
+import { getRentalTermTags, inspectionCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { getAllClientListings, getViewingDrawerVersion } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
 import { currentLocalMinute, isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { inspectionItemIds, summarizeInspection, type InspectionChecks } from "@/lib/viewing/inspection-checklist";
+import { ListingInspectionChecklist } from "./listing-inspection-checklist";
 import { useLocalEditor } from "./use-local-editor";
 import { LocalEditConflict } from "./local-edit-conflict";
 import { localEditCopy } from "@/content/zh-cn";
@@ -599,6 +601,7 @@ export function ViewingLogWorkbench() {
   const [selectedRatings, setSelectedRatings] =
     useState<ListingSubjectiveRatings | null>(null);
   const [drawerStatus, setDrawerStatus] = useState<ListingStatus>("watching");
+  const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
   const [preVisitMemo, setPreVisitMemo] = useState("");
@@ -686,6 +689,7 @@ export function ViewingLogWorkbench() {
     setSelectedListing(listing);
     setSelectedRatings(loadListingRatings(listing.id));
     setDrawerStatus(listing.status);
+    setInspectionChecks(record?.inspectionChecks ?? {});
     setExpectedRating(record?.expectedRating?.toString() ?? "");
     setOverallRating(record?.overallRating?.toString() ?? "");
     setPreVisitMemo(record?.preVisitMemo ?? "");
@@ -799,6 +803,7 @@ export function ViewingLogWorkbench() {
     setSaveError("");
     try {
       const savedStatus = updateViewingState(selectedListing, drawerStatus, {
+        inspectionChecks,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -835,7 +840,8 @@ export function ViewingLogWorkbench() {
 
   const isDirty =
     Boolean(selectedListing) &&
-    (drawerStatus !== selectedListing?.status ||
+    (inspectionItemIds.some(id => (inspectionChecks[id] ?? "na") !== (selectedRecord?.inspectionChecks?.[id] ?? "na")) ||
+      drawerStatus !== selectedListing?.status ||
       expectedRating !== (selectedRecord?.expectedRating?.toString() ?? "") ||
       overallRating !== (selectedRecord?.overallRating?.toString() ?? "") ||
       preVisitMemo !== (selectedRecord?.preVisitMemo ?? "") ||
@@ -970,6 +976,7 @@ export function ViewingLogWorkbench() {
                 {section.rows.map(({ listing, record, group }) => {
                   const decisionStatusLabel = getDecisionStatusLabel(listing);
                   const timeState = getCardTimeState(record, group);
+                  const issues = summarizeInspection(record?.inspectionChecks).issueIds.length;
 
                   return (
                     <article
@@ -1008,6 +1015,7 @@ export function ViewingLogWorkbench() {
                         <p className="mt-1 text-sm text-[#6f665a]">
                           {listing.district} / {listing.addressHint}
                         </p>
+                        {issues > 0 && <p className="mt-1 text-sm font-semibold text-[#904620]">{inspectionCopy.issues(issues)}</p>}
 
                         <p className="hf-muted mb-2 mt-3 text-xs">
                           {uiCopy.quickSave}
@@ -1213,6 +1221,8 @@ export function ViewingLogWorkbench() {
                 ))}
               </select>
             </label>
+
+            <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
             <div className="grid gap-5 md:grid-cols-2">
               <RatingSelect

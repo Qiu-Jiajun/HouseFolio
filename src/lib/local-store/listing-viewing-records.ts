@@ -1,3 +1,4 @@
+import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { notifyListingChange } from "./change-events";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
@@ -47,6 +48,7 @@ function normalizeListingViewingRecord(
 
   return {
     listingId,
+    inspectionChecks: normalizeInspectionChecks(value.inspectionChecks),
     expectedRating: normalizeRating(value.expectedRating),
     overallRating: normalizeRating(value.overallRating),
     preVisitMemo: normalizeOptionalString(value.preVisitMemo),
@@ -133,6 +135,13 @@ function mergeListingViewingRecord(
     listingId: nextRecord.listingId,
     updatedAt: new Date().toISOString(),
   };
+
+  if (nextRecord.inspectionChecks) {
+    mergedRecord.inspectionChecks = normalizeInspectionChecks({
+      ...existingRecord?.inspectionChecks,
+      ...normalizeInspectionChecks(nextRecord.inspectionChecks),
+    });
+  }
 
   if ("expectedRating" in nextRecord) {
     mergedRecord.expectedRating = nextRecord.expectedRating;

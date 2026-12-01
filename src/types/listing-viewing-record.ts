@@ -1,5 +1,8 @@
+import type { InspectionChecks } from "@/lib/viewing/inspection-checklist";
+
 export type ListingViewingRecord = {
   listingId: string;
+  inspectionChecks?: InspectionChecks;
   expectedRating?: number;
   overallRating?: number;
   preVisitMemo?: string;
