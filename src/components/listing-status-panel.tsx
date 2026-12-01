@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { zhCN } from "@/content/zh-cn";
 import { saveListingStatus } from "@/lib/local-store/listing-status";
 import type { ListingStatus } from "@/types/listing";
@@ -48,22 +48,17 @@ export function ListingStatusPanel({
   status,
   onStatusChange,
 }: ListingStatusPanelProps) {
-  const [currentStatus, setCurrentStatus] = useState<ListingStatus>(status);
   const [savedMessage, setSavedMessage] = useState("");
 
-  useEffect(() => {
-    setCurrentStatus(status);
-  }, [status]);
 
   function handleStatusChange(nextStatus: ListingStatus) {
-    setCurrentStatus(nextStatus);
     saveListingStatus(listingId, nextStatus);
     onStatusChange(nextStatus);
     setSavedMessage(zhCN.listingStatusPanel.savedMessage);
   }
 
   const currentOption = statusOptions.find(
-    (option) => option.value === currentStatus
+    (option) => option.value === status
   );
 
   return (
@@ -78,10 +73,10 @@ export function ListingStatusPanel({
 
       <label className="mt-5 block">
         <span className="text-sm text-slate-300">
-          {zhCN.listingStatusPanel.currentStatus}
+          {zhCN.listingStatusPanel.status}
         </span>
         <select
-          value={currentStatus}
+          value={status}
           onChange={(event) =>
             handleStatusChange(event.target.value as ListingStatus)
           }

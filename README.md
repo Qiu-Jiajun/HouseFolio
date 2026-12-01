@@ -8,7 +8,7 @@ HouseFolio 不是房源平台、中介平台、房源聚合平台、真房源认
 
 - GitHub Repository: https://github.com/Qiu-Jiajun/HouseFolio
 - Live Demo: https://house-folio.vercel.app/
-- Demo Route: https://house-folio.vercel.app/demo
+- Demo Route: https://house-folio.vercel.app/
 
 <img width="1672" height="941" alt="温馨安静的猫咪午睡时光" src="https://github.com/user-attachments/assets/b7c15537-3478-4253-bb20-7f96303c0730" />
 
@@ -259,7 +259,7 @@ Phase 8A 已完成首页 UI/UX 受众匹配改版。
 首页关键入口：
 
 - “开始整理候选房源” → `/portfolio`
-- “了解如何辅助比较” → `/demo`
+- 比较候选房源 → `/compare`
 - 顶部导航“设置” → `/settings`
 
 ---
@@ -271,7 +271,8 @@ Phase 8A 已完成首页 UI/UX 受众匹配改版。
 | Route | Status | Purpose |
 |---|---|---|
 | `/` | Done | 首页与项目入口，已完成 Phase 8A 视觉改版 |
-| `/demo` | Done | 作品集 Demo 展示页 |
+| `/viewing-log` | Done | 看房计划与记录 |
+| `/rent-map` | Done | 租金地图与通勤筛选 |
 | `/portfolio` | Done | 候选房源管理 |
 | `/portfolio/new` | Done | 添加候选房源 |
 | `/portfolio/[id]` | Done | 房源详情 |
@@ -280,7 +281,7 @@ Phase 8A 已完成首页 UI/UX 受众匹配改版。
 | `/api/lbs/commute/transit` | Done | 服务端 LBS 多方式通勤计算兼容 route |
 | `/api/lbs/poi/tips` | Done | 服务端高德 POI 输入提示 route |
 | `/api/ai/compare-explanation` | Done | AI 辅助解释 route，支持 provider selection |
-| `/contract-review` | Planned | 合同风险提示助手，尚未实现 |
+| `/contract-review` | Done | 合同风险提示助手 |
 | OCR flow | Planned | 合同照片文字提取，必须先由用户校对文本后再进入 AI 分析 |
 
 ---
@@ -424,10 +425,6 @@ HouseFolio 采用本地优先设计。
 
 当前仍未完成，也不应声称完成：
 
-- `/contract-review` 页面；
-- 合同风险提示助手正式 UI；
-- 合同条款切分；
-- 租房合同风险规则库；
 - OCR provider 接入；
 - OCR 后文本校对流程；
 - 合同审读报告导出；
@@ -480,3 +477,9 @@ Set-Location E:\Projects\housefolio
 npm.cmd install
 npm.cmd run dev
 npm.cmd run build
+
+## 本地验证与当前计划
+
+依次运行 `npm ci`、`npm run typecheck`、`npm run lint`、`npm test` 和 `npm run build`。运行时测试使用本地测试数据。
+
+[RC1 与 RC2 完整方案](docs/architecture/2026-12-01-housefolio-rc1-rc2-execution-plan.md)
