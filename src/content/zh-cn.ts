@@ -1557,3 +1557,5 @@ export const keytagCopy = {
   commuteCap: (n: number) => "通勤 ≤" + n + " 分钟",
   columns: { tag: "房签", title: "标题", district: "区域", rent: "月租", real: "真实月均", commute: "通勤", progress: "进度", rating: "我的评分", warning: "告警" },
 } as const;
+
+export const detailDeleteCopy = { more: "更多", backup: "先导出备份" } as const;

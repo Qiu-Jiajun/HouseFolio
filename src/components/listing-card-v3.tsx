@@ -37,8 +37,8 @@ export function PickBox({ entry, selected, disabled, onPick }: {
   </label>;
 }
 
-export function ListingCardV3({ entry, cache, selected, disabled, onPick }: {
-  entry: CardEntry; cache: PortfolioCoverCache; selected: boolean; disabled: boolean; onPick: (id: string) => void;
+export function ListingCardV3({ entry, cache, picked, selected, disabled, onPick }: {
+  entry: CardEntry; cache: PortfolioCoverCache; picked: string[]; selected: boolean; disabled: boolean; onPick: (id: string) => void;
 }) {
   const { listing, tag } = entry;
   const facts = cardFacts(entry);
@@ -58,7 +58,7 @@ export function ListingCardV3({ entry, cache, selected, disabled, onPick }: {
     </div>
     <div className="kt-card-body">
       <div className="kt-identity"><KeyTag tag={tag} /><div>
-        <h2><Link className="kt-card-link" href={facts.href}>{listing.title}</Link></h2><p>{facts.location}</p>
+        <h2><Link className="kt-card-link" href={{pathname: facts.href, query: {pick: picked}}}>{listing.title}</Link></h2><p>{facts.location}</p>
       </div></div>
       <div className="kt-rent">{rent.kind === "rent" ? <><strong className="kt-digits">{copy.yuan(rent.rent)}</strong><small>/{zhCN.common.month}</small></> : copy.rentMissing}</div>
       {rent.kind === "rent" && <div className="kt-cost">

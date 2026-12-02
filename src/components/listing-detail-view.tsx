@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AddListingForm } from "./add-listing-form";
 import { ListingContractChecklist } from "@/components/listing-contract-checklist";
 import { ListingNotesPanel } from "@/components/listing-notes-panel";
@@ -14,7 +14,7 @@ import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
-import { getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
+import { detailDeleteCopy, getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import {
@@ -283,8 +283,14 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
     try {
       await deleteListingCompletely(listing.id);
-      router.push("/portfolio");
-      router.refresh();
+      const context = new URLSearchParams(window.location.search);
+      const back = new URLSearchParams();
+      if (context.get("view") === "list") back.set("view", "list");
+      for (const id of context.getAll("pick")) {
+        if (id !== listing.id) back.append("pick", id);
+      }
+      router.replace(back.size ? "/portfolio?" + back : "/portfolio");
+
     } catch {
       setDeleteError(zhCN.listingDetailView.dangerZone.error);
     } finally {
@@ -475,34 +481,14 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           </Link>
         </div>
 
-        <div className="rounded-2xl border border-[#8f1f1b] bg-[#fff7f2] p-6">
-          <h2 className="text-2xl font-semibold text-[#241814]">
-            {zhCN.listingDetailView.dangerZone.title}
-          </h2>
-          <p className="mt-3 text-sm leading-7 text-[#4b4037]">
-            {zhCN.listingDetailView.dangerZone.description}
-          </p>
-
-          {deleteError ? (
-            <p className="mt-5 rounded-2xl border border-[#8f1f1b] bg-white px-4 py-3 text-sm leading-6 text-[#7b1f1a]">
-              {deleteError}
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => {
-              setDeleteError("");
-              setDeleteDialogOpen(true);
-            }}
-            disabled={isDeleting}
-            className="mt-6 rounded-full bg-[#8f1f1b] px-5 py-3 text-sm font-semibold text-[#ffffff] transition hover:bg-[#741713] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b63b31] disabled:cursor-not-allowed disabled:bg-[#6d3935]"
-          >
-            {isDeleting
-              ? zhCN.listingDeleteDialog.deleting
-              : zhCN.listingDetailView.dangerZone.deleteButton}
+        <details className="hf-panel">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{detailDeleteCopy.more}</summary>
+          <p className="hf-muted mb-3 text-sm">{zhCN.listingDetailView.dangerZone.description}</p>
+          <button type="button" className="hf-button hf-button-danger" disabled={isDeleting}
+            onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}>
+            {zhCN.listingDetailView.dangerZone.deleteButton}
           </button>
-        </div>
+        </details>
       </section>
 
       <aside className="space-y-6 lg:sticky lg:top-6">
@@ -559,9 +545,18 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
       </aside>
 
-      <ListingDeleteConfirmationDialog
+      <ConfirmDialog
         isOpen={deleteDialogOpen}
-        isDeleting={isDeleting}
+        isPending={isDeleting}
+        title={zhCN.listingDeleteDialog.title}
+        description={<>
+          <p>{zhCN.listingDeleteDialog.description}</p>
+          {!isDeleting && <Link className="inline-flex min-h-11 items-center underline" href="/settings">{detailDeleteCopy.backup}</Link>}
+          {deleteError && <p role="alert" className="hf-error">{deleteError}</p>}
+        </>}
+        confirmLabel={zhCN.listingDeleteDialog.confirm}
+        pendingLabel={zhCN.listingDeleteDialog.deleting}
+        cancelLabel={zhCN.listingDeleteDialog.cancel}
         onCancel={closeDeleteDialog}
         onConfirm={() => {
           void confirmDeleteListing();

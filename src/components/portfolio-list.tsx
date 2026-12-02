@@ -77,7 +77,7 @@ function TableView({ entries, picked, toggle, sort, setSort }: {
       <button type="button" onClick={() => setSort(k)}>{copy.columns[k]} {sort?.column === k ? sort.descending ? "↓" : "↑" : "↕"}</button></th>)}</tr></thead>
     <tbody>{rows.map(({ entry, facts, values }) => <tr key={entry.listing.id} data-listing-id={entry.listing.id}>
       <td><PickBox entry={entry} selected={picked.includes(entry.listing.id)} disabled={picked.length >= 4 && !picked.includes(entry.listing.id)} onPick={toggle} /></td>
-      <td><KeyTag tag={entry.tag} small /></td><td><Link href={facts.href}>{entry.listing.title}</Link></td><td>{values.district || "—"}</td>
+      <td><KeyTag tag={entry.tag} small /></td><td><Link href={{pathname: facts.href, query: {pick: picked, view: "list"}}}>{entry.listing.title}</Link></td><td>{values.district || "—"}</td>
       <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}</td>
       <td>{facts.progress}{facts.axes.incomplete && " · " + copy.incomplete}{facts.axes.decision !== "considering" && " · " + copy.segments[facts.axes.decision]}</td>
       <td>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : "—"}</td>
@@ -164,7 +164,7 @@ function Workbench() {
         </Modal>
         {!visible.length ? <div className="kt-empty"><h2>{uiCopy.noResults}</h2><p>{uiCopy.noResultsBody}</p><button type="button" className="hf-button" onClick={() => { reset(); setSegment("active"); }}>{uiCopy.resetFilters}</button></div> :
           listView ? <TableView entries={visible.map(l => data.entries.get(l.id)!)} picked={picked} toggle={toggle} sort={tableSort} setSort={column => setTableSort({column, descending: tableSort?.column === column && !tableSort.descending})} /> :
-          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 entry={data.entries.get(l.id)!} cache={cache}
+          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 entry={data.entries.get(l.id)!} cache={cache} picked={picked}
             selected={picked.includes(l.id)} disabled={picked.length >= 4 && !picked.includes(l.id)} onPick={toggle} /></div>)}</div>}
         <CompareTray entries={picked.map(id => data.entries.get(id)!)} onRemove={toggle} onClear={() => changeQuery("pick", [])} />
       </>}
