@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>看房 · HouseFolio 设计样张 v3</title>
+<link rel="stylesheet" href="styles.css">
+<style>.m-only-search{display:none}@media (max-width:760px){.m-only-search{display:grid}}</style>
+</head>
+<body data-page="viewing">
+<span class="specimen-note">G2 样张 · 看房 · 桌面 · 时钟 12月2日 15:48 · 不显示系统分</span>
+
+<main id="main-content" class="page" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">看房</h1>
+      <p class="page-meta num" id="meta"></p>
+    </div>
+    <a class="btn" href="#"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>添加房源</a>
+  </div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="按看房进度筛选" id="seg"></div>
+    <span class="spacer"></span>
+    <button class="btn btn-quiet btn-sm" type="button">按日程 ▾</button>
+  </div>
+
+  <div class="v-layout">
+    <aside class="v-today" aria-labelledby="today-h">
+      <p class="today-date">12月2日 周三</p>
+      <h2 class="today-title" id="today-h" style="font-size:28px">今天还有 2 站</h2>
+      <div id="now"></div>
+      <div class="section-h"><h2>今天的路线</h2><a href="#">在地图上看</a></div>
+      <div class="route" id="route"></div>
+      <div class="section-h"><h2>等你处理</h2></div>
+      <div class="todo" id="todo"></div>
+    </aside>
+    <section class="agenda" aria-label="看房日程" id="agenda"></section>
+  </div>
+</main>
+
+<script src="data.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const { listings, commute, tagColor, tagLabel, yuan, viewed, md, hm, dayDiff, NOW, VIEWING_ONSITE_WINDOW_MIN } = HF;
+  const ic = HFicon;
+  const at = (s) => new Date(s + ":00+08:00").getTime();
+  const tag = (l, cls = "tag-sm") => `<span class="tag ${cls} t${tagColor(l.tagNo)}${tagLabel(l.tagNo).length > 2 ? " w3" : ""}" aria-label="${l.tagNo} 号">${tagLabel(l.tagNo)}</span>`;
+  const rej = listings.filter((l) => l.status === "rejected");
+  const seen = listings.filter((l) => l.status !== "rejected" && viewed(l));
+  const wait = listings.filter((l) => l.status !== "rejected" && !viewed(l));
+  document.getElementById("meta").innerHTML = `待看 <b>${wait.length}</b> 套 · 已看 <b>${seen.length}</b> 套 · 本周约看 <b>5</b> 次`;
+  document.getElementById("seg").innerHTML = `<button aria-pressed="true">全部进度 <small>${listings.length}</small></button><button aria-pressed="false">待看 <small>${wait.length}</small></button><button aria-pressed="false">已看 <small>${seen.length}</small></button><button aria-pressed="false">已排除 <small>${rej.length}</small></button>`;
+
+  // Now card: next upcoming viewing today (l16 16:30) — no system score (Phase 11)
+  const next = listings.find((l) => l.id === "l16");
+  const mins = Math.round((at(next.plannedAt) - NOW.getTime()) / 6e4);
+  document.getElementById("now").innerHTML = `<section class="now" style="--c:var(--tag-${tagColor(next.tagNo)})" aria-label="现在">
+    <div class="now-head">${tag(next, "")}<div><p class="now-when"><b>下一站</b> · 今天 ${hm(next.plannedAt)}</p><p class="now-title">${next.title}</p><p class="now-sub">${next.district} · ${next.addressHint} · ${yuan(next.rent)}/月</p></div></div>
+    <div class="now-count num"><strong>${mins}</strong><span>分钟后到 · 公交约 22 分钟，建议 16:05 出发</span></div>
+    <p class="now-sub" style="position:relative;margin-top:10px">${ic("heart", "icon icon-sm")} 期待 ${next.expectationRating}/5 · 看前提醒：${next.preVisitMemo}</p>
+    <div class="now-actions"><button type="button">${ic("nav")}导航过去</button><button type="button">${ic("checklist")}开始验房</button><button type="button">${ic("check")}记录已看</button></div>
+  </section>`;
+
+  const stops = [listings.find((l) => l.id === "l8"), next, listings.find((l) => l.id === "l7")];
+  document.getElementById("route").innerHTML = stops.map((l, i) => {
+    const done = viewed(l);
+    const nxt = l === next;
+    const after = stops[i + 1];
+    return `<div class="stop" style="--c:var(--tag-${tagColor(l.tagNo)});${after ? `--next:var(--tag-${tagColor(after.tagNo)})` : ""}"${done ? ' data-done="true"' : ""}${nxt ? ' data-next="true"' : ""}>
+      <div class="stop-time num">${hm(l.plannedAt)}<small>${done ? "已看 " + hm(l.viewedAt) : nxt ? "下一站" : ""}</small></div>
+      <div class="stop-rail">${tag(l)}</div>
+      <div class="stop-card"><p class="stop-title">${l.title}</p><p class="stop-meta num"><span>${yuan(l.rent)}/月</span>${done ? `<span>${ic("star", "icon icon-sm")} 看后 ${l.overallRating}/5</span>` : `<span>${ic("heart", "icon icon-sm")} 期待 ${l.expectationRating}/5</span>`}${l.located ? "" : "<span>位置待确认 · 先确认再导航</span>"}</p>
+      ${after ? `<p class="leg">${ic("train", "icon icon-sm")} 到下一站约 ${i === 0 ? 24 : 31} 分钟</p>` : ""}</div></div>`;
+  }).join("");
+
+  document.getElementById("todo").innerHTML = `
+    <div class="todo-item"><span class="stack">${tag(listings.find((l) => l.id === "l8"))}</span><p>写下看后感受<small>8 号今天 14:10 看完，还没写感受和看后评分</small></p><button class="btn btn-sm" type="button">去写</button></div>
+    <div class="todo-item"><span class="stack">${tag(listings.find((l) => l.id === "l1"))}</span><p>约看时间已过<small>1 号原定 11月30日 15:00 · 看了吗？</small></p><button class="btn btn-sm" type="button">记录</button></div>`;
+
+  // agenda groups (shared window constant VIEWING_ONSITE_WINDOW_MIN = 90)
+  const groups = [["late", "时间已过", "clock"], ["today", "今天", "calendar"], ["tomorrow", "明天", "calendar"], ["week", "本周", "calendar"], ["none", "未安排", "pause"], ["seen", "已看", "check"], ["out", "已排除", "x"]];
+  const bucket = (l) => {
+    if (l.status === "rejected") return "out";
+    if (viewed(l)) return "seen";
+    if (!l.plannedAt) return "none";
+    if (at(l.plannedAt) + VIEWING_ONSITE_WINDOW_MIN * 6e4 < NOW.getTime()) return "late";
+    const dd = dayDiff(l.plannedAt);
+    return dd === 0 ? "today" : dd === 1 ? "tomorrow" : "week";
+  };
+  const by = {}; listings.forEach((l) => (by[bucket(l)] ||= []).push(l));
+  const row = (l, g) => {
+    const v = viewed(l); const c = commute(l);
+    const when = g === "seen" ? `${hm(l.viewedAt)}<small>${md(l.viewedAt)} 实际</small>` : l.plannedAt ? `${hm(l.plannedAt)}<small>${md(l.plannedAt)} ${g === "out" ? "原计划" : "预计"}</small>` : `—<small>未安排</small>`;
+    // Phase 11: rejected rows show no rating (RC1 N8); rejected ≠ viewed
+    const rate = g === "out" ? "" : v ? (l.overallRating ? `<span class="rate">${ic("star", "icon")}看后评分 ${l.overallRating}/5</span>` : `<span class="rate">${ic("star", "icon")}看后评分未填</span>`)
+      : (l.expectationRating ? `<span class="rate">${ic("heart", "icon")}期待值 ${l.expectationRating}/5</span>` : `<span class="rate">${ic("heart", "icon")}期待值未填</span>`);
+    const pill = g === "out" ? `<span class="status-pill sp-out">${ic("x")}已排除${l.viewedAt ? " · 看过" : " · 未看"}</span>` : v ? `<span class="status-pill sp-seen">${ic("check")}已看</span>` : g === "late" ? `<span class="status-pill sp-late">${ic("clock")}待确认</span>` : `<span class="status-pill sp-wait">${ic("clock")}待看</span>`;
+    const memo = v ? l.postVisitImpression : l.preVisitMemo;
+    return `<article class="vrow"${g === "out" ? " data-out" : ""}>
+      <div class="when">${when}</div>${tag(l)}
+      <div><h3>${l.title}</h3><p class="meta num"><span><b>${yuan(l.rent)}</b>/月</span>${c ? `<span>通勤 ${c.minutes} 分钟</span>` : ""}<span>${l.district}</span>${l.status === "shortlisted" ? '<span class="status-pill sp-pri" style="min-height:22px">优先</span>' : ""}</p>
+      ${memo ? `<p class="memo-line">${(v ? "看后：" : "看前：") + memo}</p>` : g === "out" ? "" : `<p class="memo-line is-empty">${v ? "＋ 写看后感受" : "＋ 写看前提醒"}</p>`}</div>
+      <div class="side">${rate}${pill}<button class="icon-btn" type="button" aria-label="编辑看房记录">${ic("edit")}</button></div>
+    </article>`;
+  };
+  document.getElementById("agenda").innerHTML = groups.filter(([k]) => by[k]).map(([k, label, icon]) => `
+    <div><div class="ag-h${k === "late" ? " late" : ""}">${ic(icon)}<h2>${label}</h2><span class="badge">${by[k].length}</span></div>
+    ${by[k].sort((a, b) => (a.plannedAt || a.viewedAt || "").localeCompare(b.plannedAt || b.viewedAt || "")).map((l) => row(l, k)).join("")}</div>`).join("");
+})();
+</script>
+</body>
+</html>

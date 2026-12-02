@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>房源 · HouseFolio 设计样张</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" aria-label="HouseFolio 首页"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">HouseFolio</span></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#" aria-current="page">房源</a>
+      <a href="today.html">看房</a>
+      <a href="parts.html">比较</a>
+      <a href="#">地图</a>
+    </nav>
+    <div class="search" role="search"><svg class="icon icon-sm"><use href="icons.svg#search"/></svg>搜索房源、#编号或命令<span class="kbd">Ctrl K</span></div>
+    <div class="top-actions">
+      <a class="btn btn-quiet btn-sm hide-m" href="#"><svg class="icon icon-sm"><use href="icons.svg#shield"/></svg>签约检查</a>
+      <button class="icon-btn hide-m" aria-label="设置"><svg class="icon"><use href="icons.svg#gear"/></svg></button>
+      <a class="btn btn-primary btn-sm" href="#"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>添加房源</a>
+    </div>
+  </div>
+</header>
+<span class="specimen-note">设计样张 · 示例数据</span>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">房源</h1>
+      <p class="page-meta num"><b>6</b> 套在考虑 · 平均月租 <b>¥6,700</b> · 今天约看 <b>2</b> 套</p>
+    </div>
+    <button class="btn"><svg class="icon icon-sm"><use href="icons.svg#check"/></svg>快速筛一遍 <span class="count">3</span></button>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="按决定筛选">
+      <button aria-pressed="true">全部 <small class="num">6</small></button>
+      <button aria-pressed="false">考虑中 <small class="num">3</small></button>
+      <button aria-pressed="false">优先 <small class="num">1</small></button>
+      <button aria-pressed="false">已排除 <small class="num">1</small></button>
+    </div>
+    <button class="btn btn-sm"><svg class="icon icon-sm"><use href="icons.svg#filter"/></svg>筛选 · 预算内</button>
+    <span class="spacer"></span>
+    <button class="btn btn-quiet btn-sm">最近添加 ▾</button>
+    <div class="seg" role="group" aria-label="视图">
+      <button aria-pressed="true" aria-label="卡片"><svg class="icon icon-sm"><use href="icons.svg#grid"/></svg></button>
+      <button aria-pressed="false" aria-label="列表"><svg class="icon icon-sm"><use href="icons.svg#rows"/></svg></button>
+    </div>
+  </div>
+
+  <section class="grid" aria-label="房源列表">
+    <!-- 06 today -->
+    <article class="card t6" style="--c:var(--tag-6)">
+      <div class="cover">
+        <svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <div class="cover-type">开间<small>45㎡ · 整租</small></div>
+        <span class="chip chip-plan cover-chip"><svg class="icon"><use href="icons.svg#clock"/></svg>今天 16:30</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t6">06</span></div>
+        <h2 class="card-title"><a href="#">亮马桥 · 使馆区开间</a></h2>
+        <p class="card-sub">朝阳 · 亮马桥路</p>
+        <div class="card-rent num"><strong>¥8,900</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>18 分钟</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>45㎡</span></div>
+        <div class="card-foot"><span class="rating heart"><svg class="icon"><use href="icons.svg#heart"/></svg><span style="color:var(--ink-2)">期待值 4/5</span></span><button class="pick" aria-pressed="false"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>比较</button></div>
+      </div>
+    </article>
+
+    <!-- 02 seen prioritized, photo -->
+    <article class="card" data-selected="true" style="--c:var(--tag-2)">
+      <div class="cover">
+        <img src="assets/room.jpg" alt="客厅照片（示例）">
+        <span class="chip chip-seen cover-chip"><svg class="icon"><use href="icons.svg#check"/></svg>已看 11月28日</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t2">02</span></div>
+        <h2 class="card-title"><a href="#">五道口 · 华清嘉园一居</a></h2>
+        <p class="card-sub">海淀 · 成府路 <span class="chip chip-pri" style="min-height:20px;margin-left:6px">优先</span></p>
+        <div class="card-rent num"><strong>¥7,800</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>28 分钟</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>48㎡ · 1室1厅</span></div>
+        <div class="card-foot"><span class="rating star"><svg class="icon"><use href="icons.svg#star"/></svg><span style="color:var(--ink-2);margin-left:4px">看后 4/5</span></span><button class="pick" aria-pressed="true"><svg class="icon icon-sm"><use href="icons.svg#check"/></svg>已选</button></div>
+      </div>
+    </article>
+
+    <!-- 04 seen -->
+    <article class="card" data-selected="true" style="--c:var(--tag-4)">
+      <div class="cover">
+        <svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <div class="cover-type">2室1厅<small>85㎡ · 南北通透</small></div>
+        <span class="chip chip-seen cover-chip"><svg class="icon"><use href="icons.svg#check"/></svg>已看 今天 14:00</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t4">04</span></div>
+        <h2 class="card-title"><a href="#">双井 · 富力城精装两居</a></h2>
+        <p class="card-sub">朝阳 · 东三环中路</p>
+        <div class="card-rent num"><strong>¥9,200</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>22 分钟</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>85㎡</span></div>
+        <div class="card-foot"><span class="rating star"><svg class="icon"><use href="icons.svg#star"/></svg><span style="color:var(--ink-2);margin-left:4px">看后 3/5</span></span><button class="pick" aria-pressed="true"><svg class="icon icon-sm"><use href="icons.svg#check"/></svg>已选</button></div>
+      </div>
+    </article>
+
+    <!-- 01 planned -->
+    <article class="card" style="--c:var(--tag-1)">
+      <div class="cover">
+        <svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <div class="cover-type">2室1厅<small>72㎡ · 整租</small></div>
+        <span class="chip chip-plan cover-chip"><svg class="icon"><use href="icons.svg#clock"/></svg>今天 19:00</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t1">01</span></div>
+        <h2 class="card-title"><a href="#">望京 · 花家地北里两居</a></h2>
+        <p class="card-sub">朝阳 · 阜通东大街</p>
+        <div class="card-rent num"><strong>¥6,500</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>35 分钟</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>72㎡</span></div>
+        <div class="card-foot"><span class="rating heart"><svg class="icon"><use href="icons.svg#heart"/></svg><span style="color:var(--ink-2)">期待值 3/5</span></span><button class="pick" aria-pressed="false"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>比较</button></div>
+      </div>
+    </article>
+
+    <!-- 03 incomplete -->
+    <article class="card" style="--c:var(--tag-3)">
+      <div class="cover">
+        <svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <div class="cover-type">合租主卧<small>18㎡ · 待补全</small></div>
+        <span class="chip chip-todo cover-chip">待补全</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t3">03</span></div>
+        <h2 class="card-title"><a href="#">梨园 · 九棵树合租主卧</a></h2>
+        <p class="card-sub">通州 · 云景东路</p>
+        <div class="card-rent num"><strong>¥2,600</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>通勤待算</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>18㎡</span></div>
+        <div class="card-foot"><span class="muted">还没约看</span><button class="pick" aria-pressed="false"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>比较</button></div>
+      </div>
+    </article>
+
+    <!-- 05 rejected -->
+    <article class="card" data-dim="true" style="--c:var(--tag-5)">
+      <div class="cover">
+        <svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <div class="cover-type">2室1厅<small>68㎡</small></div>
+        <span class="chip chip-out cover-chip"><svg class="icon"><use href="icons.svg#x"/></svg>已排除</span>
+      </div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t5">05</span></div>
+        <h2 class="card-title"><a href="#">回龙观 · 地铁口两居</a></h2>
+        <p class="card-sub">昌平 · 回龙观西大街</p>
+        <div class="card-rent num"><strong>¥5,200</strong><span>/月</span></div>
+        <div class="card-facts num"><span><svg class="icon icon-sm"><use href="icons.svg#train"/></svg>48 分钟</span><span><svg class="icon icon-sm"><use href="icons.svg#ruler"/></svg>68㎡</span></div>
+        <div class="card-foot"><span class="muted">理由：离地铁太远</span><button class="pick" aria-pressed="false"><svg class="icon icon-sm"><use href="icons.svg#undo"/></svg>恢复</button></div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<div class="tray" role="region" aria-label="已选比较">
+  <div class="tray-tags"><span class="tag tag-sm t2">02</span><span class="tag tag-sm t4">04</span><span class="tray-slot" aria-hidden="true"></span></div>
+  <span class="tray-text">已选 <b>2</b> 套<span class="tray-hint"> · 最多 4 套</span></span>
+  <button class="btn btn-quiet btn-sm">清空</button>
+  <a class="btn btn-sprout btn-sm" href="parts.html">比较这 2 套<svg class="icon icon-sm"><use href="icons.svg#arrow"/></svg></a>
+</div>
+
+<nav class="dock dock-m" aria-label="主导航">
+  <a href="#" aria-current="page"><svg class="icon"><use href="icons.svg#list"/></svg>房源</a>
+  <a href="today.html"><svg class="icon"><use href="icons.svg#calendar"/></svg>看房</a>
+  <a href="#" class="dock-add" aria-label="添加房源"><svg class="icon"><use href="icons.svg#plus"/></svg></a>
+  <a href="parts.html"><svg class="icon"><use href="icons.svg#compare"/></svg>比较</a>
+  <a href="#"><svg class="icon"><use href="icons.svg#map"/></svg>地图</a>
+</nav>
+</body>
+</html>

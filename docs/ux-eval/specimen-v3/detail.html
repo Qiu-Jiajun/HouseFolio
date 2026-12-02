@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>15 号 · 五道口 · 华清嘉园一居 · HouseFolio 设计样张 v3</title>
+<link rel="stylesheet" href="styles.css">
+<style>.m-only-search{display:none}@media (max-width:760px){.m-only-search{display:grid}}</style>
+</head>
+<body data-page="portfolio">
+<span class="specimen-note">G2 样张 · 房源详情 · 五个吸顶标签</span>
+
+<main id="main-content" class="page" tabindex="-1" style="--c:var(--tag-7)">
+  <!-- 摘要头：概览信息 + 两条状态轴 + ⋯ 菜单 -->
+  <section class="d-head" aria-labelledby="d-title">
+    <div class="d-cover">
+      <img src="assets/room.jpg" alt="客厅照片（示例）">
+      <span class="tag t7" aria-label="15 号">15</span>
+      <span class="chip count-chip">7 张照片</span>
+    </div>
+    <div>
+      <p class="d-crumb"><a href="portfolio.html">房源</a><svg class="icon icon-sm"><use href="icons.svg#chev"/></svg>15 号</p>
+      <h1 class="d-title" id="d-title">五道口 · 华清嘉园一居</h1>
+      <p class="d-loc">海淀 · 成府路华清嘉园 · <a href="#" style="color:var(--brand);font-weight:600;text-decoration:none">查看原始链接</a></p>
+      <div class="d-rent num"><strong>¥6,800</strong><span>/月 名义月租</span><span>真实月均约 <b>¥6,800</b></span><span>签约首笔约 <b>¥27,200</b></span></div>
+      <div class="d-facts num"><span>52㎡ · 1室1厅</span><span>12/16层 · 有电梯 · 朝南</span><span>¥130.8/㎡·月</span></div>
+      <div class="d-axes">
+        <span class="axis-label">看房进度</span><span class="chip chip-seen"><svg class="icon"><use href="icons.svg#check"/></svg>已看 11月28日 15:10</span>
+        <span class="axis-label" style="margin-left:10px">去留</span>
+        <div class="seg" role="radiogroup" aria-label="去留">
+          <button role="radio" aria-checked="false">考虑中</button>
+          <button role="radio" aria-checked="true" aria-pressed="true">优先考虑</button>
+          <button role="radio" aria-checked="false">已排除</button>
+        </div>
+      </div>
+      <div class="d-actions">
+        <a class="btn btn-sm" href="#"><svg class="icon icon-sm"><use href="icons.svg#edit"/></svg>编辑基础信息</a>
+        <a class="btn btn-sm" href="#"><svg class="icon icon-sm"><use href="icons.svg#shield"/></svg>签约前检查合同</a>
+        <button class="btn btn-quiet btn-sm" type="button" aria-haspopup="menu" aria-label="更多操作：加入比较、删除"><svg class="icon icon-sm"><use href="icons.svg#dots"/></svg>更多</button>
+      </div>
+      <div class="d-alerts" style="background:var(--sunken);color:var(--ink-2)">
+        <h2><svg class="icon icon-sm"><use href="icons.svg#check"/></svg>符合我的底线</h2>
+        <p class="anchor-sum">最长一方通勤 · 公司 18 分钟 / 学校 12 分钟</p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="房源详情">
+    <a href="#detail-overview" role="tab" aria-selected="true">概览</a>
+    <a href="#detail-viewing" role="tab" aria-selected="false">看房 <small>验房 10/10</small></a>
+    <a href="#detail-photos" role="tab" aria-selected="false">照片 <small>7</small></a>
+    <a href="#detail-commute" role="tab" aria-selected="false">通勤 <small>2 地点</small></a>
+    <a href="#detail-notes" role="tab" aria-selected="false">笔记 <small>3</small></a>
+  </nav>
+
+  <!-- 样张为了截图把 5 个标签面板顺序展开；实现时一次只显示一个，旧锚点作为 hash -->
+  <div class="tab-panels">
+    <section id="detail-overview" aria-labelledby="tp1">
+      <div class="tp-title"><h2 id="tp1">概览</h2><span class="hash">#detail-overview · #detail-cost · #detail-score</span></div>
+      <div class="tp-grid">
+        <div class="blk c-7" id="detail-cost">
+          <h3>费用 <small>按 12 个月摊销</small></h3>
+          <dl class="kv num">
+            <dt>名义月租</dt><dd>¥6,800</dd>
+            <dt>中介费摊销（一次性 ¥0）</dt><dd>¥0</dd>
+            <dt>服务费</dt><dd>¥0</dd>
+            <dt>物业费</dt><dd>¥0</dd>
+            <dt>取暖费（按月折算）</dt><dd>¥0</dd>
+            <dt>合同内月成本</dt><dd>¥6,800</dd>
+            <dt>水电附加估算</dt><dd>¥0</dd>
+          </dl>
+          <div class="fee-total num"><span>真实月均 <small class="muted">（隐藏差额 ¥0）</small></span><strong>¥6,800</strong></div>
+          <dl class="kv num" style="margin-top:12px"><dt>签约首笔（押一付三）</dt><dd>¥27,200</dd><dt>每平米</dt><dd>¥130.8/㎡·月</dd></dl>
+          <ul class="terms"><li>押一付三</li><li>民水民电</li><li>有电梯</li><li>朝南</li><li>房东直租</li><li>12/16层</li><li>免中介费</li></ul>
+          <p class="note">首笔计入押金、首期租金、一次性中介费及首期服务费。中介费按 12 个月摊销，年取暖费按月折算。未填写的费用按 0 元计。</p>
+        </div>
+        <div class="blk c-5" id="detail-contract">
+          <h3>签前核对 <small>来自签约检查 · 2/5 已确认</small></h3>
+          <ul class="checks">
+            <li><span class="box on"></span>押金退还期限写进合同</li>
+            <li><span class="box on"></span>核验房东身份证与房产证一致</li>
+            <li><span class="box"></span>交接清单（家电、钥匙数量）</li>
+            <li><span class="box"></span>水电燃气历史账单</li>
+            <li><span class="box"></span>维修责任与响应期限</li>
+          </ul>
+          <div class="d-actions"><a class="btn btn-sm" href="#">前往签约检查</a><button class="btn btn-quiet btn-sm" type="button">清空本套待办…</button></div>
+        </div>
+        <div class="blk c-7">
+          <h3>基础信息</h3>
+          <dl class="kv"><dt>来源平台</dt><dd>贝壳</dd><dt>添加于</dt><dd>2026年11月30日</dd><dt>出租方式</dt><dd>整租</dd><dt>可入住</dt><dd>2026-12-20</dd><dt>数据范围</dt><dd>仅保存在本机浏览器</dd></dl>
+        </div>
+        <div class="blk c-5" id="detail-score">
+          <h3>系统参考分 <small>辅助参考，不代表推荐</small></h3>
+          <p class="num" style="font:40px/1 var(--font-display)">8.2<small style="font:500 14px var(--font-ui);color:var(--muted)"> / 10</small></p>
+          <details class="score-fold"><summary>展开 5 项拆解与权重</summary><p class="note">月成本按已知费用估算为 6800 元。面积 52 ㎡。通勤 18 分钟。资料覆盖率 100%。</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section id="detail-viewing" aria-labelledby="tp2">
+      <div class="tp-title"><h2 id="tp2">看房</h2><span class="hash">#detail-viewing</span></div>
+      <div class="tp-grid">
+        <div class="blk c-6">
+          <h3>看房记录 <small>与看房页抽屉是同一组字段</small></h3>
+          <div class="rate-row"><b>期待值<small>看房前</small></b><span class="stars hearts" aria-label="期待值 5/5">
+            <svg class="icon on"><use href="icons.svg#heart"/></svg><svg class="icon on"><use href="icons.svg#heart"/></svg><svg class="icon on"><use href="icons.svg#heart"/></svg><svg class="icon on"><use href="icons.svg#heart"/></svg><svg class="icon on"><use href="icons.svg#heart"/></svg></span></div>
+          <div class="rate-row"><b>看后评分<small>看房后 · 与期待值互相独立</small></b><span class="stars" aria-label="看后评分 4/5">
+            <svg class="icon on"><use href="icons.svg#star"/></svg><svg class="icon on"><use href="icons.svg#star"/></svg><svg class="icon on"><use href="icons.svg#star"/></svg><svg class="icon on"><use href="icons.svg#star"/></svg><svg class="icon"><use href="icons.svg#star"/></svg></span></div>
+          <dl class="kv" style="margin-top:8px"><dt>预计看房时间</dt><dd>11月28日 15:00</dd><dt>实际看房时间</dt><dd>11月28日 15:10</dd></dl>
+          <p class="axis-label" style="margin-top:14px">看前提醒</p><p class="memo">问清楚押金退还时间；看下厨房通风</p>
+          <p class="axis-label" style="margin-top:10px">看后感受</p><p class="memo">采光很好，厨房偏小；房东好沟通，可以月底入住</p>
+          <div class="d-actions"><button class="btn btn-primary btn-sm" type="button">保存记录</button></div>
+        </div>
+        <div class="blk c-6">
+          <h3>验房清单 <small aria-live="polite">已查 10/10 · 隐患 1 项</small></h3>
+          <ul class="checks">
+            <li>水压与下水<span class="res res-ok">正常</span></li>
+            <li>卫生间与地漏反味<span class="res res-ok">正常</span></li>
+            <li>墙角与窗台霉斑渗水<span class="res res-bad"><svg class="icon icon-sm"><use href="icons.svg#warn"/></svg>有隐患</span></li>
+            <li>室内手机信号<span class="res res-ok">正常</span></li>
+            <li>关窗隔音<span class="res res-ok">正常</span></li>
+            <li>采光与窗外遮挡<span class="res res-ok">正常</span></li>
+            <li>家电通电实测<span class="res res-ok">正常</span></li>
+            <li>灶具油烟机与通风<span class="res res-ok">正常</span></li>
+            <li>门锁与纱窗<span class="res res-ok">正常</span></li>
+            <li>夜间环境与收件便利<span class="res res-ok">正常</span></li>
+          </ul>
+          <div class="d-actions"><a class="btn btn-sm" href="inspect.html"><svg class="icon icon-sm"><use href="icons.svg#checklist"/></svg>全屏单手验房</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="detail-photos" aria-labelledby="tp3">
+      <div class="tp-title"><h2 id="tp3">照片</h2><span class="hash">#detail-photos</span></div>
+      <div class="blk">
+        <div class="rooms"><span class="chip chip-pri">全部 7</span><span class="chip">客厅 2</span><span class="chip">卧室 2</span><span class="chip">卫浴 1</span><span class="chip">厨房 1</span><span class="chip" style="color:var(--danger)">瑕疵 1</span></div>
+        <div class="photos">
+          <div class="ph"><img src="assets/room.jpg" alt=""><span class="chip">封面 · 客厅</span></div>
+          <div class="ph"><img src="assets/room.jpg" alt="" style="filter:saturate(.6) brightness(1.05)"><span class="chip">卧室</span></div>
+          <div class="ph"><img src="assets/room.jpg" alt="" style="filter:hue-rotate(-20deg)"><span class="chip">厨房</span></div>
+          <button class="ph add" type="button"><span style="position:static">＋ 上传照片（可多选）</span></button>
+        </div>
+        <p class="note">照片在本机压缩（最长边 1920px，≤5MB）后保存在浏览器中。支持 JPEG / PNG / WebP。</p>
+      </div>
+    </section>
+
+    <section id="detail-commute" aria-labelledby="tp4">
+      <div class="tp-title"><h2 id="tp4">通勤</h2><span class="hash">#detail-commute</span></div>
+      <div class="tp-grid">
+        <div class="blk c-8">
+          <h3>公交通勤 <small>本地通勤结果 · 11月30日 计算 · 只有公交计入参考分</small></h3>
+          <div class="leg-row"><b>公司 · 中关村软件园</b><span class="min num">18<small style="font:500 12px var(--font-ui)"> 分钟</small></span><small class="num">步行 640m · 换乘 1 次 · 约 ¥3 · 4.2km</small></div>
+          <div class="leg-row"><b>学校 · 清华大学东门</b><span class="min num">12<small style="font:500 12px var(--font-ui)"> 分钟</small></span><small class="num">步行 820m · 换乘 0 次 · 约 ¥2 · 2.6km</small></div>
+          <div class="d-actions"><div class="seg" role="group" aria-label="通勤方式"><button aria-pressed="true">公交</button><button aria-pressed="false">步行</button><button aria-pressed="false">骑行</button><button aria-pressed="false">驾车</button></div><button class="btn btn-sm" type="button">重新计算</button></div>
+        </div>
+        <div class="blk c-4">
+          <h3>生活圈</h3>
+          <p class="num" style="font:34px/1 var(--font-display)">7.6<small style="font:500 13px var(--font-ui);color:var(--muted)"> / 10</small></p>
+          <p class="note">解析位置：成府路华清嘉园（置信度 0.92）。结果仅供参考。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="detail-notes" aria-labelledby="tp5">
+      <div class="tp-title"><h2 id="tp5">笔记</h2><span class="hash">#detail-notes</span></div>
+      <div class="tp-grid">
+        <div class="blk c-5">
+          <h3>细分感受 <small>平均 4.0</small></h3>
+          <div class="rate-row"><b>采光</b><span class="num">5 / 5</span></div>
+          <div class="rate-row"><b>安静</b><span class="num">4 / 5</span></div>
+          <div class="rate-row"><b>装修</b><span class="num">3 / 5</span></div>
+          <div class="d-actions"><button class="btn btn-sm" type="button">保存</button></div>
+        </div>
+        <div class="blk c-7">
+          <h3>笔记 <small>只能追加，新的在前</small></h3>
+          <ul class="notes-list" style="padding:0">
+            <li><time>11月28日 16:02</time>房东说可以把旧沙发搬走</li>
+            <li><time>11月28日 15:40</time>主卧窗台角有一小块霉斑，已拍照</li>
+            <li><time>11月26日 21:15</time>楼下有快递柜，晚上 10 点后安静</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看房 · HouseFolio 设计样张</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="m-shell">
+  <div class="m-top">
+    <a class="brand" href="portfolio.html" aria-label="HouseFolio 首页"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word" style="font-size:20px">HouseFolio</span></a>
+    <div style="display:flex;gap:2px">
+      <button class="icon-btn" aria-label="搜索"><svg class="icon"><use href="icons.svg#search"/></svg></button>
+      <button class="icon-btn" aria-label="设置"><svg class="icon"><use href="icons.svg#gear"/></svg></button>
+    </div>
+  </div>
+
+  <p class="today-date num">12月2日 周三 · 15:50</p>
+  <h1 class="today-title">今天去看 3 套</h1>
+
+  <section class="now" aria-label="下一场看房">
+    <div class="now-head">
+      <span class="tag t6">06</span>
+      <div>
+        <p class="now-when"><b>40 分钟后</b> · 16:30 约了管家</p>
+        <p class="now-title">亮马桥 · 使馆区开间</p>
+        <p class="now-sub num">¥8,900/月 · 45㎡ · 离上一套 25 分钟</p>
+      </div>
+    </div>
+    <div class="now-actions">
+      <button><svg class="icon"><use href="icons.svg#nav"/></svg>导航过去</button>
+      <button><svg class="icon"><use href="icons.svg#checklist"/></svg>开始验房</button>
+      <button><svg class="icon"><use href="icons.svg#camera"/></svg>拍照</button>
+    </div>
+  </section>
+
+  <div class="section-h"><h2>今天的路线</h2><a href="#">在地图上看</a></div>
+  <ol class="route" style="list-style:none;padding:0">
+    <li class="stop" data-done="true" style="--c:var(--tag-4);--next:var(--tag-6)">
+      <div class="stop-time num">14:00<small>已看</small></div>
+      <div class="stop-rail"><span class="tag tag-sm t4">04</span></div>
+      <div class="stop-card">
+        <p class="stop-title">双井 · 富力城精装两居</p>
+        <p class="stop-meta num"><span class="rating star"><svg class="icon"><use href="icons.svg#star"/></svg></span><span>看后 3/5 · 已拍 12 张</span></p>
+      </div>
+    </li>
+    <li class="stop" data-next="true" style="--c:var(--tag-6);--next:var(--tag-1)">
+      <div class="stop-time num">16:30<small>下一站</small></div>
+      <div class="stop-rail"><span class="tag tag-sm t6">06</span></div>
+      <div class="stop-card">
+        <p class="stop-title">亮马桥 · 使馆区开间</p>
+        <p class="stop-meta num"><span>¥8,900</span><span>看前提醒：问能否养猫</span></p>
+      </div>
+    </li>
+    <li class="stop" style="--c:var(--tag-1)">
+      <div class="stop-time num">19:00<small>晚上</small></div>
+      <div class="stop-rail"><span class="tag tag-sm t1">01</span></div>
+      <div class="stop-card">
+        <p class="stop-title">望京 · 花家地北里两居</p>
+        <p class="stop-meta num"><span>¥6,500</span><span>中介 王先生</span></p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="section-h"><h2>等你处理</h2></div>
+  <div class="todo">
+    <div class="todo-item">
+      <span class="stack"><span class="tag tag-xs t4">04</span></span>
+      <p>双井这套还没写感受<small>趁记忆还新鲜，30 秒写完</small></p>
+      <button class="btn btn-sm">写感受</button>
+    </div>
+    <div class="todo-item">
+      <span class="stack"><span class="tag tag-xs t3">03</span><span class="tag tag-xs t7">07</span><span class="tag tag-xs t8">08</span></span>
+      <p>3 套新收藏还没筛<small>一次看一套，左划排除、右划优先</small></p>
+      <button class="btn btn-sm">筛一遍</button>
+    </div>
+  </div>
+</div>
+
+<nav class="dock" aria-label="主导航">
+  <a href="portfolio.html"><svg class="icon"><use href="icons.svg#list"/></svg>房源</a>
+  <a href="#" aria-current="page"><svg class="icon"><use href="icons.svg#calendar"/></svg>看房</a>
+  <a href="#" class="dock-add" aria-label="添加房源"><svg class="icon"><use href="icons.svg#plus"/></svg></a>
+  <a href="parts.html"><svg class="icon"><use href="icons.svg#compare"/></svg>比较</a>
+  <a href="#"><svg class="icon"><use href="icons.svg#map"/></svg>地图</a>
+</nav>
+</body>
+</html>
