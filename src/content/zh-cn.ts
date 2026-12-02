@@ -1563,3 +1563,5 @@ export const detailDeleteCopy = { more: "更多", backup: "先导出备份" } as
 export const settingsTagCopy = {
   title: "房签编号", summary: (assigned: number, next: number) => "已分配 " + assigned + " 个 · 下一个 #" + String(next).padStart(2, "0"),
 } as const;
+
+export const intakeTagToast = (label: string) => "已收藏 · " + label + " 号";

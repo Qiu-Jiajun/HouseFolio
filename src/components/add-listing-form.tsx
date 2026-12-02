@@ -1,8 +1,10 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { tagLabel } from "@/lib/keytag/tag-numbers";
+import { useToast } from "@/components/ui/toast";
 import { QuickPasteIntakePanel } from "./quick-paste-intake-panel";
-import { quickPasteIntakeCopy as copy } from "@/content/zh-cn";
+import { quickPasteIntakeCopy as copy, intakeTagToast } from "@/content/zh-cn";
 import { cacheOrStartCommute, type IntakePreview } from "@/lib/lbs/auto-commute";
 import type { ListingIntakeDraft, ResolvedPoiCandidate } from "@/types/listing-intake";
 import Link from "next/link";
@@ -197,6 +199,7 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
   focusOnMount:boolean; onContinue:(message:string)=>void;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<FormField, string>>
   >({});
@@ -381,7 +384,8 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       } else {
         const id = "listing-" + crypto.randomUUID();
         const listing:Listing = { ...fields, id, status: "draft", createdAt: new Date().toISOString() };
-        saveLocalListing(listing);
+        const saved = saveLocalListing(listing);
+        if (saved?.tagNo !== undefined) toast(intakeTagToast(tagLabel(saved.tagNo)));
         const cached = cacheOrStartCommute(listing, previewRef.current);
         if (continuous || compact) onContinue(copy.saved+"「"+listing.title+"」 · "+(cached ? copy.cached : copy.background));
         else router.push("/portfolio/" + encodeURIComponent(id));

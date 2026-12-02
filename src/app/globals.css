@@ -582,3 +582,5 @@ body:has(.kt-tray) .kt-footer { margin-bottom: 96px; }
   .kt-info { margin: 0 0 6px; }.kt-info p:first-child { display: flex; align-items: center; min-height: 44px; width: auto; font-size: 12px; }
   .kt-info p + p { display: none; }
 }
+
+.kt-toast:not(:empty) { position: fixed; z-index: 45; top: 76px; left: 50%; transform: translateX(-50%); border-radius: 24px; padding: 11px 20px; background: var(--night); color: white; box-shadow: var(--shadow-float); font-weight: 600; pointer-events: none; }
