@@ -2,7 +2,8 @@
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { DecisionPreferencesEditor } from "./decision-preferences-editor";
-import { decisionLabels, inspectionCopy } from "@/content/zh-cn";
+import { getTagSummary } from "@/lib/local-store/listing-tags";
+import { decisionLabels, inspectionCopy, settingsTagCopy } from "@/content/zh-cn";
 import { CITY_CONFIGS, DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { getSelectedCityCode, saveUserPreferences } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
@@ -35,6 +36,7 @@ export function SettingsLocalDataPanel() {
   const [snapshot, setSnapshot] = useState<LocalHouseFolioDataExport | null>(
     null,
   );
+  const [tagSummary, setTagSummary] = useState<ReturnType<typeof getTagSummary> | null>(null);
   const [city, setCity] = useState(DEFAULT_CITY_CODE);
   const [message, setMessage] = useState("");
   const [messageTone, setMessageTone] = useState<MessageTone>("success");
@@ -50,6 +52,7 @@ export function SettingsLocalDataPanel() {
   function refreshSnapshot() {
     setSnapshot(getLocalHouseFolioDataSnapshot());
     setCity(getSelectedCityCode());
+    setTagSummary(getTagSummary());
   }
 
   function showSuccess(nextMessage: string) {
@@ -160,7 +163,7 @@ export function SettingsLocalDataPanel() {
         </div>
       ) : null}
 
-      <details className="hf-panel"><summary>{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
+      <details id="search" open className="hf-panel scroll-mt-20"><summary className="min-h-11 cursor-pointer py-2">{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
       <section className="hf-panel">
         <label htmlFor="search-city" className="block text-xl font-semibold">{zhCN.cityPreferences.label}</label>
         <div className="mt-3 flex items-center gap-3">
@@ -253,6 +256,7 @@ export function SettingsLocalDataPanel() {
         <h2 className="text-xl font-semibold">{uiCopy.dataOverview}</h2>
         {snapshot ? (
           <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+            {tagSummary && <div className="border-b pb-3"><dt className="hf-muted text-sm">{settingsTagCopy.title}</dt><dd className="mt-2 font-semibold">{settingsTagCopy.summary(tagSummary.assigned, tagSummary.next)}</dd></div>}
             {snapshot.items.map((item) => (
               <div key={item.key} className="border-b border-[#e2dfd2] pb-3">
                 <dt className="hf-muted text-sm">

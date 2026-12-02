@@ -795,7 +795,7 @@ export const zhCN = {
   "settingsLocalDataPanel": {
     "messages": {
       "exportStarted": "本地 HouseFolio 数据导出已开始。",
-      "clearConfirm": "确认清除当前浏览器中的所有 HouseFolio 本地数据吗？这会移除当前设备保存的房源、笔记、评分、看房记录、通勤位置与结果、租金地图样本和本地状态标记。",
+      "clearConfirm": "确认清除当前浏览器中的所有 HouseFolio 本地数据吗？这会移除当前设备保存的房源、笔记、评分、看房记录、通勤位置与结果、租金地图样本和本地状态标记。清除后编号从 01 开始。",
       "clearDialogTitle": "确认清除本机数据？",
       "clearDialogConfirm": "确认清除",
       "clearDialogCancel": "取消",
@@ -1559,3 +1559,7 @@ export const keytagCopy = {
 } as const;
 
 export const detailDeleteCopy = { more: "更多", backup: "先导出备份" } as const;
+
+export const settingsTagCopy = {
+  title: "房签编号", summary: (assigned: number, next: number) => "已分配 " + assigned + " 个 · 下一个 #" + String(next).padStart(2, "0"),
+} as const;
