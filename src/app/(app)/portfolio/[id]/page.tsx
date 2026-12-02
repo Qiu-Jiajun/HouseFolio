@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { AppNav } from "@/components/app-nav";
-import { ComplianceFooter } from "@/components/compliance-footer";
 import { ListingDetailView } from "@/components/listing-detail-view";
 import { zhCN } from "@/content/zh-cn";
 
@@ -16,9 +14,8 @@ export default async function ListingDetailPage({
   const { id } = await params;
 
   return (
-    <main className="hf-warm-scope hf-page">
+    <div className="hf-warm-scope">
       <section className="mx-auto max-w-6xl">
-        <AppNav />
 
         <div className="mb-6">
           <Link
@@ -30,9 +27,7 @@ export default async function ListingDetailPage({
         </div>
 
         <ListingDetailView listingId={id} />
-
-        <ComplianceFooter />
       </section>
-    </main>
+    </div>
   );
 }

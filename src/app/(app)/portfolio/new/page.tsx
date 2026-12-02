@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { AddListingForm } from "@/components/add-listing-form";
-import { AppNav } from "@/components/app-nav";
-import { ComplianceFooter } from "@/components/compliance-footer";
 import { zhCN } from "@/content/zh-cn";
 
 export default function NewListingPage() {
   return (
-    <main className="hf-warm-scope hf-page">
+    <div className="hf-warm-scope">
       <section className="mx-auto max-w-4xl">
-        <AppNav />
 
         <Link
           href="/portfolio"
@@ -32,9 +29,7 @@ export default function NewListingPage() {
         <div className="mt-8">
           <AddListingForm />
         </div>
-
-        <ComplianceFooter />
       </section>
-    </main>
+    </div>
   );
 }

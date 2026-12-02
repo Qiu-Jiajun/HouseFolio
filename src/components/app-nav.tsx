@@ -3,71 +3,53 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  HomeMobileNav,
-  type HomeNavIconType,
-} from "@/components/home-mobile-nav";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { useEffect, useState } from "react";
+import { CommandPalette } from "@/components/command-palette";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { shellCopy as copy, uiCopy } from "@/content/zh-cn";
 
-const navItems: { href: string; label: string; icon: HomeNavIconType }[] = [
-  { href: "/", label: zhCN.nav.home, icon: "home" },
-  { href: "/portfolio", label: zhCN.nav.portfolio, icon: "home" },
-  { href: "/rent-map", label: zhCN.nav.rentMap, icon: "map" },
-  { href: "/compare", label: zhCN.nav.compare, icon: "compare" },
-  { href: "/viewing-log", label: zhCN.nav.viewingLog, icon: "note" },
-  { href: "/contract-review", label: zhCN.nav.contractReview, icon: "shield" },
-  { href: "/settings", label: zhCN.nav.settings, icon: "settings" },
+const routes: { href: string; label: string; icon: IconName }[] = [
+  { href: "/portfolio", label: copy.portfolio, icon: "portfolio" },
+  { href: "/viewing-log", label: copy.viewing, icon: "calendar" },
+  { href: "/compare", label: copy.compare, icon: "compare" },
+  { href: "/rent-map", label: copy.map, icon: "map" },
 ];
 
-export function AppNav({ home = false }: { home?: boolean }) {
-  const pathname = usePathname();
-  const active = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
-  const current = navItems.find((item) => active(item.href));
-  const copy = zhCN.home.referenceHero;
-  return (
-    <>
-      <header className={home ? "hf-nav hf-nav-home" : "hf-nav"}>
-        <Link href="/" aria-label={uiCopy.homeLink} className="hf-brand">
-          <Image
-            src="/images/phase-8a/housefolio-logo-icon-large.png"
-            alt=""
-            width={44}
-            height={40}
-            sizes="44px"
-          />
-          <span
-            style={{
-              fontFamily:
-                '"Segoe Script", "Brush Script MT", "Snell Roundhand", "Apple Chancery", Georgia, serif',
-            }}
-          >
-            HouseFolio
-          </span>
-        </Link>
-        <nav aria-label={copy.mobileNavMenuLabel} className="hf-desktop-nav">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active(item.href) ? "page" : undefined}
-              className="hf-nav-link"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hf-mobile-nav">
-          <span className="hf-current-module">{current?.label}</span>
-          <HomeMobileNav
-            items={navItems}
-            menuLabel={copy.mobileNavMenuLabel}
-            openLabel={copy.mobileNavOpenLabel}
-            closeLabel={copy.mobileNavCloseLabel}
-          />
-        </div>
-      </header>
-      <span id="page-content" tabIndex={-1} className="sr-only" />
-    </>
-  );
+export function AppNav() {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  const current = (href: string) => (path === href || path.startsWith(href + "/")) ? "page" : undefined;
+  const dockLink = (route: typeof routes[number]) => <Link key={route.href} href={route.href} aria-current={current(route.href)}><Icon name={route.icon} />{route.label}</Link>;
+  return <>
+    <header className="kt-bar"><div className="kt-bar-inner">
+      <Link className="kt-brand" href="/" aria-label={uiCopy.homeLink} aria-current={current("/")}>
+        <Image src="/brand/keytag.svg" width={30} height={36} alt="" />HouseFolio
+      </Link>
+      <nav className="kt-links" aria-label={copy.nav}>{routes.map(route =>
+        <Link key={route.href} href={route.href} aria-current={current(route.href)}>{route.label}</Link>
+      )}</nav>
+      <div className="kt-actions">
+        <button type="button" className="kt-search" aria-label={copy.search} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="search" /><span>{copy.searchHint}</span><kbd>Ctrl K</kbd></button>
+        <Link href="/contract-review" className="kt-contract" aria-current={current("/contract-review")}><Icon name="contract" /><span className="kt-short">{copy.contractShort}</span><span className="kt-long">{copy.contract}</span></Link>
+        <Link href="/settings" aria-label={copy.settings} aria-current={current("/settings")}><Icon name="settings" /></Link>
+        <Link href="/portfolio/new" className="kt-add hf-button hf-button-primary"><Icon name="plus" />{copy.add}</Link>
+      </div>
+    </div></header>
+    <nav aria-label={copy.nav} className="kt-dock">
+      {routes.slice(0, 2).map(dockLink)}
+      <Link className="kt-dock-add" href="/portfolio/new" aria-label={copy.add}><Icon name="plus" /></Link>
+      {routes.slice(2).map(dockLink)}
+    </nav>
+    {open && <CommandPalette onClose={() => setOpen(false)} />}
+  </>;
 }

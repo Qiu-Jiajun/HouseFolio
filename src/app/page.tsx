@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ShellStartup } from "@/components/shell/startup";
 import { AppNav } from "@/components/app-nav";
 import { zhCN } from "@/content/zh-cn";
 
@@ -67,13 +68,13 @@ function CapabilityIcon({ index }: { index: number }) {
 
 export default function Home() {
   return (
-    <main
+    <><AppNav /><ShellStartup><main
       id="main-content"
       tabIndex={-1}
       className="min-h-dvh bg-[#f6f1e7] text-[#242424]"
     >
       <section className="mx-auto min-h-dvh max-w-[1672px] overflow-hidden border border-[#d7d1c8] bg-[#fbfaf6] shadow-[0_26px_80px_rgba(73,57,36,0.14)] sm:rounded-[22px]">
-        <AppNav home />
+
 
         <section className="relative flex min-h-[calc(100dvh-80px)] flex-col bg-[#fbfaf6] pb-8 lg:min-h-[calc(100dvh-80px)]">
           <Image
@@ -214,6 +215,6 @@ export default function Home() {
           </div>
         </section>
       </section>
-    </main>
+    </main></ShellStartup></>
   );
 }

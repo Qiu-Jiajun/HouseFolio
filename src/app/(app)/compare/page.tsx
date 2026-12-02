@@ -1,6 +1,4 @@
-import { AppNav } from "@/components/app-nav";
 import { CompareSelectedListingsPanel } from "@/components/compare-selected-listings-panel";
-import { ComplianceFooter } from "@/components/compliance-footer";
 import { compareRouteCopy } from "@/content/zh-cn";
 
 type ComparePageSearchParams = {
@@ -29,9 +27,8 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
   const selectedIds = parseListingIds(params?.ids);
 
   return (
-    <main className="hf-warm-scope hf-page">
+    <div className="hf-warm-scope">
       <section className="mx-auto w-full max-w-6xl">
-        <AppNav />
 
         <div className="">
           <p className="text-sm font-medium hf-muted">
@@ -49,9 +46,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
         <div className="mt-8">
           <CompareSelectedListingsPanel selectedIds={selectedIds} />
         </div>
-
-        <ComplianceFooter />
       </section>
-    </main>
+    </div>
   );
 }

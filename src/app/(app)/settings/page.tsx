@@ -1,5 +1,3 @@
-import { AppNav } from "@/components/app-nav";
-import { ComplianceFooter } from "@/components/compliance-footer";
 import { SettingsLocalDataPanel } from "@/components/settings-local-data-panel";
 import { SettingsPhotoDataPanel } from "@/components/settings-photo-data-panel";
 import { WorkLocationSettingsPanel } from "@/components/work-location-settings-panel";
@@ -7,9 +5,8 @@ import { zhCN } from "@/content/zh-cn";
 
 export default function SettingsPage() {
   return (
-    <main className="hf-warm-scope hf-page">
+    <div className="hf-warm-scope">
       <div className="mx-auto max-w-5xl">
-        <AppNav />
 
         <div className="mb-8 ">
           <p className="mb-3 text-sm font-medium hf-muted">
@@ -26,9 +23,7 @@ export default function SettingsPage() {
           <SettingsLocalDataPanel />
           <SettingsPhotoDataPanel />
         </div>
-
-        <ComplianceFooter />
       </div>
-    </main>
+    </div>
   );
 }

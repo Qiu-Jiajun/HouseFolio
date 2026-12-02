@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" className={`h-full antialiased ${digits.variable}`}>
       <body className="min-h-full flex flex-col font-sans">
-        <a className="hf-skip hf-button hf-button-primary" href="#page-content">
+        <a className="hf-skip hf-button hf-button-primary" href="#main-content">
           {uiCopy.skip}
         </a>
         {children}

@@ -1533,3 +1533,9 @@ export const contractUpgradeCopy = {
     localExample: "上海示例：《上海市住房租赁条例》列出合同一般应载明的当事人和房屋设施信息。其他城市可查所在地规定。",
   },
 } as const;
+
+export const shellCopy = {
+  nav: "主导航", portfolio: "房源", viewing: "看房", compare: "比较", map: "地图",
+  settings: "设置", contract: "签约检查", contractShort: "合同", add: "添加房源",
+  search: "搜索房源", searchHint: "搜索房源、区域或 #编号", noMatches: "没有找到匹配的房源", close: "关闭",
+} as const;
