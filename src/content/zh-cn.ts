@@ -1489,6 +1489,7 @@ export const contractUpgradeCopy = {
   noneMissing: "已识别到六类约定。请结合合同逐项核对内容。",
   selectHint: "勾选要带去现场的短问题。只有点击保存时，选中的条目才会写入房源。",
   emptyChecklist: "暂无签前待办，可在合同检查页勾选并保存。", openReview: "前往合同检查", clear: "清除这套房的签前待办",
+  clearConfirmTitle: "清除这套房的签前待办？", clearConfirmBody: "已保存的追问和核验项会全部删除，勾选进度也会丢失，此操作不能撤销。", clearConfirmAction: "全部清除", clearConfirmCancel: "取消",
   invalid: "签前待办数据格式无效。", failed: "操作未完成，请检查浏览器权限后重试。", noListings: "请先添加一套候选房源。",
   rules: {
     policy_clearance_no_compensation: ["清退或拆迁时的费用约定", "请确认搬离期限、未使用租金和搬迁费用如何结算。", "提前写清搬迁和剩余租金的结算方式，有助于估算临时搬家的支出。"],

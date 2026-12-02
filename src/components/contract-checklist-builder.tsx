@@ -59,7 +59,7 @@ export function ContractChecklistBuilder({ text, findings, ai }: Props) {
       <button type="button" className="hf-button" disabled={!checked.length} onClick={download}>{copy.download}</button>
     </div>
     <label className="block">{copy.listing}
-      <select className="hf-input" value={hasTarget ? target : ""} onChange={e => setTarget(e.target.value)}>
+      <select className="hf-field" value={hasTarget ? target : ""} onChange={e => setTarget(e.target.value)}>
         <option value="">{listings.length ? copy.pick : copy.noListings}</option>
         {listings.map(listing => <option value={listing.id} key={listing.id}>{listing.title}</option>)}
       </select>

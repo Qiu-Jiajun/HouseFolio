@@ -84,4 +84,7 @@ export function deleteLocalListing(listingId: string): void {
   );
 
   window.localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(nextListings));
+  // Notify after the row is gone: deleteListingCompletely calls this last, so the
+  // final change event is observed with the listing already removed.
+  notifyListingChange();
 }

@@ -164,7 +164,7 @@ export function SettingsLocalDataPanel() {
       <section className="hf-panel">
         <label htmlFor="search-city" className="block text-xl font-semibold">{zhCN.cityPreferences.label}</label>
         <div className="mt-3 flex items-center gap-3">
-          <select id="search-city" className="hf-input" value={city}
+          <select id="search-city" className="hf-field" value={city}
             onChange={event => saveUserPreferences({ selectedCityCode: event.target.value })}>
             {CITY_CONFIGS.map(option => <option key={option.code} value={option.code}>{option.name}</option>)}
           </select>

@@ -376,6 +376,7 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       if (initial) {
         updateLocalListing(initial.id, fields);
         editor.reset(version());
+        setIsSaving(false);
         onSaved?.();
       } else {
         const id = "listing-" + crypto.randomUUID();

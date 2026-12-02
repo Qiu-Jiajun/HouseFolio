@@ -480,7 +480,7 @@ export function ContractReviewPanel() {
           )}
         </div>
       </div>
-      {hasText && <ContractChecklistBuilder key={contractText} text={contractText} findings={findings} ai={aiOutput} />}
+      {hasText && <ContractChecklistBuilder text={contractText} findings={findings} ai={aiOutput} />}
     </section>
   );
 }

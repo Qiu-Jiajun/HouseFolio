@@ -219,7 +219,7 @@ export function ListingPhotoPanel({
           <input
             type="file"
             multiple
-            accept="image/*,.heic,.heif"
+            accept="image/*"
             className="sr-only"
             disabled={isSaving}
             aria-label={`${zhCN.listingPhotoPanel.actions.addPhoto} - ${listingTitle}`}

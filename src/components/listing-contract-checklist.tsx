@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { contractUpgradeCopy as copy } from "@/content/zh-cn";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { getListingContractChecklist, toggleContractChecklistItem, clearListingContractChecklist, type ContractChecklistItem } from "@/lib/local-store/listing-contract-checklists";
 
 export function ListingContractChecklist({ listingId }: { listingId: string }) {
   const [items, setItems] = useState<ContractChecklistItem[]>([]);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   useEffect(() => {
     const refresh = () => setItems(getListingContractChecklist(listingId));
     const timer = window.setTimeout(refresh, 0);
@@ -26,7 +28,16 @@ export function ListingContractChecklist({ listingId }: { listingId: string }) {
     </label>) : <p>{copy.emptyChecklist}</p>}
     <div className="flex flex-wrap gap-3">
       <Link className="hf-button" href="/contract-review">{copy.openReview}</Link>
-      {items.length > 0 && <button className="hf-button" type="button" onClick={() => clearListingContractChecklist(listingId)}>{copy.clear}</button>}
+      {items.length > 0 && <button className="hf-button" type="button" onClick={() => setConfirmingClear(true)}>{copy.clear}</button>}
     </div>
+    <ConfirmDialog
+      isOpen={confirmingClear}
+      title={copy.clearConfirmTitle}
+      description={copy.clearConfirmBody}
+      confirmLabel={copy.clearConfirmAction}
+      cancelLabel={copy.clearConfirmCancel}
+      onCancel={() => setConfirmingClear(false)}
+      onConfirm={() => { clearListingContractChecklist(listingId); setConfirmingClear(false); }}
+    />
   </section>;
 }

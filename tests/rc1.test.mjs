@@ -172,3 +172,13 @@ test("工作地点写入、备份导入和本机清空会通知两个设置视�
     stopOverview();
   }
 });
+test("B5：deleteLocalListing 自身发出通知，且通知时房源已删除", async () => {
+  listings.saveLocalListing(draft);
+  await new Promise(r => setTimeout(r, 0));
+  let fired = 0, stillThere;
+  window.addEventListener("housefolio-updated", () => { fired += 1; stillThere = listings.loadLocalListings().some(l => l.id === draft.id); });
+  listings.deleteLocalListing(draft.id);
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(fired, 1);
+  assert.equal(stillThere, false);
+});
