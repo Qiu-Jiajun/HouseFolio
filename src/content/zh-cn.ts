@@ -1539,3 +1539,21 @@ export const shellCopy = {
   settings: "设置", contract: "签约检查", contractShort: "合同", add: "添加房源",
   search: "搜索房源", searchHint: "搜索房源、区域或 #编号", noMatches: "没有找到匹配的房源", close: "关闭",
 } as const;
+
+export const keytagCopy = {
+  segments: { active: "进行中", prioritized: "优先", rejected: "已排除" },
+  progress: { unscheduled: "待约看", scheduled: "已约看", viewed: "已看房" },
+  incomplete: "待补全", rated: "看后评分", expected: "期待值", reference: "参考分",
+  layoutMissing: "户型待补充", commuteMissing: "通勤待补充", areaMissing: "面积待补充",
+  locationMissing: "位置待补充", rentMissing: "租金待补充",
+  number: (label: string) => label + " 号", yuan: (n: number) => "¥" + n.toLocaleString("zh-CN"),
+  pick: (tag: string, title: string) => "加入比较：" + tag + " 号 " + title,
+  others: (n: number) => "另有 " + n + " 项",
+  summary: (n: number, m: number) => n + " 套在考虑（其中 " + m + " 套优先）",
+  tray: "比较托盘", clear: "清空", removeHint: "已选房签，点击移除",
+  compareCount: (n: number) => "比较 " + n + " 套", filter: "筛选", edit: "编辑", apply: "查看结果",
+  cards: "卡片", list: "列表", view: "视图", segment: "按去留筛选", noPrefs: "尚未设置",
+  budgetCap: (n: number) => "真实月均 ≤¥" + n.toLocaleString("zh-CN"),
+  commuteCap: (n: number) => "通勤 ≤" + n + " 分钟",
+  columns: { tag: "房签", title: "标题", district: "区域", rent: "月租", real: "真实月均", commute: "通勤", progress: "进度", rating: "我的评分", warning: "告警" },
+} as const;

@@ -23,7 +23,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const href = (id: string) => "/portfolio/" + encodeURIComponent(id);
   return <Modal open titleId="kt-search-title" onClose={onClose}>
     <h2 id="kt-search-title" className="hf-title">{copy.search}</h2>
-    <input className="hf-field my-4" type="search" data-modal-autofocus aria-label={copy.search} placeholder={copy.searchHint}
+    <input className="hf-field my-4" type="text" inputMode="search" role="searchbox" data-modal-autofocus aria-label={copy.search} placeholder={copy.searchHint}
       value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => {
         if (e.key === "Enter" && !isImeEnter(e.nativeEvent) && matches[0]) {
           e.preventDefault(); onClose(); router.push(href(matches[0].id));

@@ -1,438 +1,176 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
-import { AddListingForm } from "./add-listing-form";
-import { quickPasteIntakeCopy as intakeCopy } from "@/content/zh-cn";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { subscribeToListingChanges } from "@/lib/local-store/change-events";
-import { useRouter } from "next/navigation";
-import { ListingDeleteConfirmationDialog } from "@/components/listing-delete-confirmation-dialog";
-import { DecisionPreferencesEditor } from "./decision-preferences-editor";
-import { decisionLabels } from "@/content/zh-cn";
-import { ListingCard } from "@/components/listing-card";
-import { portfolioCompareSelectionCopy, zhCN, uiCopy } from "@/content/zh-cn";
-import {
-  filterListings,
-  type PortfolioFilters,
-  sortListings,
-  type ListingSortKey,
-  type ListingStatusFilter,
-} from "@/lib/algorithm/portfolio";
+import { useSearchParams } from "next/navigation";
+import { AddListingForm } from "./add-listing-form";
+import { cardFacts, ListingCardV3, PickBox, type CardEntry } from "./listing-card-v3";
+import { makePortfolioCoverCache } from "./listing-cover";
+import { CompareTray } from "./compare-tray";
+import { SegmentedFilter, type PortfolioSegment } from "./ui/segmented-filter";
+import { Icon } from "./ui/icon";
+import { KeyTag } from "./ui/key-tag";
+import { Modal } from "./ui/modal";
+import { decisionLabels, decisionPreferencesCopy as prefsCopy, keytagCopy as copy, quickPasteIntakeCopy as intake, shellCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { filterListings, sortListings, type ListingSortKey, type PortfolioFilters } from "@/lib/algorithm/portfolio";
+import { portfolioSegmentCounts } from "@/lib/keytag/listing-axes";
+import { createVersionedSnapshotStore } from "@/lib/keytag/versioned-snapshot";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
-import { deleteListingCompletely } from "@/lib/local-store/listing-deletion";
-import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
-import type { Listing } from "@/types/listing";
+import { getListingViewingRecords } from "@/lib/local-store/listing-viewing-records";
+import { getUserPreferences, type UserDecisionPreferences } from "@/lib/local-store/user-preferences";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 
-const statusOptions: {
-  value: ListingStatusFilter;
-  label: string;
-}[] = [
-  { value: "all", label: zhCN.portfolioList.statusOptions.all },
-  { value: "draft", label: zhCN.portfolioList.statusOptions.draft },
-  { value: "watching", label: zhCN.portfolioList.statusOptions.watching },
-  { value: "visited", label: zhCN.portfolioList.statusOptions.visited },
-  { value: "shortlisted", label: zhCN.portfolioList.statusOptions.shortlisted },
-  { value: "rejected", label: zhCN.portfolioList.statusOptions.rejected },
-];
+function readPortfolio() {
+  try {
+    const listings = getAllClientListings();
+    const tags = getListingTagMap(listings);
+    const records = new Map(getListingViewingRecords().map(record => [record.listingId, record]));
+    const entries = new Map(listings.map(listing => [listing.id, { listing, tag: tags.get(listing.id)!, record: records.get(listing.id) ?? null }]));
+    return { listings, entries, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };
+  } catch { return "error" as const; }
+}
+const store = createVersionedSnapshotStore(readPortfolio, subscribeToListingChanges);
+const cf = zhCN.portfolioFilters;
+const sortOptions = zhCN.portfolioList.sortOptions;
+const columns = Object.keys(copy.columns) as (keyof typeof copy.columns)[];
+type Column = typeof columns[number];
 
-const sortOptions: {
-  value: ListingSortKey;
-  label: string;
-}[] = [
-  {
-    value: "createdAtDesc",
-    label: zhCN.portfolioList.sortOptions.createdAtDesc,
-  },
-  { value: "rentAsc", label: zhCN.portfolioList.sortOptions.rentAsc },
-  { value: "rentDesc", label: zhCN.portfolioList.sortOptions.rentDesc },
-  { value: "commuteAsc", label: zhCN.portfolioList.sortOptions.commuteAsc },
-  { value: "scoreDesc", label: zhCN.portfolioList.sortOptions.scoreDesc },
-];
+function changeQuery(name: string, values: string[]) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(name);
+  values.forEach(value => url.searchParams.append(name, value));
+  window.history.replaceState(null, "", url);
+}
 
-const maxCompareSelection = 4;
-const minCompareSelection = 2;
+function preferenceSummary(p: UserDecisionPreferences) {
+  return [p.maxMonthlyCost && copy.budgetCap(p.maxMonthlyCost), p.maxCommuteMinutes && copy.commuteCap(p.maxCommuteMinutes),
+    p.requireCivilUtilities && prefsCopy.requireCivilUtilities, p.requireElevator && prefsCopy.requireElevator, p.excludeSublease && prefsCopy.excludeSublease
+  ].filter(Boolean).join(" · ") || copy.noPrefs;
+}
+
+function Loading() {
+  return <div className="kt-grid" aria-busy="true" aria-label={uiCopy.loading}><div className="hf-skeleton" /><div className="hf-skeleton" /><span className="sr-only" role="status">{uiCopy.loading}</span></div>;
+}
+
+function TableView({ entries, picked, toggle, sort, setSort }: {
+  entries: CardEntry[]; picked: string[]; toggle: (id: string) => void;
+  sort: { column: Column; descending: boolean } | null; setSort: (column: Column) => void;
+}) {
+  const rows = entries.map(entry => {
+    const { listing, tag } = entry;
+    const facts = cardFacts(entry);
+    const real = facts.rent.kind === "rent" ? facts.rent.realMonthly ?? facts.rent.rent : undefined;
+    const values = { tag: tag.no, title: listing.title, district: listing.district || undefined, rent: listing.rent, real,
+      commute: listing.commuteMinutes, progress: facts.progress, rating: facts.rating, warning: listing.vetoReasons?.length ?? 0 };
+    return { entry, facts, values };
+  });
+  if (sort) rows.sort((a, b) => {
+    const x = a.values[sort.column], y = b.values[sort.column];
+    if (x === undefined) return y === undefined ? 0 : 1;
+    if (y === undefined) return -1;
+    const delta = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN");
+    return sort.descending ? -delta : delta;
+  });
+  return <div className="kt-table-scroll" tabIndex={0} role="region" aria-label={copy.list}><table className="kt-table">
+    <thead><tr><th>{shellCopy.compare}</th>{columns.map(k => <th key={k} aria-sort={sort?.column === k ? sort.descending ? "descending" : "ascending" : undefined}>
+      <button type="button" onClick={() => setSort(k)}>{copy.columns[k]} {sort?.column === k ? sort.descending ? "↓" : "↑" : "↕"}</button></th>)}</tr></thead>
+    <tbody>{rows.map(({ entry, facts, values }) => <tr key={entry.listing.id} data-listing-id={entry.listing.id}>
+      <td><PickBox entry={entry} selected={picked.includes(entry.listing.id)} disabled={picked.length >= 4 && !picked.includes(entry.listing.id)} onPick={toggle} /></td>
+      <td><KeyTag tag={entry.tag} small /></td><td><Link href={facts.href}>{entry.listing.title}</Link></td><td>{values.district || "—"}</td>
+      <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}</td>
+      <td>{facts.progress}{facts.axes.incomplete && " · " + copy.incomplete}{facts.axes.decision !== "considering" && " · " + copy.segments[facts.axes.decision]}</td>
+      <td>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : "—"}</td>
+      <td>{values.warning > 0 && <span className="kt-table-warning" title={entry.listing.vetoReasons?.[0]}><Icon name="warning" /><span className="sr-only">{entry.listing.vetoReasons?.[0]}</span></span>}</td>
+    </tr>)}</tbody>
+  </table></div>;
+}
+
+function Workbench() {
+  const search = useSearchParams();
+  const [attempt, setAttempt] = useState(0);
+  const source = useMemo(() => attempt === 0 ? store : createVersionedSnapshotStore(readPortfolio, subscribeToListingChanges), [attempt]);
+  const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
+  const data = snapshot && snapshot !== "error" ? snapshot : null;
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [segment, setSegment] = useState<PortfolioSegment>("active");
+  const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
+  const [tableSort, setTableSort] = useState<{ column: Column; descending: boolean } | null>(null);
+  const [criteria, setCriteria] = useState<PortfolioFilters>({});
+  const [matchesOnly, setMatchesOnly] = useState(false);
+  const [cache, setCache] = useState(makePortfolioCoverCache);
+  useEffect(() => {
+    const refreshCovers = () => setCache(makePortfolioCoverCache());
+    window.addEventListener("focus", refreshCovers);
+    return () => { window.removeEventListener("focus", refreshCovers); cache.clear(); };
+  }, [cache]);
+  const listView = search.get("view") === "list";
+  const rawPicks = search.getAll("pick");
+  const ids = rawPicks.flatMap(raw => data?.entries.has(raw) ? [raw] : raw.split(","));
+  const picked = [...new Set(ids.filter(id => data?.entries.has(id)))].slice(0, 4);
+  const normalized = JSON.stringify(picked);
+  const needsPrune = !!data && (ids.length !== picked.length || ids.some((id, i) => id !== picked[i]));
+  useEffect(() => { if (needsPrune) changeQuery("pick", JSON.parse(normalized)); }, [needsPrune, normalized]);
+  function toggle(id: string) {
+    if (picked.includes(id)) changeQuery("pick", picked.filter(p => p !== id));
+    else if (picked.length < 4) changeQuery("pick", [...picked, id]);
+  }
+  const filtered = filterListings(data?.listings ?? [], criteria).filter(l => (
+    segment === "rejected" ? l.status === "rejected" : segment === "prioritized" ? l.status === "shortlisted" : l.status !== "rejected"
+  ) && (!matchesOnly || !l.vetoReasons?.length));
+  const visible = sortListings(filtered, sortKey);
+  const rents = visible.flatMap(l => l.rent === undefined ? [] : [l.rent]);
+  const average = rents.length ? copy.yuan(Math.round(rents.reduce((sum,r) => sum + r, 0) / rents.length)) : zhCN.common.pending;
+  const districts = [...new Set(data?.listings.map(l => l.district).filter(Boolean))].sort();
+  const filterCount = Object.values(criteria).filter(v => v !== "" && v !== undefined && v !== false).length + Number(matchesOnly);
+  const update = (patch: PortfolioFilters) => setCriteria(c => ({ ...c, ...patch }));
+  const reset = () => { setCriteria({}); setMatchesOnly(false); };
+  const prefs = data && preferenceSummary(data.preferences);
+  return <section className="kt-workbench">
+    <header className="kt-heading"><div><h1>{shellCopy.portfolio}</h1>
+      {data && <p>{copy.summary(data.counts.active, data.counts.prioritized)}</p>}
+    </div><div className="kt-view" role="group" aria-label={copy.view}>
+      <button id="kt-cards-view" type="button" aria-label={copy.cards} title={copy.cards} aria-pressed={!listView} onClick={() => changeQuery("view", [])}><Icon name="grid" /></button>
+      <button type="button" aria-label={copy.list} title={copy.list} aria-pressed={listView} onClick={() => changeQuery("view", ["list"])}><Icon name="list" /></button>
+    </div></header>
+    <div className="kt-intake"><button className="hf-button" type="button" aria-expanded={quickOpen} aria-label={quickOpen ? intake.close : intake.heading} title={quickOpen ? intake.close : intake.heading} aria-controls="kt-intake" onClick={() => setQuickOpen(!quickOpen)}><Icon name="paste" /><span>{quickOpen ? intake.close : intake.heading}</span></button></div>
+    <div id="kt-intake">{quickOpen && <AddListingForm compact />}</div>
+    {snapshot === null ? <Loading /> : !data ? <div className="hf-panel"><p role="alert">{uiCopy.loadError}</p><button className="hf-button" type="button" onClick={() => setAttempt(a => a + 1)}>{uiCopy.retry}</button></div> :
+      !data.listings.length ? <div className="kt-empty"><Icon name="plan" /><h2>{uiCopy.emptyTitle}</h2><p>{uiCopy.emptyBody}</p><Link className="hf-button hf-button-primary" href="/portfolio/new">{zhCN.portfolioList.empty.action}</Link></div> :
+      <>
+        <div className="kt-tools">
+          <SegmentedFilter value={segment} onChange={setSegment} counts={data.counts} />
+          <button className="hf-button" type="button" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}><Icon name="filter" />{copy.filter}{filterCount > 0 && " " + filterCount}</button>
+          <label className="kt-sort"><span className="sr-only">{zhCN.portfolioList.controls.sortBy}</span>
+            <select value={sortKey} onChange={e => { setSortKey(e.target.value as ListingSortKey); setTableSort(null); }}>{Object.entries(sortOptions).map(([v,label]) => <option key={v} value={v}>{label}</option>)}</select></label>
+        </div>
+        <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}</p>
+          <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p></div>
+        <Modal open={filterOpen} titleId="kt-filter-title" onClose={() => setFilterOpen(false)}>
+          <section className="kt-filter"><h2 id="kt-filter-title">{copy.filter}</h2>
+            <label>{cf.keyword}<input data-modal-autofocus className="hf-field" type="text" inputMode="search" role="searchbox" value={criteria.keyword ?? ""} placeholder={cf.keywordHint} onChange={e => update({keyword:e.target.value})} /></label>
+            <label>{cf.budget}<input className="hf-field" type="number" min={0} value={criteria.maxMonthlyCost ?? ""} onChange={e => update({maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined})} /></label>
+            <label>{cf.district}<select className="hf-field" value={criteria.district ?? ""} onChange={e => update({district:e.target.value})}><option value="">{cf.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
+            <label>{cf.rentalType}<select className="hf-field" value={criteria.rentalType ?? ""} onChange={e => update({rentalType:e.target.value as PortfolioFilters["rentalType"]})}><option value="">{cf.all}</option><option value="entire">{cf.entire}</option><option value="shared">{cf.shared}</option></select></label>
+            <div className="kt-filter-checks">
+              <label><input type="checkbox" checked={!!criteria.civilUtilities} onChange={e => update({civilUtilities:e.target.checked})} />{cf.civil}</label>
+              <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => update({elevator:e.target.checked})} />{cf.elevator}</label>
+              <label><input type="checkbox" checked={matchesOnly} onChange={e => setMatchesOnly(e.target.checked)} />{decisionLabels.only}</label>
+            </div>
+            <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p>
+            <div className="kt-filter-actions"><button type="button" className="hf-button" onClick={reset}>{cf.clear}</button><button type="button" className="hf-button hf-button-primary" onClick={() => setFilterOpen(false)}>{copy.apply} ({visible.length})</button></div>
+          </section>
+        </Modal>
+        {!visible.length ? <div className="kt-empty"><h2>{uiCopy.noResults}</h2><p>{uiCopy.noResultsBody}</p><button type="button" className="hf-button" onClick={() => { reset(); setSegment("active"); }}>{uiCopy.resetFilters}</button></div> :
+          listView ? <TableView entries={visible.map(l => data.entries.get(l.id)!)} picked={picked} toggle={toggle} sort={tableSort} setSort={column => setTableSort({column, descending: tableSort?.column === column && !tableSort.descending})} /> :
+          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 entry={data.entries.get(l.id)!} cache={cache}
+            selected={picked.includes(l.id)} disabled={picked.length >= 4 && !picked.includes(l.id)} onPick={toggle} /></div>)}</div>}
+        <CompareTray entries={picked.map(id => data.entries.get(id)!)} onRemove={toggle} onClear={() => changeQuery("pick", [])} />
+      </>}
+  </section>;
+}
 
 export function PortfolioList() {
-  const router = useRouter();
-  const [quickOpen,setQuickOpen] = useState(false);
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [matchesOnly, setMatchesOnly] = useState(false);
-  const [criteria, setCriteria] = useState<PortfolioFilters>({});
-  const filterCopy = zhCN.portfolioFilters;
-  const districts = [...new Set(listings.map(listing => listing.district).filter(Boolean))].sort();
-  function updateFilter(patch: PortfolioFilters) {
-    setCriteria(current => ({ ...current, ...patch }));
-  }
-  const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
-  const [selectedListingIds, setSelectedListingIds] = useState<string[]>([]);
-  const [listingIdPendingDeletion, setListingIdPendingDeletion] = useState<
-    string | null
-  >(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
-
-  useEffect(() => {
-    let isActive = true;
-
-    async function loadListings() {
-      try {
-        await runLegacyMockListingCleanupOnce();
-        if (isActive) setListings(getAllClientListings());
-      } catch {
-        if (isActive) setLoadError(uiCopy.loadError);
-      } finally {
-        if (isActive) setLoaded(true);
-      }
-    }
-
-    void loadListings();
-    const off = subscribeToListingChanges(() => setListings(getAllClientListings()));
-
-    return () => {
-      isActive = false;
-      off();
-    };
-  }, [loadAttempt]);
-
-  function refreshListings() {
-    setListings(getAllClientListings());
-  }
-
-  const visibleListings = useMemo(() => {
-    const filteredListings = filterListings(matchesOnly ? listings.filter(item => !item.vetoReasons?.length) : listings, criteria);
-    return sortListings(filteredListings, sortKey);
-  }, [listings, criteria, sortKey, matchesOnly]);
-
-  const averageVisibleRent = useMemo(() => {
-    const rents = visibleListings.flatMap(item => item.rent === undefined ? [] : [item.rent]);
-    return rents.length ? Math.round(rents.reduce((sum, rent) => sum + rent, 0) / rents.length) : undefined;
-  }, [visibleListings]);
-
-  const shortlistedCount = useMemo(() => {
-    return listings.filter((listing) => listing.status === "shortlisted")
-      .length;
-  }, [listings]);
-
-  const selectedCount = selectedListingIds.length;
-  const canCompare =
-    selectedCount >= minCompareSelection &&
-    selectedCount <= maxCompareSelection;
-
-  function toggleCompareSelection(listingId: string) {
-    setSelectedListingIds((current) => {
-      if (current.includes(listingId)) {
-        return current.filter((id) => id !== listingId);
-      }
-
-      if (current.length >= maxCompareSelection) {
-        return current;
-      }
-
-      return [...current, listingId];
-    });
-  }
-
-  function clearCompareSelection() {
-    setSelectedListingIds([]);
-  }
-
-  function openDeleteDialog(listingId: string) {
-    setDeleteError("");
-    setListingIdPendingDeletion(listingId);
-  }
-
-  function closeDeleteDialog() {
-    if (isDeleting) {
-      return;
-    }
-
-    setListingIdPendingDeletion(null);
-  }
-
-  async function confirmDeleteListing() {
-    if (!listingIdPendingDeletion || isDeleting) {
-      return;
-    }
-
-    setIsDeleting(true);
-    setDeleteError("");
-
-    try {
-      await deleteListingCompletely(listingIdPendingDeletion);
-      setSelectedListingIds((current) =>
-        current.filter((id) => id !== listingIdPendingDeletion),
-      );
-      refreshListings();
-      setListingIdPendingDeletion(null);
-    } catch {
-      setDeleteError(zhCN.listingDetailView.dangerZone.error);
-    } finally {
-      setIsDeleting(false);
-    }
-  }
-
-  function goToCompare() {
-    if (!canCompare) {
-      return;
-    }
-
-    const ids = selectedListingIds
-      .map((id) => encodeURIComponent(id))
-      .join(",");
-    router.push(`/compare?ids=${ids}`);
-  }
-
-  const compareHint =
-    selectedCount === 0
-      ? portfolioCompareSelectionCopy.hints.none
-      : selectedCount === 1
-        ? portfolioCompareSelectionCopy.hints.tooFew
-        : selectedCount >= maxCompareSelection
-          ? portfolioCompareSelectionCopy.hints.maxReached
-          : portfolioCompareSelectionCopy.hints.ready;
-
-  return (
-    <>
-      <div className="hf-page-heading">
-        <div>
-          <h1 className="hf-title">{uiCopy.portfolioTitle}</h1>
-          <p className="hf-muted mt-2 hidden text-sm sm:block">
-            {uiCopy.portfolioSubtitle}
-          </p>
-        </div>
-        <Link
-          href="/portfolio/new"
-          className="hf-button hf-button-primary shrink-0"
-        >
-          <span aria-hidden="true">＋</span>
-          {zhCN.portfolio.actions.addListing}
-        </Link>
-      </div>
-      <div className="mb-4">
-        <button type="button" className="hf-button mb-3" aria-expanded={quickOpen} onClick={()=>setQuickOpen(!quickOpen)}>
-          {quickOpen ? intakeCopy.close : intakeCopy.heading}
-        </button>
-        {quickOpen && <AddListingForm compact />}
-      </div>
-      {!loaded ? (
-        <div
-          aria-busy="true"
-          aria-label={uiCopy.loading}
-          className="grid gap-5 lg:grid-cols-2"
-        >
-          <div className="hf-skeleton" />
-          <div className="hf-skeleton" />
-          <p role="status" className="sr-only">
-            {uiCopy.loading}
-          </p>
-        </div>
-      ) : loadError ? (
-        <div className="hf-panel">
-          <p role="alert" className="hf-error">
-            {loadError}
-          </p>
-          <button
-            className="hf-button mt-4"
-            onClick={() => {
-              setLoaded(false);
-              setLoadError("");
-              setLoadAttempt((v) => v + 1);
-            }}
-          >
-            {uiCopy.retry}
-          </button>
-        </div>
-      ) : listings.length === 0 ? (
-        <div className="hf-panel grid items-center gap-8 sm:grid-cols-2">
-          <Image
-            src="/images/phase-8b/portfolio-hero-cat-nap.png"
-            alt={uiCopy.emptyImage}
-            width={840}
-            height={560}
-            className="w-full rounded-2xl"
-          />
-          <div className="py-4">
-            <h2 className="text-2xl font-semibold">{uiCopy.emptyTitle}</h2>
-            <p className="hf-muted mt-3 text-base leading-7">
-              {uiCopy.emptyBody}
-            </p>
-            <Link
-              href="/portfolio/new"
-              className="hf-button hf-button-primary mt-6"
-            >
-              {zhCN.portfolioList.empty.action}
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <>
-          <details className="hf-panel mb-4"><summary>{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
-          <div className="hf-panel mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label>{filterCopy.keyword}<input className="hf-field" type="search" placeholder={filterCopy.keywordHint}
-              value={criteria.keyword ?? ""} onChange={e => updateFilter({ keyword: e.target.value })} /></label>
-            <label>{filterCopy.budget}<input className="hf-field" type="number" min="0"
-              value={criteria.maxMonthlyCost ?? ""} onChange={e => updateFilter({ maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined })} /></label>
-            <label>{filterCopy.district}<select className="hf-field" value={criteria.district ?? ""}
-              onChange={e => updateFilter({ district: e.target.value })}>
-              <option value="">{filterCopy.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
-            <label>{filterCopy.rentalType}<select className="hf-field" value={criteria.rentalType ?? ""}
-              onChange={e => updateFilter({ rentalType: e.target.value as PortfolioFilters["rentalType"] })}>
-              <option value="">{filterCopy.all}</option><option value="entire">{filterCopy.entire}</option>
-              <option value="shared">{filterCopy.shared}</option></select></label>
-            <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-4">
-              <label><input type="checkbox" checked={!!criteria.civilUtilities} onChange={e => updateFilter({ civilUtilities: e.target.checked })} /> {filterCopy.civil}</label>
-              <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => updateFilter({ elevator: e.target.checked })} /> {filterCopy.elevator}</label>
-              <label><input type="checkbox" checked={matchesOnly} onChange={e => setMatchesOnly(e.target.checked)} /> {decisionLabels.only}</label>
-              <button type="button" className="hf-button" onClick={() => { setCriteria({}); setMatchesOnly(false); }}>{filterCopy.clear}</button>
-            </div>
-          </div>
-          <div className="hf-toolbar">
-            <div className="hf-filters">
-              <label>
-                {zhCN.portfolioList.controls.filterByStatus}
-                <select
-                  className="hf-field"
-                  value={criteria.status ?? "all"}
-                  onChange={(event) =>
-                    updateFilter({ status: event.target.value as ListingStatusFilter })
-                  }
-                >
-                  {statusOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {zhCN.portfolioList.controls.sortBy}
-                <select
-                  className="hf-field"
-                  value={sortKey}
-                  onChange={(event) =>
-                    setSortKey(event.target.value as ListingSortKey)
-                  }
-                >
-                  {sortOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="hf-muted text-sm" role="status">
-              {uiCopy.visible} {visibleListings.length} / {listings.length} ·{" "}
-              {uiCopy.shortlisted} {shortlistedCount}
-              {visibleListings.length > 0 ? (
-                <span className="ml-3 hidden sm:inline">
-                  {uiCopy.average} {averageVisibleRent === undefined ? "待补充" : "¥" + averageVisibleRent.toLocaleString("zh-CN")}
-                </span>
-              ) : null}
-            </p>
-          </div>
-          {deleteError ? (
-            <p role="alert" className="hf-error mb-4">
-              {deleteError}
-            </p>
-          ) : null}
-          {visibleListings.length === 0 ? (
-            <div className="hf-panel py-12 text-center">
-              <h2 className="text-xl font-semibold">{uiCopy.noResults}</h2>
-              <p className="hf-muted mt-3">{uiCopy.noResultsBody}</p>
-              <button
-                className="hf-button mt-5"
-                onClick={() => { setCriteria({}); setMatchesOnly(false); }}
-              >
-                {uiCopy.resetFilters}
-              </button>
-            </div>
-          ) : (
-            <div className="grid items-start gap-5 lg:grid-cols-2">
-              {visibleListings.map((listing) => (
-                <ListingCard
-                  key={listing.id}
-                  listing={listing}
-                  selectable
-                  selected={selectedListingIds.includes(listing.id)}
-                  selectionDisabled={
-                    !selectedListingIds.includes(listing.id) &&
-                    selectedCount >= maxCompareSelection
-                  }
-                  onToggleSelect={toggleCompareSelection}
-                  onDelete={openDeleteDialog}
-                  deleteDisabled={isDeleting}
-                />
-              ))}
-            </div>
-          )}
-          {selectedCount > 0 ? (
-            <div
-              className="hf-compare-bar"
-              aria-label={portfolioCompareSelectionCopy.title}
-            >
-              <div className="min-w-0 flex-1">
-                <p className="mb-2 text-sm font-semibold" role="status">
-                  {compareHint}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {selectedListingIds.map((id) => (
-                    <button
-                      key={id}
-                      className="hf-button max-w-52 !px-3 !py-2 !text-xs"
-                      aria-label={
-                        uiCopy.removeSelection +
-                        "：" +
-                        listings.find((listing) => listing.id === id)?.title
-                      }
-                      onClick={() => toggleCompareSelection(id)}
-                    >
-                      <span className="truncate">
-                        {listings.find((listing) => listing.id === id)?.title}
-                      </span>
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  className="hf-button"
-                  onClick={clearCompareSelection}
-                >
-                  {portfolioCompareSelectionCopy.clearAction}
-                </button>
-                <button
-                  type="button"
-                  className="hf-button hf-button-primary"
-                  disabled={!canCompare}
-                  onClick={goToCompare}
-                >
-                  {portfolioCompareSelectionCopy.compareAction} ({selectedCount}
-                  /4)
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p className="hf-muted mt-5 text-sm">
-              {portfolioCompareSelectionCopy.hints.none}
-            </p>
-          )}
-        </>
-      )}
-      <ListingDeleteConfirmationDialog
-        isOpen={listingIdPendingDeletion !== null}
-        isDeleting={isDeleting}
-        onCancel={closeDeleteDialog}
-        onConfirm={() => {
-          void confirmDeleteListing();
-        }}
-      />
-    </>
-  );
+  return <Suspense fallback={<Loading />}><Workbench /></Suspense>;
 }
