@@ -1,0 +1,47 @@
+[
+  {
+    "path": "/viewing-log",
+    "tagNo": 129,
+    "mainFocused": true
+  },
+  {
+    "path": "/compare",
+    "tagNo": 130,
+    "mainFocused": true
+  },
+  {
+    "path": "/portfolio/m1-l16",
+    "tagNo": 131,
+    "mainFocused": true
+  },
+  {
+    "path": "/",
+    "tagNo": 132,
+    "mainFocused": true
+  },
+  {
+    "path": "/portfolio",
+    "tagNo": 133,
+    "mainFocused": true
+  },
+  {
+    "path": "/settings",
+    "tagNo": 134,
+    "mainFocused": true
+  },
+  {
+    "path": "/rent-map",
+    "tagNo": 135,
+    "mainFocused": true
+  },
+  {
+    "path": "/contract-review",
+    "tagNo": 136,
+    "mainFocused": true
+  },
+  {
+    "path": "/portfolio/new",
+    "tagNo": 137,
+    "mainFocused": true
+  }
+]

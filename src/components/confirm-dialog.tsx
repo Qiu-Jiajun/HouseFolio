@@ -45,6 +45,7 @@ export function ConfirmDialog({
         <button
           type="button"
           autoFocus
+          data-modal-autofocus
           onClick={onCancel}
           disabled={isPending}
           className="hf-button"

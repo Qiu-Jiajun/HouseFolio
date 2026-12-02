@@ -120,7 +120,7 @@ export const zhCN = {
   "nav": {
     "brand": "HouseFolio",
     "home": "首页",
-    "portfolio": "候选房源",
+    "portfolio": "房源",
     "rentMap": "租金地图",
     "compare": "辅助比较",
     "viewingLog": "看房记录",
@@ -138,9 +138,9 @@ export const zhCN = {
     "eyebrow": "HouseFolio · 私人找房决策工作台",
     "titleLine1": "用 LBS、算法与 AI",
     "titleLine2": "让租房决策更清晰。",
-    "description": "HouseFolio 不是房源平台，也不是中介服务。它帮助用户管理自己主动收集的候选房源，并通过三层决策引擎支持空间分析、结构化比较与 AI 辅助解释。",
+    "description": "HouseFolio 不是房源平台，也不是中介服务。它帮助用户管理自己主动收集的房源，并通过三层决策引擎支持空间分析、结构化比较与 AI 辅助解释。",
     "actions": {
-      "openPortfolio": "打开候选房源",
+      "openPortfolio": "打开房源",
       "addListing": "添加房源",
       "settings": "设置"
     },
@@ -153,7 +153,7 @@ export const zhCN = {
       {
         "level": "L2",
         "title": "算法比较层",
-        "description": "处理参考评分、排序与对比，把多套候选房源转化为结构化的辅助判断依据。"
+        "description": "处理参考评分、排序与对比，把多套房源转化为结构化的辅助判断依据。"
       },
       {
         "level": "L3",
@@ -163,17 +163,17 @@ export const zhCN = {
     ],
     "currentPhase": {
       "title": "当前阶段",
-      "body": "当前版本以本地优先方式管理候选房源、通勤锚点、看房记录和签约前检查。结构化数据默认保存在浏览器本地。"
+      "body": "当前版本以本地优先方式管理房源、通勤锚点、看房记录和签约前检查。结构化数据默认保存在浏览器本地。"
     },
     "referenceHero": {
       "script": "Home",
-      "titleLine1": "把候选房源整理成",
+      "titleLine1": "把房源整理成",
       "titleLine2": "更安心的租房决策",
       "description": "记录看房信息，比较通勤与预算，并在签约前检查常见合同风险。",
-      "primaryAction": "添加候选房源",
+      "primaryAction": "添加房源",
       "secondaryAction": "查看我的房源",
       "navItems": [
-        "候选房源",
+        "房源",
         "辅助比较",
         "看房记录",
         "签约前检查",
@@ -203,11 +203,11 @@ export const zhCN = {
     }
   },
   "portfolio": {
-    "eyebrow": "HouseFolio · 候选房源",
-    "title": "把候选房源整理成自己的看房清单",
+    "eyebrow": "HouseFolio · 房源",
+    "title": "把房源整理成自己的看房清单",
     "description": "把你已经在别处找到的房源放到这里，按通勤参考、预算、看房记录和参考评分慢慢整理。HouseFolio 只做本地保存与辅助比较，不发布、不抓取、不撮合。",
     "pills": [
-      "候选房源",
+      "房源",
       "通勤参考",
       "辅助比较",
       "本地保存"
@@ -218,7 +218,7 @@ export const zhCN = {
       "body": "每套房源仍由你自行添加、查看和判断；参考评分只帮助你比较取舍，不代表最终建议。"
     },
     "actions": {
-      "addListing": "添加候选房源",
+      "addListing": "添加房源",
       "openCompare": "查看辅助比较"
     }
   },
@@ -230,7 +230,7 @@ export const zhCN = {
     },
     "controls": {
       "title": "整理当前清单",
-      "description": "按状态和常用维度整理候选房源。参考评分只是辅助比较信号，不代表最终建议，也不会替你做选择。",
+      "description": "按状态和常用维度整理房源。参考评分只是辅助比较信号，不代表最终建议，也不会替你做选择。",
       "shortlisted": "候选",
       "filterByStatus": "按状态筛选",
       "sortBy": "排序方式",
@@ -256,7 +256,7 @@ export const zhCN = {
     "empty": {
       "title": "先把你找到的房源放进清单",
       "description": "你可以把已经在别处看到的房源自行添加到这里，后续再补充通勤参考、辅助比较和看房记录。信息默认本地保存，HouseFolio 不抓取、不发布、不撮合。",
-      "action": "添加候选房源"
+      "action": "添加房源"
     }
   },
   "listingCard": {
@@ -280,10 +280,10 @@ export const zhCN = {
   },
   "addListingPage": {
     "actions": {
-      "backToPortfolio": "返回候选房源"
+      "backToPortfolio": "返回房源"
     },
-    "eyebrow": "HouseFolio · 添加候选房源",
-    "title": "新增一套候选房源",
+    "eyebrow": "HouseFolio · 添加房源",
+    "title": "新增一套房源",
     "description": "先记录房源的基本信息，再逐步补充通勤、照片和看房感受。"
   },
   "locationSuggestionInput": {
@@ -294,7 +294,7 @@ export const zhCN = {
     "mockNotice": "当前显示的是本地模拟候选，不代表真实高德 POI。"
   },
   "addListingForm": {
-    "title": "添加候选房源",
+    "title": "添加房源",
     "description": "房源表单只持久化到浏览器本地；输入位置候选时，查询词会经本站服务端发送给高德。请不要填写手机号、微信号、私人住宅具体门牌号、身份证号或合同信息。",
     "errors": {
       "titleRequired": "请填写房源标题或来源链接。",
@@ -386,13 +386,13 @@ export const zhCN = {
       }
     },
     "actions": {
-      "save": "保存到候选房源",
+      "save": "保存到房源",
       "cancel": "取消"
     }
   },
   "listingDetail": {
     "actions": {
-      "backToPortfolio": "返回候选房源"
+      "backToPortfolio": "返回房源"
     }
   },
   "listingDetailView": {
@@ -400,7 +400,7 @@ export const zhCN = {
     "notFound": {
       "title": "未找到该房源",
       "description": "该房源可能不存在，或浏览器本地数据已经被清除。",
-      "action": "返回候选房源"
+      "action": "返回房源"
     },
     "summaryCards": {
       "monthlyRent": "月租金",
@@ -460,7 +460,7 @@ export const zhCN = {
       "anchorCountSuffix": " 个",
       "resolvedLocations": {
         "title": "本次地址识别结果",
-        "listing": "候选房源",
+        "listing": "房源",
         "anchor": "通勤锚点",
         "precision": "识别层级",
         "heuristicConfidence": "HouseFolio 匹配把握估算",
@@ -586,7 +586,7 @@ export const zhCN = {
   },
   "listingViewingRecordPanel": {
     "title": "看房计划与记录",
-    "description": "记录看房前的期待、提醒，以及看房后的总体评分和真实感受。这些字段与看房记录页使用同一份本机记录。",
+    "description": "记录看房前的期待、提醒，以及看后评分和真实感受。这些字段与看房记录页使用同一份本机记录。",
     "savedMessage": "看房计划与记录已保存到本地。",
     "ratingEmpty": "暂不填写",
     "ratingOptions": [
@@ -598,7 +598,7 @@ export const zhCN = {
     ],
     "fields": {
       "expectedRating": "看房前期待值",
-      "overallRating": "看房后总体评分",
+      "overallRating": "看后评分",
       "preVisitMemo": "看房前提醒",
       "postVisitImpression": "看房后感受",
       "plannedViewingAt": "预计看房时间",
@@ -613,7 +613,7 @@ export const zhCN = {
   "viewingLog": {
     "eyebrow": "HouseFolio · 看房记录",
     "title": "看房计划与记录",
-    "description": "把看房前的提醒、现场照片和真实感受放在一起，帮助你更有条理地回顾候选房源。",
+    "description": "把看房前的提醒、现场照片和真实感受放在一起，帮助你更有条理地回顾房源。",
     "actions": {
       "addListing": "新增房源",
       "editRecord": "编辑记录",
@@ -682,7 +682,7 @@ export const zhCN = {
     "groupCountSuffix": " 套",
     "card": {
       "expectedRating": "期待值",
-      "overallRating": "总体评分",
+      "overallRating": "看后评分",
       "rent": "租金",
       "commute": "通勤摘要",
       "recordSummary": "提醒或感受",
@@ -726,7 +726,7 @@ export const zhCN = {
       "fields": {
         "status": "状态",
         "expectedRating": "看房前期待值",
-        "overallRating": "看房后总体评分",
+        "overallRating": "看后评分",
         "preVisitMemo": "看房前提醒",
         "postVisitImpression": "看房后感受",
         "plannedViewingAt": "预计看房时间",
@@ -746,7 +746,7 @@ export const zhCN = {
     },
     "empty": {
       "title": "当前筛选下没有房源",
-      "description": "你可以切换筛选条件，或先新增候选房源后再记录看房计划。"
+      "description": "你可以切换筛选条件，或先新增房源后再记录看房计划。"
     }
   },
   "workLocationSettingsPanel": {
@@ -818,7 +818,7 @@ export const zhCN = {
       "housefolio:listing-contract-checklists": "签前核对待办",
       "housefolio:photo-categories": "照片分类记录",
       "housefolio:user-preferences": "找房偏好",
-      "housefolio:listings": "用户添加的候选房源",
+      "housefolio:listings": "用户添加的房源",
       "housefolio:listing-notes": "房源笔记",
       "housefolio:listing-ratings": "主观评分",
       "housefolio:listing-status-overrides": "房源状态覆盖",
@@ -1076,23 +1076,23 @@ export const compareRouteCopy = {
   title: "房源横向比较",
   subtitle: "比较已选房源的预算、通勤和看房感受，梳理需要进一步确认的事项。",
   noSelectionTitle: "当前还没有选择要比较的房源",
-  noSelectionBody: "请先回到候选房源页，选择 2–4 套候选房源后再进入横向比较。本次选择只用于当前比较流程，不会保存为本地记录。",
+  noSelectionBody: "请先回到房源页，选择 2–4 套房源后再进入横向比较。本次选择只用于当前比较流程，不会保存为本地记录。",
   tooFewTitle: "至少需要选择 2 套房源",
-  tooFewBody: "横向比较需要至少 2 套候选房源。当前有效选择不足，请回到候选房源页重新选择 2–4 套候选房源。",
+  tooFewBody: "横向比较需要至少 2 套房源。当前有效选择不足，请回到房源页重新选择 2–4 套房源。",
   tooManyTitle: "最多支持同时比较 4 套房源",
-  tooManyBody: "为了保持比较结果清晰，最多同时比较 4 套房源。请回到候选房源页减少选择数量后再进入。",
+  tooManyBody: "为了保持比较结果清晰，最多同时比较 4 套房源。请回到房源页减少选择数量后再进入。",
   readyTitle: "已收到待比较房源",
-  readyBody: "当前页面已识别 URL 中的临时选择结果，并会基于本机候选房源生成结构化横向比较。",
+  readyBody: "当前页面已识别 URL 中的临时选择结果，并会基于本机房源生成结构化横向比较。",
   selectedCountPrefix: "当前待比较数量",
   selectedCountSuffix: "套",
-  routeOnlyNote: "当前比较只使用本机已有候选房源与临时 URL 选择，不新增本地持久化；AI 辅助解释需要用户确认后才会触发。",
-  returnToPortfolio: "返回候选房源重新选择",
+  routeOnlyNote: "当前比较只使用本机已有房源与临时 URL 选择，不新增本地持久化；AI 辅助解释需要用户确认后才会触发。",
+  returnToPortfolio: "返回房源重新选择",
   referenceNote: "比较结果后续仍将定位为辅助比较，不代表最终推荐。",
 } as const;
 
 export const portfolioCompareSelectionCopy = {
   title: "横向比较",
-  description: "选择 2–4 套候选房源，进入辅助比较页面做结构化横向比较。当前选择只作为本次临时操作，不会保存到本地数据中。",
+  description: "选择 2–4 套房源，进入辅助比较页面做结构化横向比较。当前选择只作为本次临时操作，不会保存到本地数据中。",
   selectedPrefix: "已选择 ",
   selectedSuffix: " / 4 套",
   compareAction: "比较已选房源",
@@ -1101,7 +1101,7 @@ export const portfolioCompareSelectionCopy = {
   cardSelected: "已选择",
   referenceNote: "横向比较仅用于辅助比较，不代表最终推荐。",
   hints: {
-    none: "请先选择 2–4 套候选房源。",
+    none: "请先选择 2–4 套房源。",
     tooFew: "还需要再选择 1 套房源才能开始比较。",
     ready: "已达到比较条件，可以进入辅助比较页面。",
     maxReached: "已达到最多比较 4 套的上限。你可以取消某套后重新选择。",
@@ -1113,7 +1113,7 @@ export const compareSelectedListingsCopy = {
   title: "结构化比较预览",
   description: "已选房源的资料集中在下表，方便逐项比较。",
   loading: "正在读取本机房源数据…",
-  returnToPortfolio: "返回候选房源重新选择",
+  returnToPortfolio: "返回房源重新选择",
   foundPrefix: "已找到 ",
   foundSuffix: " 套有效房源。",
   missingPrefix: " 另有 ",
@@ -1131,11 +1131,11 @@ export const compareSelectedListingsCopy = {
   },
   empty: {
     noIdsTitle: "当前还没有选择要比较的房源",
-    noIdsBody: "请先回到候选房源页，选择 2–4 套候选房源。",
+    noIdsBody: "请先回到房源页，选择 2–4 套房源。",
     tooManyTitle: "最多支持同时比较 4 套房源",
     tooManyBody: "请减少选择数量后，再回到辅助比较页面查看结构化预览。",
     notEnoughFoundTitle: "有效房源不足 2 套",
-    notEnoughFoundBody: "这些房源可能已被删除，或当前浏览器没有对应本机数据。请回到候选房源页重新选择。",
+    notEnoughFoundBody: "这些房源可能已被删除，或当前浏览器没有对应本机数据。请回到房源页重新选择。",
     noMissingFields: "当前未标记缺失字段。",
     noRiskFlags: "当前未标记风险信号。",
   },
@@ -1144,7 +1144,7 @@ export const compareSelectedListingsCopy = {
 export const compareTableCopy = {
   badge: "横向对比",
   title: "横向对比表",
-  description: "把 2–4 套候选房源按同一组字段横向展开，帮助你从基础信息、通勤、参考评分、用户补充资料和风险信号中做维度拆解。",
+  description: "把 2–4 套房源按同一组字段横向展开，帮助你从基础信息、通勤、参考评分、用户补充资料和风险信号中做维度拆解。",
   dimensionColumn: "比较维度",
   viewDetail: "查看详情",
   boundaryNote: "横向对比表仅用于辅助比较，不代表最终推荐。封面照片仅在本机展示，通勤取自已保存的记录，不新增本地持久化；AI 辅助解释需在下方确认后单独触发。",
@@ -1310,13 +1310,13 @@ export const uiCopy = {
   saved: "已保存到本机", unsaved: "有未保存修改", quickSave: "快速编辑会自动保存到本机",
   leaveTitle: "还有未保存的修改", leaveBody: "保存后再离开，或放弃这次修改。已保存的记录不会受影响。",
   stay: "继续编辑", discard: "放弃修改", saveLeave: "保存并继续",
-  portfolioTitle: "候选房源", portfolioSubtitle: "把每套房的预算、通勤与真实感受放在一起。",
+  portfolioTitle: "房源", portfolioSubtitle: "把每套房的预算、通勤与真实感受放在一起。",
   total: "套房源", visible: "当前显示", average: "平均月租", shortlisted: "候选",
   noResults: "没有符合筛选条件的房源", noResultsBody: "调整条件，或清空筛选查看全部房源。", resetFilters: "清除筛选",
   removeSelection: "取消选择", manage: "管理房源", scoreDetails: "查看参考评分说明",
   emptyImage: "温馨客厅里的猫咪午睡", emptyTitle: "从第一套心动的房源开始", emptyBody: "记下你在其他渠道找到的房源，再慢慢补充照片、通勤和看房感受。",
   detailSections: { overview: "房源概览", cost: "真实成本与居住条件", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },
-  compareNext: "想比较这套房的取舍？", compareNextBody: "回到候选房源，选择 2–4 套进行横向比较，也可以在比较页主动使用 AI 辅助解释。",
+  compareNext: "想比较这套房的取舍？", compareNextBody: "回到房源，选择 2–4 套进行横向比较，也可以在比较页主动使用 AI 辅助解释。",
   compareNextAction: "去选择比较房源",
   required: "必填", optional: "选填", formHint: "带“必填”的信息用于建立房源档案，其他内容可以稍后补充。",
   formErrors: "请检查下方标出的信息。", saving: "正在保存…", rentUnit: "元 / 月", areaUnit: "平方米",
@@ -1327,7 +1327,7 @@ export const uiCopy = {
   technicalDetails: "技术详情：查看本机数据项", dataOverview: "本机数据概览", dangerTitle: "清除本机数据",
   dangerBody: "清除后无法直接恢复。建议先导出需要保留的资料；JSON 文件不包含照片。",
   backupNote: "JSON 备份包含结构化记录，不包含本机照片文件。迁移设备前请另外保留原始照片。",
-  viewingEmptyAction: "添加候选房源", clearGroup: "查看全部分组", savedBefore: "已保存内容",
+  viewingEmptyAction: "添加房源", clearGroup: "查看全部分组", savedBefore: "已保存内容",
 } as const;
 
 export const rentMapCopy = {
@@ -1340,7 +1340,7 @@ export const rentMapCopy = {
   limit: "通勤时间上限", time: "公交出发时间", timeNote: "按当天运营时段查询；不代表精确预测早高峰候车时间。",
   rentalType: "出租方式", entire: "整租", shared: "合租", unknown: "未分类", all: "全部（价格点）",
   budget: "最高月租", layout: "户型包含", age: "样本时间", allDates: "不限时间",
-  source: "数据范围", allSources: "候选房源与导入样本", personal: "我的候选房源", imported: "导入挂牌样本",
+  source: "数据范围", allSources: "房源与导入样本", personal: "我的房源", imported: "导入挂牌样本",
   view: "显示方式", points: "价格点", grid: "租金网格",
   gridNote: "选择整租或合租后显示约500米网格，每格至少3条同类样本；未分类和无数据处不生成网格。颜色表示月租中位数。",
   calculate: "计算上班通勤", stop: "停止计算", onlyReachable: "只看已计算且符合时间的房源",
@@ -1352,10 +1352,10 @@ export const rentMapCopy = {
   importedNote: "导入样本按来源链接追加或更新。这些样本仅反映已记录房源的租金。",
   importTitle: "导入地图样本", example: "下载格式示例（演示数据）", importConfirm: "确认追加样本",
   cancel: "取消", preview: "待导入", demo: "演示数据", empty: "还没有可显示的房源",
-  emptyBody: "添加候选房源并确认位置，或导入带租金、来源、日期和位置的JSON样本。",
+  emptyBody: "添加房源并确认位置，或导入带租金、来源、日期和位置的JSON样本。",
   confirmLocation: "确认房源位置", locationSaved: "位置已保存", selectDetails: "点击价格点或列表查看房源",
   monthly: "元/月", sampleCount: "样本", median: "月租中位数", resetCell: "查看全部结果",
-  collected: "已加入候选房源", collect: "收藏到候选房源", area: "面积（㎡，收藏前补充）",
+  collected: "已加入房源", collect: "收藏到房源", area: "面积（㎡，收藏前补充）",
   detail: "打开房源详情", sourceLink: "查看原始来源", observed: "采集时间", entered: "录入时间",
   failed: "路线查询失败，可重试", mock: "演示路线，不代表真实通勤",
   mapLabel: "租金与通勤地图", mapLoading: "正在加载高德地图…",
@@ -1389,7 +1389,7 @@ export const quickPasteIntakeCopy = {
   aiBusy:"正在补充识别…", aiDone:"补充识别完成", aiUnavailable:"暂时无法使用 AI，仍可手动补充并保存。",
   place:"小区位置", otherPlaces:"切换候选地点", choose:"请选择对应的小区", mock:"模拟", map:"在地图上微调",
   noPlace:"暂时没有可用的落点，可手动填写位置。", minutes:"分钟", noWork:"设置工作地点以预览通勤",
-  rental:"出租方式", entire:"整租", shared:"合租", unknown:"未分类", save:"保存到候选房源",
+  rental:"出租方式", entire:"整租", shared:"合租", unknown:"未分类", save:"保存到房源",
   next:"保存并继续录下一套", saved:"已保存", cached:"通勤已保存", background:"可用时自动补算通勤",
   details:"查看或修改识别字段", preview:"公交 / 地铁", close:"收起快速录入",
 } as const;
@@ -1421,7 +1421,7 @@ export const rc2Copy = {
   modes: { walking: "步行", cycling: "骑行", driving: "驾车", transit: "公交" },
   select: "选择要比较的房源", start: "开始比较", change: "更新对比", choose: "勾选两到四套房源",
   first: "与当前第一套相比", units: ["元/月", "㎡", "分钟"], budget: "临时月预算（元）", budgetDiff: "与月预算相差",
-  costs: "费用与居住条件", conditions: "居住条件", visit: "看后印象与总体评分", transit: "通勤明细",
+  costs: "费用与居住条件", conditions: "居住条件", visit: "看后印象与看后评分", transit: "通勤明细",
   unitPrice: "真实月成本单价（元/㎡）", gaps: ["月成本差额", "面积差额", "通勤差额"],
   mapping: "发送时使用以下代称", alias: (i: number) => "房源 " + String.fromCharCode(65 + i),
   commercial: "商水商电", effective: "计入已知费用与水电估算", insufficient: "关键信息待补充",
@@ -1433,7 +1433,7 @@ export const rc2Copy = {
   },
   rentalType: { entire: "整租", shared: "合租" },
   rentFact: (v: number) => `真实月均约 ¥${v}`, areaFact: (v: number) => `面积 ${v} ㎡`,
-  commuteFact: (v: number) => `通勤 ${v} 分钟`, rating: (v: number) => `总体评分 ${v}/5`,
+  commuteFact: (v: number) => `通勤 ${v} 分钟`, rating: (v: number) => `看后评分 ${v}/5`,
 } as const;
 
 export const decisionLabels = {
@@ -1490,7 +1490,7 @@ export const contractUpgradeCopy = {
   selectHint: "勾选要带去现场的短问题。只有点击保存时，选中的条目才会写入房源。",
   emptyChecklist: "暂无签前待办，可在合同检查页勾选并保存。", openReview: "前往合同检查", clear: "清除这套房的签前待办",
   clearConfirmTitle: "清除这套房的签前待办？", clearConfirmBody: "已保存的追问和核验项会全部删除，勾选进度也会丢失，此操作不能撤销。", clearConfirmAction: "全部清除", clearConfirmCancel: "取消",
-  invalid: "签前待办数据格式无效。", failed: "操作未完成，请检查浏览器权限后重试。", noListings: "请先添加一套候选房源。",
+  invalid: "签前待办数据格式无效。", failed: "操作未完成，请检查浏览器权限后重试。", noListings: "请先添加一套房源。",
   rules: {
     policy_clearance_no_compensation: ["清退或拆迁时的费用约定", "请确认搬离期限、未使用租金和搬迁费用如何结算。", "提前写清搬迁和剩余租金的结算方式，有助于估算临时搬家的支出。"],
     landlord_entry_without_notice: ["出租方入室条件", "哪些情况下可以入室，需要提前多久告知并取得同意？", "入室的时间、通知方式和紧急例外影响承租人的居住安宁。"],

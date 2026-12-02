@@ -493,6 +493,8 @@ body:has(.hf-modal[open]) { overflow: hidden; }
 .kt-info a,.kt-filter p a { display: inline-flex; min-height: 44px; min-width: 44px; justify-content: center; align-items: center; text-decoration: underline; color: var(--brand); }
 .kt-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px 20px; }
 .kt-grid > div { min-width: 0; }
+/* Reserve the first screen while local listings hydrate, including space for the scrollbar. */
+.kt-grid[aria-busy="true"] { min-height: 100dvh; align-content: start; }
 .kt-card { position: relative; display: flex; flex-direction: column; height: 100%; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-card); }
 .kt-card[data-selected=true] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .kt-card:has(.kt-card-link:focus-visible) { outline: 3px solid var(--brand); outline-offset: 3px; }
@@ -538,7 +540,7 @@ body:has(.hf-modal[open]) { overflow: hidden; }
 .kt-empty svg { width: 72px; height: 72px; stroke-width: .8; margin: 0 auto 14px; color: var(--brand); }
 .kt-empty h2,.kt-filter h2 { font-size: 22px; font-weight: 700; }
 .kt-empty p { margin: 8px auto 20px; color: var(--muted); }
-.kt-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.kt-table-scroll { position: relative; max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .kt-table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; white-space: nowrap; }
 .kt-table :is(td,th) { padding-inline: 10px; border-bottom: 1px solid var(--line); }
 .kt-table td { height: 60px; }.kt-table th { font-weight: 600; color: var(--muted); background: var(--sunken); }
@@ -584,3 +586,8 @@ body:has(.kt-tray) .kt-footer { margin-bottom: 96px; }
 }
 
 .kt-toast:not(:empty) { position: fixed; z-index: 45; top: 76px; left: 50%; transform: translateX(-50%); border-radius: 24px; padding: 11px 20px; background: var(--night); color: white; box-shadow: var(--shadow-float); font-weight: 600; pointer-events: none; }
+@media (max-width: 420px) {
+  .kt-tray-tags { flex: 0 0 auto; max-width: 88px; scroll-snap-type: x mandatory; }
+  .kt-tray-tags button { flex: 0 0 44px; scroll-snap-align: start; }
+  .kt-tray-count { margin-inline-end: auto; }
+}
