@@ -1,5 +1,7 @@
 import { deleteCommuteResultsForListing } from "./commute-results";
 import { notifyListingChange } from "./change-events";
+import { getUserPreferences, writeUserPreferencesSilently } from "./user-preferences";
+import { isTagNo, nextTagNo } from "@/lib/keytag/tag-numbers";
 import type { Listing, ListingRentalFields } from "@/types/listing";
 
 const LOCAL_LISTINGS_KEY = "housefolio:listings";
@@ -23,19 +25,40 @@ export function loadLocalListings(): Listing[] {
   }
 }
 
-export function saveLocalListing(listing: Listing) {
+/**
+ * G4 patch 2: returns the listing exactly as stored (with its assigned tagNo), so
+ * the caller can show 「已收藏 · 07 号」. Listing + tagCounter are written first and
+ * a SINGLE notifyListingChange() follows.
+ */
+export function saveLocalListing(listing: Listing): Listing | undefined {
   if (typeof window === "undefined") {
-    return;
+    return undefined;
   }
 
   const currentListings = loadLocalListings();
-  const nextListings = [{ ...listing, updatedAt: new Date().toISOString() }, ...currentListings];
+  const counter = getUserPreferences().tagCounter ?? 0;
+  const tagNo = isTagNo(listing.tagNo) && !currentListings.some(l => l.tagNo === listing.tagNo)
+    ? listing.tagNo
+    : nextTagNo(currentListings, counter);
+  const saved: Listing = { ...listing, tagNo, updatedAt: new Date().toISOString() };
 
-  window.localStorage.setItem(
-    LOCAL_LISTINGS_KEY,
-    JSON.stringify(nextListings)
-  );
+  writeLocalListingsSilently([saved, ...currentListings]);
+  if (tagNo > counter) {
+    try {
+      writeUserPreferencesSilently({ tagCounter: tagNo });
+    } catch {
+      // The listing is already saved with its tagNo, so the save succeeded. The
+      // counter is a derived guard: nextTagNo() also reads max(existing tagNo),
+      // and ensureListingTags() rewrites it on the next load.
+    }
+  }
   notifyListingChange();
+  return saved;
+}
+
+/** Internal batch write (no notify). Callers MUST notify once afterwards. */
+export function writeLocalListingsSilently(listings: Listing[]) {
+  window.localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(listings));
 }
 
 export function clearLocalListings() {

@@ -122,7 +122,8 @@ test("新房源经设置快照、清空和导入完整恢复，历史备份仍�
   const old = parseHouseFolioLocalDataImportJson(JSON.stringify(legacy));
   assert.equal(old.ok, true);
   applyHouseFolioLocalDataImportPayload(old.payload);
-  assert.deepEqual(loadLocalListings(), [base]);
+  // G4: legacy imports are backfilled with tagNo (import has no user-preferences → counter reset, so 1).
+  assert.deepEqual(loadLocalListings(), [{ ...base, tagNo: 1 }]);
 });
 
 test("AI 字段白名单与备份校验拒绝非法枚举、费用、楼层及日期", () => {

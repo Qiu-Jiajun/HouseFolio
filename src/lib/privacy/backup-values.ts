@@ -4,6 +4,7 @@ import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
 import { isMapLocationRef } from "@/types/map-location";
 import { listingRentalFieldValidators } from "@/types/listing";
+import { isTagNo } from "@/lib/keytag/tag-numbers";
 import { parseRentSamples } from "@/lib/rent-map/data";
 import type { ImportableHouseFolioLocalStorageKey } from "./local-data-import";
 
@@ -55,6 +56,8 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
           ["commuteMinutes", "lifeCircleScore", "compositeScore"].some(f => row[f] !== undefined && !Number.isFinite(row[f])) ||
           (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
         const listing = { ...row };
+        // G4 §4.2: an invalid tagNo never fails the import; drop it and backfill later.
+        if (listing.tagNo !== undefined && !isTagNo(listing.tagNo)) delete listing.tagNo;
         if (typeof row.sourceUrl === "string" && row.sourceUrl) {
           if (!isWebUrl(row.sourceUrl)) {
             if (!legacy) return invalid();

@@ -102,10 +102,14 @@ export type Listing = ListingRentalFields & {
   locationRef?: import("./map-location").MapLocationRef;
   rentalType?: "entire" | "shared" | "unknown";
   isDemo?: boolean;
+  /** G4: key-tag number, unique on this device, never reused. Colour is derived at runtime. */
+  tagNo?: number;
   district: string;
   status: ListingStatus;
   commuteMinutes?: number;
   vetoReasons?: string[];
+  /** Derived at read time in C3 priority order; never persisted. */
+  vetoCodes?: import("@/lib/algorithm/veto").VetoViolation["code"][];
   anchorSummary?: string;
   commuteBasis?: string;
   scoreCommuteMinutes?: number;

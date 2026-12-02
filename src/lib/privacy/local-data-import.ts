@@ -1,5 +1,6 @@
 import { notifyListingChange } from "@/lib/local-store/change-events";
 import { normalizeBackupValue } from "./backup-values";
+import { reconcileTagsAfterImport } from "@/lib/local-store/listing-tags";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
   "housefolio:listing-contract-checklists",
   "housefolio:photo-categories",
@@ -186,7 +187,10 @@ export function applyHouseFolioLocalDataImportPayload(
     throw error;
   }
 
-  if (importedKeys.length) notifyListingChange();
+  // G4 §4.3: separate, idempotent, retryable step AFTER the rollback-protected
+  // write. A failure here never rolls back the import (T23).
+  const tags = reconcileTagsAfterImport(importedKeys);
+  if (importedKeys.length && !tags.changed) notifyListingChange();
   return {
     importedKeys,
     skippedKeys,

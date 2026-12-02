@@ -1,5 +1,6 @@
 import { aggregateCommute } from "@/lib/algorithm/commute-aggregation";
 import { evaluateListingVeto } from "@/lib/algorithm/veto";
+import { sortVetoReasons } from "@/lib/keytag/veto-order";
 import { decisionLabels, zhCN } from "@/content/zh-cn";
 import { getUserPreferences } from "./user-preferences";
 import { loadWorkLocations } from "./work-locations";
@@ -48,7 +49,9 @@ function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
       transitDetails: trip && { walkingDistanceMeters: trip.walkingDistanceMeters, transferCount: trip.transferCount, transitCostYuan: trip.transitCostYuan },
       anchorSummary: aggregate.anchors.length >= 2 ? aggregate.anchors.map(a => a.anchorName + " " + a.durationMinutes + zhCN.common.minute).join(" / ") : undefined,
       commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
-      vetoReasons: veto.reasons.map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
+      // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
+      vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
+      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });
 }
