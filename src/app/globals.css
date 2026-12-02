@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: var(--canvas);
+  --foreground: var(--ink);
   --font-sans-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
   --font-serif-stack: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --font-mono-stack: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -16,12 +16,6 @@
   --font-mono: var(--font-mono-stack);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
 
 body {
   background: var(--background);
@@ -239,15 +233,34 @@ body {
 
 /* Product UI tokens. Legacy warm mappings above remain for untouched surfaces. */
 :root {
-  --hf-canvas: #f8f6f0;
-  --hf-surface: #fffdf8;
-  --hf-ink: #28291e;
-  --hf-muted: #68685c;
-  --hf-border: #e2dfd2;
-  --hf-accent: #667139;
-  --hf-accent-hover: #52602d;
-  --hf-soft: #eef1e4;
-  --hf-danger: #8f3029;
+  --canvas: #f3f2ee;
+  --surface: #fffefb;
+  --sunken: #ebeae4;
+  --ink: #1c1d18;
+  --ink-2: #3c3e35;
+  --muted: #66675c;
+  --line: #e2e0d8;
+  --line-strong: #cbc8bc;
+  --brand: #4e5b2a;
+  --brand-hover: #3f4a21;
+  --brand-soft: #e7ebd7;
+  --sprout: #c5d86d;
+  --night: #1c1d18;
+  --danger: #a3332a;
+  --danger-soft: #f8e6e1;
+  --tag-1: #f08a3e; --tag-2: #f2c14e; --tag-3: #5bae7a; --tag-4: #4a86d8;
+  --tag-5: #9b7be0; --tag-6: #ee7fa6; --tag-7: #3fb8b0; --tag-8: #d9654b;
+  --shadow-card: 0 1px 2px #1c1d180d, 0 2px 8px #1c1d1808;
+  --shadow-float: 0 10px 40px #1c1d1840;
+  --hf-canvas: var(--canvas);
+  --hf-surface: var(--surface);
+  --hf-ink: var(--ink);
+  --hf-muted: var(--muted);
+  --hf-border: var(--line);
+  --hf-accent: var(--brand);
+  --hf-accent-hover: var(--brand-hover);
+  --hf-soft: var(--brand-soft);
+  --hf-danger: var(--danger);
 }
 .hf-page { min-height: 100dvh; padding: 24px; background: var(--hf-canvas); color: var(--hf-ink); }
 .hf-container { width: 100%; max-width: 1280px; margin-inline: auto; }
