@@ -1,5 +1,6 @@
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { rentMapCopy } from "@/content/zh-cn";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { resolveCityCode } from "@/lib/lbs/city-config";
 import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
@@ -36,11 +37,12 @@ export async function POST(request: Request) {
     }
     if (body.action !== "commute" || !isMapLocationRef(body.origin) || !isMapLocationRef(body.destination) ||
       !["transit", "driving"].includes(body.mode) ||
-      (body.departureTime && (typeof body.departureTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(body.departureTime))))
+      (body.departureTime !== undefined && !isValidDepartureTime(body.departureTime)))
       return Response.json({ message: "路线参数无效。" }, { status: 400 });
     const result = await calculateCommute({
       origin: body.origin, destination: body.destination, mode: body.mode,
-      city, destinationCity: city, departureTime: body.departureTime || undefined,
+      city, destinationCity: city,
+      departureTime: body.mode === "transit" ? body.departureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME : undefined,
     });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

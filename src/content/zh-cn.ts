@@ -10,6 +10,9 @@ export function transitDetailText(details: TransitDetails) {
   ].filter(Boolean).join(" · ");
 }
 
+const transitTimeNote = (time: string) => `按工作日 ${time} 正常运营线路估算（不含站外排队限流）`;
+const drivingTimeNote = "按当前实时路况估算（不支持未来时段拥堵预测）";
+
 export const zhCN = {
   rateLimited: "请求过于频繁，请稍后再试。",
   cityPreferences: {
@@ -411,7 +414,8 @@ export const zhCN = {
     },
     "l1": {
       "title": "通勤参考",
-      "description": "这里展示通勤时间、已保存的参考通勤结果，以及后续可扩展的生活圈和地图信息。你可主动选择公共交通、步行、骑行或驾车，并通过服务端调用高德计算；生活圈评分和地图可视化仍待后续完善。",
+      transitTimeNote, drivingTimeNote,
+      "description": "选择出行方式和工作地点，可重新计算并保存通勤结果。",
       "commuteTime": "评分用公共交通时间",
       "commuteSource": {
         "listing": "默认参考值",
@@ -1339,7 +1343,7 @@ export const rentMapCopy = {
   work: "工作地点", selectWork: "选择已保存地点", chooseWork: "在地图上确认工作地点",
   saveWork: "位置保存在本机；确认与路线查询会向高德发送必要的位置。",
   mode: "通勤方式", transit: "公交＋地铁", driving: "驾车",
-  limit: "通勤时间上限", time: "公交出发时间", timeNote: "按当天运营时段查询；不代表精确预测早高峰候车时间。",
+  limit: "通勤时间上限", time: "公交出发时间", timeNote: transitTimeNote, drivingTimeNote,
   rentalType: "出租方式", entire: "整租", shared: "合租", unknown: "未分类", all: "全部（价格点）",
   budget: "最高月租", layout: "户型包含", age: "样本时间", allDates: "不限时间",
   source: "数据范围", allSources: "房源与导入样本", personal: "我的房源", imported: "导入挂牌样本",
@@ -1448,6 +1452,9 @@ export const decisionLabels = {
   missingRoute: "通勤路线待补齐", anchors: "各地点通勤",
 } as const;
 export const decisionPreferencesCopy = {
+  departureTime: "默认公交出发时间",
+  transitTimeNote,
+  departureHelp: "修改后，已有房源需重新计算公交路线才会更新已保存的结果。",
   title: "个人底线与通勤偏好",
   description: "符合或超出条件的情况会标在房源上，预算和通勤上限可留空。",
   maxMonthlyCost: "真实月成本上限（元）", maxCommuteMinutes: "通勤上限（分钟）", unlimited: "不限",

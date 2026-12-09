@@ -7,7 +7,8 @@ import {
   upsertCommuteResult,
 } from "@/lib/local-store/commute-results";
 import { ensureAutoTransitCommuteForListing } from "@/lib/lbs/auto-commute";
-import { getSelectedCityCode } from "@/lib/local-store/user-preferences";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
+import { getDefaultCommuteDepartureTime, getSelectedCityCode } from "@/lib/local-store/user-preferences";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import type { MapLocationRef } from "@/types/map-location";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
@@ -127,6 +128,7 @@ export function ListingCommutePanel({
   );
   const [workLocations, setWorkLocations] = useState<WorkLocation[]>([]);
   const [selectedAnchorIds, setSelectedAnchorIds] = useState<string[]>([]);
+  const [departureTime, setDepartureTime] = useState<string>(DEFAULT_COMMUTE_DEPARTURE_TIME);
   const [selectedMode, setSelectedMode] =
     useState<LbsTravelMode>("transit");
   const [resolvedLocations, setResolvedLocations] = useState<
@@ -160,6 +162,7 @@ export function ListingCommutePanel({
     const timeoutId = window.setTimeout(() => {
       const loadedWorkLocations = loadWorkLocations();
 
+      setDepartureTime(getDefaultCommuteDepartureTime());
       setCommuteResults(reloadCommuteResults(listingId));
       setWorkLocations(loadedWorkLocations);
       setSelectedAnchorIds(
@@ -169,6 +172,7 @@ export function ListingCommutePanel({
     }, 0);
 
     const off = subscribeToListingChanges(() => {
+      setDepartureTime(getDefaultCommuteDepartureTime());
       setCommuteResults(reloadCommuteResults(listingId));
       setWorkLocations(loadWorkLocations());
     });
@@ -256,6 +260,7 @@ export function ListingCommutePanel({
           ),
           city: getSelectedCityCode(),
           mode: selectedMode,
+          departureTime: selectedMode === "transit" ? getDefaultCommuteDepartureTime() : undefined,
         }),
       });
 
@@ -299,6 +304,8 @@ export function ListingCommutePanel({
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-400">
         {zhCN.listingDetailView.l1.description}
+        {selectedMode === "transit" && zhCN.listingDetailView.l1.transitTimeNote(departureTime)}
+        {selectedMode === "driving" && zhCN.listingDetailView.l1.drivingTimeNote}
       </p>
 
       <div className="mt-5 grid gap-4 md:grid-cols-3">

@@ -1,3 +1,4 @@
+import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE, findCityConfig } from "@/lib/lbs/city-config";
 import { zhCN } from "@/content/zh-cn";
 import { notifyListingChange } from "./change-events";
@@ -7,6 +8,7 @@ export const USER_PREFERENCES_KEY = "housefolio:user-preferences";
 
 export type UserDecisionPreferences = {
   selectedCityCode?: string;
+  defaultCommuteDepartureTime?: string;
   maxMonthlyCost?: number;
   maxCommuteMinutes?: number;
   requireCivilUtilities?: boolean;
@@ -25,6 +27,10 @@ export function normalizeUserPreferences(input: unknown): UserDecisionPreference
   const row = input as Record<string, unknown>;
   const result: UserDecisionPreferences = {};
   const invalid = () => { throw new Error(zhCN.cityPreferences.invalid); };
+  if (row.defaultCommuteDepartureTime !== undefined) {
+    if (!isValidDepartureTime(row.defaultCommuteDepartureTime)) return invalid();
+    result.defaultCommuteDepartureTime = row.defaultCommuteDepartureTime;
+  }
   const code = row.selectedCityCode;
   if (code !== undefined) {
     if (typeof code !== "string" || findCityConfig(code)?.code !== code) return invalid();
@@ -64,6 +70,10 @@ export function getUserPreferences(): UserDecisionPreferences {
   } catch {
     return {};
   }
+}
+
+export function getDefaultCommuteDepartureTime(): string {
+  return getUserPreferences().defaultCommuteDepartureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME;
 }
 
 export function getSelectedCityCode() {

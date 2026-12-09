@@ -1,3 +1,4 @@
+import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime, getNextWeekdayShanghaiDate } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { rankPoiCandidates } from "./rank-poi";
 import type { ResolvedPoiCandidate } from "@/types/listing-intake";
@@ -310,7 +311,7 @@ function createInputTipsUrl(input: SuggestLocationsInput): string {
   return url.toString();
 }
 
-function createTransitCommuteUrl(input: CalculateCommuteInput): string {
+function createTransitCommuteUrl(input: CalculateCommuteInput, now?: Date): string {
   const url = new URL("https://restapi.amap.com/v3/direction/transit/integrated");
   const city = input.city?.trim() || DEFAULT_CITY_CODE;
 
@@ -321,10 +322,8 @@ function createTransitCommuteUrl(input: CalculateCommuteInput): string {
   url.searchParams.set("cityd", input.destinationCity?.trim() || city);
   url.searchParams.set("extensions", "base");
   url.searchParams.set("strategy", "0");
-  if (input.departureTime) {
-    url.searchParams.set("time", input.departureTime);
-    url.searchParams.set("date", new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date()));
-  }
+  url.searchParams.set("time", isValidDepartureTime(input.departureTime) ? input.departureTime : DEFAULT_COMMUTE_DEPARTURE_TIME);
+  url.searchParams.set("date", getNextWeekdayShanghaiDate(now));
   url.searchParams.set("output", "JSON");
 
   return url.toString();

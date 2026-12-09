@@ -1,5 +1,8 @@
 "use client";
 
+import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
+import { getDefaultCommuteDepartureTime } from "@/lib/local-store/user-preferences";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { getCityConfig } from "@/lib/lbs/city-config";
 import { useSelectedCityCode } from "./use-selected-city";
 import Link from "next/link";
@@ -37,7 +40,8 @@ function CityRentMap({ city }: { city: string }) {
   const [workName, setWorkName] = useState("");
   const [mode, setMode] = useState<MapTravelMode>("transit");
   const [limit, setLimit] = useState(60);
-  const [time, setTime] = useState("08:00");
+  const [time, setTime] = useState<string>(DEFAULT_COMMUTE_DEPARTURE_TIME);
+  const lastDefaultTime = useRef<string | undefined>(undefined);
   const [rentalType, setRentalType] = useState<RentalType | "all">("all");
   const [budget, setBudget] = useState("");
   const [layout, setLayout] = useState("");
@@ -62,15 +66,25 @@ function CityRentMap({ city }: { city: string }) {
   const [filtersOpen, setFiltersOpen] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  function syncDefaultTime() {
+    const value = getDefaultCommuteDepartureTime();
+    if (!controller.current && value !== lastDefaultTime.current) {
+      lastDefaultTime.current = value;
+      setTime(value);
+    }
+  }
+
   function refresh() { setPoints(getRentPoints()); setLocations(loadWorkLocations()); setNow(Date.now()); }
   useEffect(() => {
     const timer = window.setTimeout(() => {
       refresh();
+      syncDefaultTime();
       setFiltersOpen(window.innerWidth > 800);
       const initial = loadWorkLocations().find((location) => isMapLocationRef(location.locationRef));
       if (initial) { setWork(initial.locationRef); setWorkId(initial.id); setWorkName(initial.name); }
     }, 0);
-    return () => { window.clearTimeout(timer); controller.current?.abort(); };
+    const unsubscribe = subscribeToListingChanges(syncDefaultTime);
+    return () => { window.clearTimeout(timer); unsubscribe(); controller.current?.abort(); };
   }, []);
   const basePoints = useMemo(() => points.filter((point) =>
     (rentalType === "all" || point.rentalType === rentalType) &&
@@ -120,7 +134,7 @@ function CityRentMap({ city }: { city: string }) {
         setCache(cacheRef.current); setProgress(index + 1);
         if (index < targets.length - 1) await new Promise((resolve) => window.setTimeout(resolve, 250));
       }
-    } finally { setRunning(false); controller.current = null; }
+    } finally { setRunning(false); controller.current = null; syncDefaultTime(); }
   }
   async function showRange() {
     if (!work) { setMessage(c.noWork); return; }
@@ -176,7 +190,8 @@ function CityRentMap({ city }: { city: string }) {
             <option value="transit">{c.transit}</option><option value="driving">{c.driving}</option></select></label>
           <label>{c.limit}<select aria-label={c.limit} value={limit} disabled={rangeBusy} onChange={(event) => { setLimit(Number(event.target.value)); clearRange(); }}>
             {[60, 90, 120].map((value) => <option key={value} value={value}>{value}分钟</option>)}</select></label>
-          {mode === "transit" && <label>{c.time}<input aria-label={c.time} type="time" value={time} disabled={disabled} onChange={(event) => setTime(event.target.value)} /><span className="hf-rent-help">{c.timeNote}</span></label>}
+          {mode === "transit" && <label>{c.time}<input aria-label={c.time} type="time" value={time} disabled={disabled} onChange={(event) => setTime(event.target.value || getDefaultCommuteDepartureTime())} /><span className="hf-rent-help">{c.timeNote(time)}</span></label>}
+          {mode === "driving" && <p className="hf-rent-help">{c.drivingTimeNote}</p>}
           <label>{c.rentalType}<select aria-label={c.rentalType} value={rentalType} onChange={(event) => { setRentalType(event.target.value as RentalType | "all"); setCellIds(null); }}>
             <option value="all">{c.all}</option><option value="entire">{c.entire}</option><option value="shared">{c.shared}</option><option value="unknown">{c.unknown}</option></select></label>
           <div className="hf-rent-two-fields"><label>{c.budget}<input aria-label={c.budget} type="number" min="0" placeholder="不限" value={budget} onChange={(event) => { setBudget(event.target.value); setCellIds(null); }} /></label>

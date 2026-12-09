@@ -1,5 +1,6 @@
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { zhCN } from "@/content/zh-cn";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
@@ -237,6 +238,13 @@ export async function POST(request: Request) {
     ? body.workLocations
     : [];
 
+  if (body.departureTime !== undefined && !isValidDepartureTime(body.departureTime)) {
+    const response: TransitCommuteResponseBody = {
+      results: [], failures: [createFailure("Invalid departure time.")], resolvedLocations: [],
+    };
+    return NextResponse.json(response, { status: 400 });
+  }
+
   if (!isValidTravelMode(mode)) {
     const response: TransitCommuteResponseBody = {
       results: [],
@@ -367,6 +375,7 @@ export async function POST(request: Request) {
         mode,
         city,
         destinationCity: city,
+        departureTime: mode === "transit" ? body.departureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME : undefined,
         anchorName: workLocation.name,
         listingId: listing.id,
       });

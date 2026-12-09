@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { decisionPreferencesCopy as copy, uiCopy } from "@/content/zh-cn";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
 import { getUserPreferences, saveUserPreferences, type UserDecisionPreferences } from "@/lib/local-store/user-preferences";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
 import type { WorkLocation } from "@/types/work-location";
@@ -37,6 +38,7 @@ export function DecisionPreferencesEditor() {
     }
     try {
       saveUserPreferences({
+        defaultCommuteDepartureTime: String(data.get("defaultCommuteDepartureTime") || DEFAULT_COMMUTE_DEPARTURE_TIME),
         maxMonthlyCost: number("maxMonthlyCost"),
         maxCommuteMinutes: number("maxCommuteMinutes"),
         requireCivilUtilities: data.has("requireCivilUtilities"),
@@ -52,7 +54,7 @@ export function DecisionPreferencesEditor() {
   }
 
   const revision = JSON.stringify([
-    preferences.maxMonthlyCost, preferences.maxCommuteMinutes,
+    preferences.defaultCommuteDepartureTime, preferences.maxMonthlyCost, preferences.maxCommuteMinutes,
     ...requirements.map(key => preferences[key]), preferences.commuteAggregationMode, preferences.primaryAnchorId,
   ]);
   return (
@@ -75,6 +77,11 @@ export function DecisionPreferencesEditor() {
             <input name={key} type="checkbox" defaultChecked={preferences[key] ?? false} />{copy[key]}
           </label>)}
         </div>
+        <label>{copy.departureTime}
+          <input className="hf-field mt-1" name="defaultCommuteDepartureTime" type="time" required
+            defaultValue={preferences.defaultCommuteDepartureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME} />
+          <span className="hf-muted text-sm">{copy.transitTimeNote(preferences.defaultCommuteDepartureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME)}。{copy.departureHelp}</span>
+        </label>
         <label>{copy.mode}
           <select className="hf-field mt-1" name="commuteAggregationMode" defaultValue={preferences.commuteAggregationMode ?? "single_primary"}>
             {modes.map(mode => <option key={mode} value={mode}>{copy.modes[mode]}</option>)}
