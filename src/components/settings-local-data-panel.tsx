@@ -1,4 +1,5 @@
 "use client";
+import { localViewingCopy } from "@/content/zh-cn";
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { DecisionPreferencesEditor } from "./decision-preferences-editor";
@@ -276,6 +277,8 @@ export function SettingsLocalDataPanel() {
         {snapshot && <>
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
             title={inspectionCopy.coverage} labels={{ inspectionChecks: inspectionCopy.title }} />
+          <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
+            title={localViewingCopy.contactCoverage} labels={localViewingCopy.labels} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listings")?.value}
             title={zhCN.rentalTerms.fieldCoverage} labels={zhCN.rentalTerms.fields} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:commute-results")?.value}

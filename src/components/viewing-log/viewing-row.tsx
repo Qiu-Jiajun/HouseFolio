@@ -1,4 +1,6 @@
 "use client";
+import { extractTelHref } from "@/lib/local-store/listing-viewing-records";
+import { localViewingCopy } from "@/content/zh-cn";
 import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import Link from "next/link";
@@ -141,6 +143,7 @@ export function ViewingRow({
         >
           {copy.actions.editRecord}
         </button>
+        {extractTelHref(record?.contactChannel) && <a className="hf-button min-h-11" href={extractTelHref(record?.contactChannel)!}>{localViewingCopy.call}</a>}
         <InspectionLauncher listingId={listing.id} title={listing.title} />
         <Link
           href={`/portfolio/${listing.id}`}

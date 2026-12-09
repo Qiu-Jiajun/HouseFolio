@@ -1,4 +1,5 @@
 "use client";
+import { localViewingCopy } from "@/content/zh-cn";
 
 import { useSelectedCityCode } from "@/components/use-selected-city";
 import Link from "next/link";
@@ -152,7 +153,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
       </div>}
       {currentPreview.length>0 && <div className="flex flex-wrap gap-2" aria-label={copy.preview}>{currentPreview.map(r=><span className={tag} key={r.anchorId}>
         {r.anchorName} · {[r.durationMinutes + copy.minutes, transitDetailText(r)].filter(Boolean).join(" · ")}{r.isMock && " · "+copy.mock}</span>)}</div>}
-      {!anchors.length && <Link className="underline" href="/settings">{copy.noWork}</Link>}
+      {!anchors.length && (parsed?.draft.addressHint || parsed?.draft.communityQuery || addressHint) && <p>{copy.noWork} <Link className="hf-button min-h-11" href="/settings#anchors">{localViewingCopy.addAnchor}</Link></p>}
       {confirm ? <div className="rounded-xl border p-3">
         <p>{copy.previewLabel}</p><pre className="my-2 max-h-40 overflow-auto whitespace-pre-wrap break-all text-sm">{parsed.redactedText.slice(0,3000)}</pre>
         <button type="button" className="hf-button" onClick={askAI}>{copy.confirm}</button>{" "}

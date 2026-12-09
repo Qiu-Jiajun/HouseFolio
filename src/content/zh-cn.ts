@@ -1595,3 +1595,20 @@ export const fieldInspectionCopy = {
   save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
   progress: (n: number) => `第 ${n} / 10 项`, savedPhotos: (n: number) => `已保存 ${n} 张瑕疵照片`,
 } as const;
+
+export const localViewingCopy = {
+  title: "对接人与口头承诺", privacy: "仅存本机 · 永不外发 AI", call: "拨打带看人",
+  labels: { contactName: "带看人称呼", contactChannel: "联系电话或微信号", verbalPromises: "口头承诺" },
+  overview: "概览", viewing: "看房", photos: "照片", commute: "通勤", notes: "笔记", checklist: "签前核对待办",
+  edit: "编辑基础信息", collapse: "收起编辑", compare: "加入比较", addAnchor: "前往设置添加通勤地点",
+  contactCoverage: "带看联系人与口头承诺覆盖情况", demoTry: "先体验示例看板", demoLoad: "载入示例看板", demoClear: "清空示例",
+  demoCleared: "示例看板已清空", demoCount: (n: number) => `当前含 ${n} 套示例房源`,
+  demoPlaces: [
+    ["向阳一居 · 今日待看", "朝阳区", "柳芳北里", "一室一厅"],
+    ["树荫两居 · 已看优先", "海淀区", "双榆树东里", "两室一厅"],
+    ["商务公寓 · 商水商电", "朝阳区", "望京商住公寓", "一室一厅"],
+    ["地铁合租 · 信息待补", "丰台区", "角门西", "次卧"],
+  ],
+  demoAnchor: "示例工作点", demoAddress: "北京国贸", demoMemo: "现场核实采光和窗户隔音",
+  demoWarning: "商水商电，需核实月均支出与预算",
+} as const;

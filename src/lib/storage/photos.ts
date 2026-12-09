@@ -1,3 +1,4 @@
+import { notifyListingChange } from "@/lib/local-store/change-events";
 import { createLocalPhotoProvider } from "@/lib/storage/local-photo-provider";
 import type {
   ListingPhoto,
@@ -11,7 +12,9 @@ const activePhotoProvider = createLocalPhotoProvider();
 export async function saveListingPhoto(
   input: SaveListingPhotoInput,
 ): Promise<ListingPhoto> {
-  return activePhotoProvider.savePhoto(input);
+  const photo = await activePhotoProvider.savePhoto(input);
+  notifyListingChange();
+  return photo;
 }
 
 export async function getListingPhotos(
@@ -39,7 +42,8 @@ export async function getListingPhotoThumbnailBlob(
 }
 
 export async function deleteListingPhoto(photoId: string): Promise<void> {
-  return activePhotoProvider.deletePhoto(photoId);
+  await activePhotoProvider.deletePhoto(photoId);
+  notifyListingChange();
 }
 
 export async function clearListingPhotos(listingId: string): Promise<void> {

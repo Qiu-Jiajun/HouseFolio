@@ -615,3 +615,7 @@ body:has(.hf-inspect) { overflow: hidden; }
   .hf-modal:has(.hf-inspect), .hf-modal:has(.hf-inspect) > .hf-modal-panel { margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; }
   .hf-inspect { min-height: 100%; padding-bottom: env(safe-area-inset-bottom); }
 }
+
+.hf-detail-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; top: 64px; z-index: 5; padding: 3px; border-radius: 14px; background: #eeebe2; }
+.hf-detail-tabs a { min-height: 44px; display: flex; justify-content: center; align-items: center; gap: .2em; white-space: nowrap; }
+.hf-detail-tabs [aria-current] { background: #424d32; color: white; font-weight: 600; border-radius: 11px; }

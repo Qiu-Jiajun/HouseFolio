@@ -10,6 +10,28 @@ export function subscribeToListingChanges(refresh: () => void) {
   };
 }
 
+let batchDepth = 0;
+let pending = false;
+
+function finishBatch() {
+  batchDepth -= 1;
+  if (batchDepth === 0 && pending) {
+    pending = false;
+    notifyListingChange();
+  }
+}
+
+export function batchListingNotifications<T>(write: () => T): T {
+  batchDepth += 1;
+  try { return write(); } finally { finishBatch(); }
+}
+
+export async function batchListingNotificationsAsync<T>(write: () => Promise<T>): Promise<T> {
+  batchDepth += 1;
+  try { return await write(); } finally { finishBatch(); }
+}
+
 export function notifyListingChange() {
+  if (batchDepth > 0) { pending = true; return; }
   queueMicrotask(() => window.dispatchEvent(new Event("housefolio-updated")));
 }

@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { countDemoListings } from "@/lib/local-store/demo-board";
+import { DemoBoardAction } from "./demo-board-action";
 import { TriageDeckModal } from "./triage-deck-modal";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
 import { fieldCopy } from "@/content/zh-cn";
@@ -140,10 +142,11 @@ function Workbench() {
       <button id="kt-cards-view" type="button" aria-label={copy.cards} title={copy.cards} aria-pressed={!listView} onClick={() => changeQuery("view", [])}><Icon name="grid" /></button>
       <button type="button" aria-label={copy.list} title={copy.list} aria-pressed={listView} onClick={() => changeQuery("view", ["list"])}><Icon name="list" /></button>
     </div></header>
+    {data && countDemoListings(data.listings) > 0 && <DemoBoardAction count={countDemoListings(data.listings)} />}
     <div className="kt-intake"><button className="hf-button" type="button" aria-expanded={quickOpen} aria-label={quickOpen ? intake.close : intake.heading} title={quickOpen ? intake.close : intake.heading} aria-controls="kt-intake" onClick={() => setQuickOpen(!quickOpen)}><Icon name="paste" /><span>{quickOpen ? intake.close : intake.heading}</span></button></div>
     <div id="kt-intake">{quickOpen && <AddListingForm compact />}</div>
     {snapshot === null ? <Loading /> : !data ? <div className="hf-panel"><p role="alert">{uiCopy.loadError}</p><button className="hf-button" type="button" onClick={() => setAttempt(a => a + 1)}>{uiCopy.retry}</button></div> :
-      !data.listings.length ? <div className="kt-empty"><Icon name="plan" /><h2>{uiCopy.emptyTitle}</h2><p>{uiCopy.emptyBody}</p><Link className="hf-button hf-button-primary" href="/portfolio/new">{zhCN.portfolioList.empty.action}</Link></div> :
+      !data.listings.length ? <div className="kt-empty"><Icon name="plan" /><h2>{uiCopy.emptyTitle}</h2><p>{uiCopy.emptyBody}</p><Link className="hf-button hf-button-primary" href="/portfolio/new">{zhCN.portfolioList.empty.action}</Link><DemoBoardAction /></div> :
       <>
         {deck && <TriageDeckModal entries={deck} onClose={() => setDeck(null)} />}
         <div className="kt-tools">

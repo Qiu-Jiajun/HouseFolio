@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { localViewingCopy } from "@/content/zh-cn";
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { transitDetailText, zhCN } from "@/content/zh-cn";
@@ -418,7 +420,7 @@ export function ListingCommutePanel({
                     className="peer sr-only"
                   />
                   <span
-                    className={`block rounded-full border px-3 py-2 text-center text-xs font-medium transition peer-focus-visible:ring-2 peer-focus-visible:ring-white peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 ${
+                    className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-2 text-center text-xs font-medium transition peer-focus-visible:ring-2 peer-focus-visible:ring-white peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 ${
                       isSelected
                         ? "border-white bg-white text-slate-950"
                         : "border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-900"
@@ -451,7 +453,7 @@ export function ListingCommutePanel({
             type="button"
             onClick={handleCalculateCommute}
             disabled={!canCalculateCommute}
-            className="rounded-full bg-white px-4 py-2 text-xs font-medium text-slate-950 hover:bg-slate-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+            className="min-h-11 rounded-full bg-white px-4 py-2 text-xs font-medium text-slate-950 hover:bg-slate-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
           >
             {isCalculating
               ? zhCN.listingDetailView.l1.calculating
@@ -467,7 +469,7 @@ export function ListingCommutePanel({
 
         {hasListingAddress && !hasWorkLocations ? (
           <p className="mt-3 rounded-lg border border-red-300/20 bg-[#5f241f] px-3 py-2 text-sm font-medium leading-6 text-[#fff7ed] shadow-sm">
-            {zhCN.listingDetailView.l1.noWorkLocations}
+            {zhCN.listingDetailView.l1.noWorkLocations} <Link className="hf-button min-h-11" href="/settings#anchors">{localViewingCopy.addAnchor}</Link>
           </p>
         ) : null}
 

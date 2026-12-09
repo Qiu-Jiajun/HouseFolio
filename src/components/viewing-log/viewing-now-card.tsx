@@ -1,4 +1,6 @@
 "use client";
+import { extractTelHref } from "@/lib/local-store/listing-viewing-records";
+import { localViewingCopy } from "@/content/zh-cn";
 import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 import Link from "next/link";
 import { fieldCopy, zhCN } from "@/content/zh-cn";
@@ -37,6 +39,7 @@ export function ViewingNowCard({ rows, now, tags, openDrawer }: {
           if (action === "photo") return <Link className="hf-button min-h-11" key={action} href={detail + "#detail-photos"}>{label}</Link>;
           return <button className="hf-button min-h-11" key={action} onClick={() => openDrawer(listing)}>{label}</button>;
         })}
+        {extractTelHref(record?.contactChannel) && <a className="hf-button min-h-11" href={extractTelHref(record?.contactChannel)!}>{localViewingCopy.call}</a>}
         <Link className="hf-button min-h-11" href={detail}>{zhCN.viewingLog.actions.viewDetail}</Link>
       </div>
     </section>;

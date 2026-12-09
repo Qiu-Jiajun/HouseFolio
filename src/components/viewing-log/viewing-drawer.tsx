@@ -1,4 +1,5 @@
 "use client";
+import { contactDraft, ViewingContactFields } from "../listing-viewing-record-panel";
 import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { useRouter } from "next/navigation";
@@ -37,6 +38,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   const [selectedRatings, setSelectedRatings] =
     useState<ListingSubjectiveRatings | null>(null);
   const [drawerStatus, setDrawerStatus] = useState<ListingStatus>("watching");
+  const [contacts, setContacts] = useState(() => contactDraft(null));
   const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
@@ -54,6 +56,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
     setSelectedListing(listing);
     setSelectedRatings(loadListingRatings(listing.id));
     setDrawerStatus(listing.status);
+    setContacts(contactDraft(record));
     setInspectionChecks(record?.inspectionChecks ?? {});
     setExpectedRating(record?.expectedRating?.toString() ?? "");
     setOverallRating(record?.overallRating?.toString() ?? "");
@@ -97,7 +100,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
     setSaveError("");
     try {
       const savedStatus = updateViewingState(selectedListing, drawerStatus, {
-        inspectionChecks,
+        ...contacts, inspectionChecks,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -135,6 +138,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   const isDirty =
     Boolean(selectedListing) &&
     (inspectionItemIds.some(id => (inspectionChecks[id] ?? "na") !== (selectedRecord?.inspectionChecks?.[id] ?? "na")) ||
+      JSON.stringify(contacts) !== JSON.stringify(contactDraft(selectedRecord)) ||
       drawerStatus !== selectedListing?.status ||
       expectedRating !== (selectedRecord?.expectedRating?.toString() ?? "") ||
       overallRating !== (selectedRecord?.overallRating?.toString() ?? "") ||
@@ -236,6 +240,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
                 editor.reset(getViewingDrawerVersion(selectedListing.id));
               }} />
 
+            <ViewingContactFields value={contacts} onChange={setContacts} />
             <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
             <div className="grid gap-5 md:grid-cols-2">

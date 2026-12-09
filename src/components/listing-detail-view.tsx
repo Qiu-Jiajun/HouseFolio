@@ -2,6 +2,11 @@
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ListingDecisionSummary } from "./listing-decision-summary";
+import { localViewingCopy } from "@/content/zh-cn";
+import { getListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
+import { isListingViewed } from "@/lib/local-store/viewing-state";
+import { getListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
+import { getListingPhotos } from "@/lib/storage/photos";
 import { KeyTag } from "@/components/ui/key-tag";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
@@ -238,8 +243,27 @@ function ReferenceScorePanel({ score }: { score: ScoreBreakdown | undefined }) {
   );
 }
 
+const detailTabs = ["overview", "viewing", "photos", "commute", "notes"] as const;
+
 export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const router = useRouter();
+  const [hash, setHash] = useState("");
+  const [photoCount, setPhotoCount] = useState(0);
+  const tab = detailTabs.find(id => "#detail-" + id === hash) ?? "overview";
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    const timer = window.setTimeout(sync, 0);
+    window.addEventListener("hashchange", sync);
+    return () => { clearTimeout(timer); window.removeEventListener("hashchange", sync); };
+  }, [listingId]);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void getListingPhotos(listingId).then(photos => { if (active) setPhotoCount(photos.length); }).catch(() => {}); };
+    refresh();
+    const off = subscribeToListingChanges(refresh);
+    return () => { active = false; off(); };
+  }, [listingId]);
+
   const [listing, setListing] = useState<Listing | null>(null);
   const [scoreBreakdown, setScoreBreakdown] = useState<
     ScoreBreakdown | undefined
@@ -312,9 +336,9 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   if (!listing) {
     return (
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="text-2xl font-semibold text-white">
+        <h1 className="text-2xl font-semibold">
           {zhCN.listingDetailView.notFound.title}
-        </h2>
+        </h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">
           {zhCN.listingDetailView.notFound.description}
         </p>
@@ -328,24 +352,15 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
     );
   }
 
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <section className="min-w-0 space-y-6">
-        <nav
-          aria-label={uiCopy.detailSections.overview}
-          className="hf-section-links"
-        >
-          {Object.entries(uiCopy.detailSections).map(([id, label]) => (
-            <a key={id} href={"#detail-" + id}>
-              {label}
-            </a>
-          ))}
-        </nav>
+  const cost = calculateListingRealCost(listing);
+  const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
+    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0;
+  return <div className="min-w-0 space-y-4">
         <div id="detail-overview" className="hf-panel hf-detail-section">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 text-sm text-slate-500">
-                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
+                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || zhCN.common.pending}
               </p>
               {detailTag && <KeyTag tag={detailTag} />}
               <h1 className="hf-title">{listing.title}</h1>
@@ -362,7 +377,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
                 {zhCN.listingDetailView.summaryCards.monthlyRent}
               </p>
               <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.rent === undefined ? "待补充" : zhCN.common.currencyCny + listing.rent}
+                {listing.rent === undefined ? zhCN.common.pending : zhCN.common.currencyCny + listing.rent}
               </p>
             </div>
 
@@ -385,6 +400,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             </div>
           </div>
 
+          {cost && <p className="mt-3 font-medium">{zhCN.rentalTerms.realMonthlyApprox} ¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}
+            {cost.initialCashflow !== undefined && <> · {zhCN.rentalTerms.upfrontApprox} ¥{cost.initialCashflow.toLocaleString("zh-CN")}</>}</p>}
           {listing.sourceUrl ? (
             <a
               href={listing.sourceUrl}
@@ -397,29 +414,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           ) : null}
         </div>
 
-      <ListingDecisionSummary listing={listing} />
-        <RentalCostPanel listing={listing} />
-        <ListingContractChecklist listingId={listing.id} />
 
-        <button
-          className="hf-button"
-          type="button"
-          aria-expanded={editing}
-          onClick={() => setEditing(!editing)}
-        >
-          {editing ? "收起编辑" : "编辑基础信息"}
-        </button>
-        {editing && (
-          <AddListingForm
-            initial={listing}
-            onCancel={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              refreshListingState(listing.id);
-            }}
-          />
-        )}
-        <ListingStatusPanel
+    <ListingStatusPanel
           listingId={listing.id}
           status={listing.status}
           onStatusChange={(nextStatus) =>
@@ -429,72 +425,53 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             })
           }
         />
-
-        <div id="detail-notes" className="hf-detail-section">
-          <ListingNotesPanel
-            listingId={listing.id}
-            onRatingsSaved={() => {
+    <ListingDecisionSummary listing={listing} />
+    <div className="flex gap-2 flex-wrap">
+      <button className="hf-button min-h-11" type="button" aria-expanded={editing} onClick={() => {
+        window.location.hash = "detail-overview"; setEditing(!editing);
+      }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
+      <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
+    </div>
+    <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
+      {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
+        {localViewingCopy[id]}{id === "photos" && photoCount > 0 && <small> {photoCount}</small>}</a>)}
+    </nav>
+    <div hidden={tab !== "overview"} className="space-y-4">
+      {editing && (
+          <AddListingForm
+            initial={listing}
+            onCancel={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
               refreshListingState(listing.id);
             }}
           />
-        </div>
-
-        <div id="detail-viewing" className="hf-detail-section">
-          <ListingViewingRecordPanel listingId={listing.id} status={listing.status} />
-        </div>
-
-        <div id="detail-photos" className="hf-detail-section">
-          <ListingPhotoPanel
-            listingId={listing.id}
-            listingTitle={listing.title}
-          />
-        </div>
-
-        <div id="detail-commute" className="hf-detail-section">
-          <ListingCommutePanel
-            key={JSON.stringify([listing.id, listing.district, listing.addressHint, listing.locationRef])}
-            listingId={listing.id}
-            listingTitle={listing.title}
-            addressHint={listing.addressHint}
-            locationRef={listing.locationRef}
-            district={listing.district}
-            commuteMinutes={listing.commuteMinutes}
-            commuteSource={listing.commuteSource}
-          />
-        </div>
-
-        <div id="detail-score" className="hf-panel hf-detail-section">
-          <h2 className="text-2xl font-semibold text-white">
+        )}
+      <RentalCostPanel listing={listing} />
+      <details className="hf-panel" open={openChecklist}><summary className="min-h-11 cursor-pointer py-3 font-semibold">{localViewingCopy.checklist}</summary>
+        <ListingContractChecklist listingId={listing.id} /></details>
+        <details open={hash === "#detail-score"} id="detail-score" className="hf-panel hf-detail-section">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">
             {zhCN.listingDetailView.l2.title}
-          </h2>
+          </summary>
           <p className="mt-2 text-sm leading-6 text-slate-400">
             {zhCN.listingDetailView.l2.description}
           </p>
 
           <ReferenceScorePanel score={scoreBreakdown} />
-        </div>
+        </details>
 
         <div className="hf-panel">
           <h2 className="text-xl font-semibold">{uiCopy.compareNext}</h2>
           <p className="hf-muted mt-2 text-sm leading-7">
             {uiCopy.compareNextBody}
           </p>
-          <Link href="/portfolio" className="hf-button mt-4">
+          <Link href={"/portfolio?pick=" + encodeURIComponent(listing.id)} className="hf-button mt-4">
             {uiCopy.compareNextAction}
           </Link>
         </div>
 
-        <details className="hf-panel">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{detailDeleteCopy.more}</summary>
-          <p className="hf-muted mb-3 text-sm">{zhCN.listingDetailView.dangerZone.description}</p>
-          <button type="button" className="hf-button hf-button-danger" disabled={isDeleting}
-            onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}>
-            {zhCN.listingDetailView.dangerZone.deleteButton}
-          </button>
-        </details>
-      </section>
-
-      <aside className="space-y-6 lg:sticky lg:top-6">
+      <aside className="grid gap-5 md:grid-cols-2">
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="text-xl font-semibold text-white">
             {zhCN.listingDetailView.basicInfo.title}
@@ -548,6 +525,50 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
       </aside>
 
+        <details className="hf-panel">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{detailDeleteCopy.more}</summary>
+          <p className="hf-muted mb-3 text-sm">{zhCN.listingDetailView.dangerZone.description}</p>
+          <button type="button" className="hf-button hf-button-danger" disabled={isDeleting}
+            onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}>
+            {zhCN.listingDetailView.dangerZone.deleteButton}
+          </button>
+        </details>
+
+    </div>
+        <div hidden={tab !== "notes"} id="detail-notes" className="hf-detail-section">
+          <ListingNotesPanel
+            listingId={listing.id}
+            onRatingsSaved={() => {
+              refreshListingState(listing.id);
+            }}
+          />
+        </div>
+
+        <div hidden={tab !== "viewing"} id="detail-viewing" className="hf-detail-section">
+          <ListingViewingRecordPanel listingId={listing.id} status={listing.status} />
+        </div>
+
+        <div hidden={tab !== "photos"} id="detail-photos" className="hf-detail-section">
+          {tab === "photos" && <ListingPhotoPanel
+            listingId={listing.id}
+            listingTitle={listing.title}
+          />}
+        </div>
+
+        <div hidden={tab !== "commute"} id="detail-commute" className="hf-detail-section">
+          <ListingCommutePanel
+            key={JSON.stringify([listing.id, listing.district, listing.addressHint, listing.locationRef])}
+            listingId={listing.id}
+            listingTitle={listing.title}
+            addressHint={listing.addressHint}
+            locationRef={listing.locationRef}
+            district={listing.district}
+            commuteMinutes={listing.commuteMinutes}
+            commuteSource={listing.commuteSource}
+          />
+        </div>
+
+
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         isPending={isDeleting}
@@ -565,6 +586,5 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           void confirmDeleteListing();
         }}
       />
-    </div>
-  );
+    </div>;
 }

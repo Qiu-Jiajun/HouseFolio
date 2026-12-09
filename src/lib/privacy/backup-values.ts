@@ -1,3 +1,4 @@
+import { contactLimits } from "@/lib/local-store/listing-viewing-records";
 import { CONTRACT_CHECKLIST_KEY, normalizeContractChecklists } from "@/lib/local-store/listing-contract-checklists";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { isPhotoCategory } from "@/types/listing-photo";
@@ -47,7 +48,7 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (!id(row.listingId) || !id(row.photoId) || !isPhotoCategory(row.category)) return invalid();
         return { listingId: row.listingId, photoId: row.photoId, category: row.category };
       case "housefolio:listings": {
-        if (!id(row.id) || !id(row.title) ||
+        if (!id(row.id) || !id(row.title) || (row.isDemo !== undefined && typeof row.isDemo !== "boolean") ||
           (row.rentalType !== undefined && (typeof row.rentalType !== "string" || !["entire", "shared", "unknown"].includes(row.rentalType))) ||
           !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
           (row.status !== undefined && !statuses.includes(String(row.status))) ||
@@ -83,7 +84,8 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (!id(row.listingId) || !statuses.includes(String(row.status)) || !strings("updatedAt")) return invalid();
         break;
       case "housefolio:listing-viewing-records":
-        if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression") ||
+        if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression", ...Object.keys(contactLimits)) ||
+          Object.entries(contactLimits).some(([field, limit]) => typeof row[field] === "string" && row[field].length > limit) ||
           ["expectedRating", "overallRating"].some(f => row[f] !== undefined && !rating(row[f])) ||
           (row.viewedWithoutTime !== undefined && row.viewedWithoutTime !== true)) return invalid();
         if (row.inspectionChecks !== undefined) {
