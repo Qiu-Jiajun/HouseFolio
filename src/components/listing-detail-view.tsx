@@ -3,6 +3,7 @@
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ListingDecisionSummary } from "./listing-decision-summary";
 import { localViewingCopy } from "@/content/zh-cn";
+import { getListingContractReview } from "@/lib/local-store/listing-contract-reviews";
 import { getListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
 import { getListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
@@ -247,7 +248,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
   const cost = calculateListingRealCost(listing);
   const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
-    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0;
+    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!getListingContractReview(listing.id);
   return <div className="min-w-0 space-y-4">
         <div id="detail-overview" className="hf-panel hf-detail-section">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">

@@ -955,6 +955,22 @@ export const zhCN = {
   }
 } as const;
 
+export const contractDeskCopy = {
+  input:"① 绑定房源与导入合同", local:"② 本地排雷与承诺对账", ai:"③ AI 通俗解读（可选）", checklist:"④ 一页纸门店核对单",
+  loading:"正在读取本机房源…", boundary:"本机处理与发送前确认", localOnly:"仅在本机对账，房源记录与口头承诺不会发送给 AI。",
+  archived:"上次归档审读摘要", delete:"删除本套审读归档", deleteHint:"将清除这套房源的审读摘要，已保存的签前待办仍可查看。", deleted:"审读归档已删除",
+  counts:(h:number,m:number,l:number) => `高风险 ${h} · 需追问 ${m} · 留意 ${l}`,
+  conflicts:(names:string[]) => names.length ? "承诺冲突 · " + names.join("、") : "承诺冲突 0 项",
+  conflictCount:(n:number) => `承诺冲突 ${n} 项`, conflictTitle:"承诺冲突", none:"无",
+  status:{conflict:"冲突", unmentioned:"合同未写明", matched:"已对齐"}, icons:{high:"▲",medium:"◆",low:"○"},
+  ruleCount:(n:number)=>`按 ${n} 条本机规则检查合同，点开命中项可查看依据和签前追问。`,
+  rent:(n:number)=>`月租 ¥${n.toLocaleString("zh-CN")}`, promises:(n:number)=>`已录口头承诺 ${n} 项`,
+  segments:(n:number)=>`查看 ${n} 个合同片段`, clause:(n:number)=>`第 ${n} 条`, all:"全部", filter:"按风险等级筛选",
+  reconcile:"房源承诺对账", noRecorded:"此房源尚未记录可核对的条件。",
+  save:"归档本套审读结论到本机", saved:"已归档结构化结论，合同原文仅在本次会话中。",
+  waiting:"导入或粘贴合同后可选择核对事项。", sheet:"签约前门店核对单", print:"打印 / 存为一页纸门店核对单", unbound:"未绑定房源",
+} as const;
+
 export const contractReviewCopy = {
   badge: "签约前检查",
   title: "先在本机脱敏合同，再确认是否发送",
@@ -1001,9 +1017,9 @@ export const contractReviewCopy = {
     matchedPhrasesLabel: "命中词",
     noLegalBasis: "暂未匹配到明确法规依据标题",
     riskLevelLabels: {
-      high: "高",
-      medium: "中",
-      low: "低",
+      high: "高风险",
+      medium: "需追问",
+      low: "留意",
     },
   },
   aiConfirmation: {
