@@ -514,7 +514,7 @@ export function CompareSelectedListingsPanel({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-2">
                 <div className="rounded-2xl bg-white p-4">
                   <p className="text-xs text-neutral-500">
                     {compareSelectedListingsCopy.fields.area}
@@ -533,14 +533,6 @@ export function CompareSelectedListingsPanel({
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white p-4">
-                  <p className="text-xs text-neutral-500">
-                    {compareSelectedListingsCopy.fields.lifeCircle}
-                  </p>
-                  <p className="mt-2 text-sm font-medium text-neutral-800">
-                    {formatScore(model.lifeCircleScore)}
-                  </p>
-                </div>
               </div>
 
               <div className="mt-4 rounded-2xl bg-white p-4">

@@ -24,14 +24,16 @@ function getBaseClientListings(): Listing[] {
   return applyListingStatusOverrides(loadLocalListings());
 }
 
-function getSubjectiveAverageScore(
-  ratings: ListingSubjectiveRatings | null
+export function getSubjectiveAverageScore(
+  ratings: Pick<ListingSubjectiveRatings, "light" | "quiet" | "decoration"> | null
 ): number | null {
   if (!ratings) {
     return null;
   }
 
-  return (ratings.light + ratings.quiet + ratings.decoration) / 3;
+  const values = [ratings.light, ratings.quiet, ratings.decoration]
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {

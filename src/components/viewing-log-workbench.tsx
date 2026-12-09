@@ -563,15 +563,15 @@ function ReadOnlyRatings({
       <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-[#5f5a50]">
         <span>
           {copy.drawer.subjectiveRatings.light}:{" "}
-          {ratings ? ratings.light : zhCN.common.pending}
+          {ratings?.light ?? zhCN.common.pending}
         </span>
         <span>
           {copy.drawer.subjectiveRatings.quiet}:{" "}
-          {ratings ? ratings.quiet : zhCN.common.pending}
+          {ratings?.quiet ?? zhCN.common.pending}
         </span>
         <span>
           {copy.drawer.subjectiveRatings.decoration}:{" "}
-          {ratings ? ratings.decoration : zhCN.common.pending}
+          {ratings?.decoration ?? zhCN.common.pending}
         </span>
       </div>
     </div>

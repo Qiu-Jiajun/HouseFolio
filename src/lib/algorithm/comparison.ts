@@ -43,11 +43,12 @@ function buildSubjectiveSummary(
     return undefined;
   }
 
-  return {
-    light: subjectiveRatings.light,
-    quiet: subjectiveRatings.quiet,
-    decoration: subjectiveRatings.decoration,
-  };
+  const summary: ComparisonSubjectiveSummary = {};
+  for (const key of ["light", "quiet", "decoration"] as const) {
+    const value = subjectiveRatings[key];
+    if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) summary[key] = value;
+  }
+  return Object.keys(summary).length ? summary : undefined;
 }
 
 function buildCommuteSummaries(
@@ -66,12 +67,12 @@ function buildMissingFields({
   listing,
   trimmedAddress,
   commuteResults,
-  subjectiveRatings,
+  hasAnySubjectiveRating,
 }: {
   listing: Listing;
   trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
-  subjectiveRatings?: ListingSubjectiveRatings;
+  hasAnySubjectiveRating: boolean;
 }): ComparisonMissingField[] {
   const missingFields: ComparisonMissingField[] = [];
 
@@ -103,7 +104,7 @@ function buildMissingFields({
     missingFields.push("referenceScore");
   }
 
-  if (!subjectiveRatings) {
+  if (!hasAnySubjectiveRating) {
     missingFields.push("subjectiveSummary");
   }
 
@@ -116,12 +117,12 @@ function buildRiskFlags({
   listing,
   trimmedAddress,
   commuteResults,
-  subjectiveRatings,
+  hasAnySubjectiveRating,
 }: {
   listing: Listing;
   trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
-  subjectiveRatings?: ListingSubjectiveRatings;
+  hasAnySubjectiveRating: boolean;
   preferences?: BuildComparisonInputOptions["preferences"];
   effectiveCost?: number;
 }): ComparisonRiskFlag[] {
@@ -144,7 +145,7 @@ function buildRiskFlags({
     riskFlags.push("missingCommute");
   }
 
-  if (!subjectiveRatings) {
+  if (!hasAnySubjectiveRating) {
     riskFlags.push("missingSubjectiveRating");
   }
 
@@ -163,6 +164,7 @@ export function buildComparisonInput({
   commuteResults = [],
   subjectiveRatings,
 }: BuildComparisonInputOptions): ComparisonInput {
+  const subjectiveSummary = buildSubjectiveSummary(subjectiveRatings);
   const trimmedAddress = listing.addressHint?.trim() ?? "";
   const cost = calculateListingRealCost(listing);
   const conditions = getRentalTermTags(listing, "conditions");
@@ -193,7 +195,7 @@ export function buildComparisonInput({
     referenceScore: listing.compositeScore,
     scoreBreakdown: toComparisonScoreBreakdown(scoreBreakdown),
 
-    subjectiveSummary: buildSubjectiveSummary(subjectiveRatings),
+    subjectiveSummary,
 
     strengths: [],
     weaknesses: [],
@@ -201,12 +203,12 @@ export function buildComparisonInput({
     missingFields: buildMissingFields({
       listing, trimmedAddress,
       commuteResults,
-      subjectiveRatings,
+      hasAnySubjectiveRating: subjectiveSummary !== undefined,
     }),
     riskFlags: buildRiskFlags({
       listing, trimmedAddress, preferences, effectiveCost: cost?.effectiveMonthlyCost,
       commuteResults,
-      subjectiveRatings,
+      hasAnySubjectiveRating: subjectiveSummary !== undefined,
     }),
   };
 }

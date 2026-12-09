@@ -73,9 +73,12 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
       case "housefolio:listing-notes":
         if (!id(row.listingId) || !id(row.id) || !text(row.content) || !strings("createdAt")) return invalid();
         return { createdAt: "", ...row };
-      case "housefolio:listing-ratings":
-        if (!id(row.listingId) || ![row.light, row.quiet, row.decoration].every(rating) || !strings("updatedAt")) return invalid();
+      case "housefolio:listing-ratings": {
+        const values = [row.light, row.quiet, row.decoration];
+        if (!id(row.listingId) || !strings("updatedAt") ||
+          !values.some(value => value !== undefined) || !values.every(value => value === undefined || rating(value))) return invalid();
         break;
+      }
       case "housefolio:listing-status-overrides":
         if (!id(row.listingId) || !statuses.includes(String(row.status)) || !strings("updatedAt")) return invalid();
         break;

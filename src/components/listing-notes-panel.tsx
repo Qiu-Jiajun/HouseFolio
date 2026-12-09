@@ -3,9 +3,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useLocalEditor } from "./use-local-editor";
 import { LocalEditConflict } from "./local-edit-conflict";
+import { getSubjectiveAverageScore } from "@/lib/local-store/listing-lookup";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
+  deleteListingRatings,
   loadListingNotes,
   loadListingRatings,
   saveListingNote,
@@ -13,7 +15,6 @@ import {
 } from "@/lib/local-store/listing-notes";
 import type {
   ListingNote,
-  ListingSubjectiveRatings,
 } from "@/types/listing-note";
 
 type ListingNotesPanelProps = {
@@ -27,17 +28,18 @@ function RatingSelect({
   onChange,
 }: {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
 }) {
   return (
     <label className="block">
       <span className="text-sm text-slate-300">{label}</span>
       <select
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
         className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
       >
+        <option value="">{zhCN.listingNotesPanel.ratings.emptyOption}</option>
         {zhCN.listingNotesPanel.ratings.options.map((option, index) => (
           <option key={option} value={index + 1}>
             {option}
@@ -54,18 +56,18 @@ export function ListingNotesPanel({
 }: ListingNotesPanelProps) {
   const [notes, setNotes] = useState<ListingNote[]>([]);
   const [noteContent, setNoteContent] = useState("");
-  const [light, setLight] = useState(3);
-  const [quiet, setQuiet] = useState(3);
-  const [decoration, setDecoration] = useState(3);
+  const [light, setLight] = useState<number | undefined>(undefined);
+  const [quiet, setQuiet] = useState<number | undefined>(undefined);
+  const [decoration, setDecoration] = useState<number | undefined>(undefined);
   const [savedMessage, setSavedMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
   const version = () => JSON.stringify(loadListingRatings(listingId));
   function refreshRatings() {
     const ratings = loadListingRatings(listingId);
-    setLight(ratings?.light ?? 3);
-    setQuiet(ratings?.quiet ?? 3);
-    setDecoration(ratings?.decoration ?? 3);
+    setLight(ratings?.light);
+    setQuiet(ratings?.quiet);
+    setDecoration(ratings?.decoration);
   }
   const editor = useLocalEditor(version, refreshRatings);
   const { reset } = editor;
@@ -109,19 +111,22 @@ export function ListingNotesPanel({
 
   function handleSaveRatings(force = false) {
     if (!editor.canSave(force)) return;
-    const nextRatings: ListingSubjectiveRatings = {
-      listingId,
-      light,
-      quiet,
-      decoration,
-      updatedAt: new Date().toISOString(),
-    };
 
     setSaveError("");
     try {
-      saveListingRatings(nextRatings);
+      if (light === undefined && quiet === undefined && decoration === undefined) {
+        deleteListingRatings(listingId);
+        setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsCleared);
+      } else {
+        saveListingRatings({
+          listingId, updatedAt: new Date().toISOString(),
+          ...(light !== undefined && { light }),
+          ...(quiet !== undefined && { quiet }),
+          ...(decoration !== undefined && { decoration }),
+        });
+        setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
+      }
       editor.reset(version());
-      setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
       onRatingsSaved?.();
     } catch {
       setSavedMessage("");
@@ -129,7 +134,16 @@ export function ListingNotesPanel({
     }
   }
 
-  const averageRating = ((light + quiet + decoration) / 3).toFixed(1);
+  function clearRatings() {
+    setLight(undefined);
+    setQuiet(undefined);
+    setDecoration(undefined);
+    setSavedMessage("");
+    setSaveError("");
+    editor.markDirty();
+  }
+
+  const averageRating = getSubjectiveAverageScore({ light, quiet, decoration });
 
   return (
     <div
@@ -185,10 +199,13 @@ export function ListingNotesPanel({
         <p className="text-sm text-slate-400">
           {zhCN.listingNotesPanel.ratings.averageLabel}
           <span className="ml-2 text-lg font-semibold text-white">
-            {averageRating}
+            {averageRating?.toFixed(1) ?? zhCN.common.pending}
           </span>
         </p>
 
+        <button type="button" onClick={clearRatings} className="hf-button min-h-11">
+          {zhCN.listingNotesPanel.ratings.clearButton}
+        </button>
         <button
           type="button"
           onClick={() => handleSaveRatings()}

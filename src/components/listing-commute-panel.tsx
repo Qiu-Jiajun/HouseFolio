@@ -31,14 +31,7 @@ type ListingCommutePanelProps = {
   district: string;
   commuteMinutes?: number;
   commuteSource?: ListingCommuteSource;
-  lifeCircleScore?: number;
 };
-
-function formatOptionalNumber(value: number | undefined, suffix = "") {
-  return typeof value === "number"
-    ? `${value.toFixed(1)}${suffix}`
-    : zhCN.common.pending;
-}
 
 function formatCalculatedAt(value: string) {
   const parsed = new Date(value);
@@ -121,7 +114,6 @@ export function ListingCommutePanel({
   district,
   commuteMinutes,
   commuteSource,
-  lifeCircleScore,
 }: ListingCommutePanelProps) {
   const [commuteResults, setCommuteResults] = useState<StoredCommuteResult[]>(
     [],
@@ -308,7 +300,7 @@ export function ListingCommutePanel({
         {selectedMode === "driving" && zhCN.listingDetailView.l1.drivingTimeNote}
       </p>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl bg-slate-950 p-4">
           <p className="text-sm text-slate-500">
             {zhCN.listingDetailView.l1.commuteTime}
@@ -323,15 +315,6 @@ export function ListingCommutePanel({
               {commuteSourceText}
             </p>
           ) : null}
-        </div>
-
-        <div className="rounded-xl bg-slate-950 p-4">
-          <p className="text-sm text-slate-500">
-            {zhCN.listingDetailView.l1.lifeCircleScore}
-          </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
-            {formatOptionalNumber(lifeCircleScore)}
-          </p>
         </div>
 
         <div className="rounded-xl bg-slate-950 p-4">

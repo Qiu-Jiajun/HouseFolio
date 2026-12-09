@@ -456,7 +456,6 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             district={listing.district}
             commuteMinutes={listing.commuteMinutes}
             commuteSource={listing.commuteSource}
-            lifeCircleScore={listing.lifeCircleScore}
           />
         </div>
 

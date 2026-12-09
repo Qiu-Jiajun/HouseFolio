@@ -184,11 +184,6 @@ const tableGroups: CompareTableGroup[] = [
         render: (model) => formatCommuteSource(model.commuteSource),
       },
       {
-        label: compareTableCopy.fields.lifeCircle,
-        value: (model) => model.lifeCircleScore,
-        render: (model) => formatScore(model.lifeCircleScore),
-      },
-      {
         label: compareTableCopy.fields.commuteSummaryCount,
         value: (model) => model.commuteSummaries.length,
         render: (model) => `${model.commuteSummaries.length}`,

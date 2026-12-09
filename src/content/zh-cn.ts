@@ -563,6 +563,7 @@ export const zhCN = {
     "description": "记录你自己的看房笔记和主观感受。当前数据仅保存在浏览器本地，不会上传云端。请不要填写手机号、微信号、身份证号、具体门牌号或合同原文。",
     "savedMessages": {
       "noteSaved": "笔记已保存到本地。",
+      "ratingsCleared": "主观评分已清空。",
       "ratingsSaved": "主观评分已保存到本地。"
     },
     "ratings": {
@@ -576,6 +577,8 @@ export const zhCN = {
         "4 - 较好",
         "5 - 很好"
       ],
+      "emptyOption": "暂不填写",
+      "clearButton": "清空评分",
       "averageLabel": "当前主观平均分：",
       "saveButton": "保存主观评分"
     },
