@@ -2,6 +2,8 @@
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ListingDecisionSummary } from "./listing-decision-summary";
+import { KeyTag } from "@/components/ui/key-tag";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
@@ -306,6 +308,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
     );
   }
 
+  const detailTag = listing && getListingTagMap().get(listing.id);
   if (!listing) {
     return (
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
@@ -344,6 +347,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
               <p className="mb-2 text-sm text-slate-500">
                 {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
               </p>
+              {detailTag && <KeyTag tag={detailTag} />}
               <h1 className="hf-title">{listing.title}</h1>
             </div>
 

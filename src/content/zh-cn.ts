@@ -1579,3 +1579,13 @@ export const settingsTagCopy = {
 } as const;
 
 export const intakeTagToast = (label: string) => "已收藏 · " + label + " 号";
+
+export const fieldCopy = {
+  agenda: "看房日程", now: "现在", planned: "按计划时间", undo: "撤销", record: "记录看房", reset: "撤销已看",
+  resetPrompt: "撤销这次已看记录？期待值、看后评分和看房笔记都会保留。", decision: "去留决定", help: "状态说明",
+  decisions: { considering: "考虑中", prioritized: "优先", rejected: "已排除" },
+  bucket: { overdue: "时间已过", today: "今天", tomorrow: "明天", thisWeek: "本周", later: "之后", unscheduled: "未安排时间" },
+  state: { onsite: "到场验房", soon: "即将看房", needsRecord: "待补录", today: "今天待看", tomorrow: "明天待看" },
+  actions: { navigate: "查看位置", checklist: "开始验房", photo: "看房照片", record: "记录看房", reschedule: "改期", schedule: "安排时间" },
+  triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",
+} as const;

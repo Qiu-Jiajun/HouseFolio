@@ -3,6 +3,9 @@
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { TriageDeckModal } from "./triage-deck-modal";
+import { isListingViewed } from "@/lib/local-store/viewing-state";
+import { fieldCopy } from "@/content/zh-cn";
 import { AddListingForm } from "./add-listing-form";
 import { cardFacts, ListingCardV3, PickBox, type CardEntry } from "./listing-card-v3";
 import { makePortfolioCoverCache } from "./listing-cover";
@@ -92,6 +95,9 @@ function Workbench() {
   const source = useMemo(() => attempt === 0 ? store : createVersionedSnapshotStore(readPortfolio, subscribeToListingChanges), [attempt]);
   const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
   const data = snapshot && snapshot !== "error" ? snapshot : null;
+  const [deck, setDeck] = useState<CardEntry[] | null>(null);
+  const candidates = [...(data?.entries.values() ?? [])].filter(({ listing, record }) =>
+    !isListingViewed(listing.status, record) && (listing.status === "draft" || listing.status === "watching"));
   const [quickOpen, setQuickOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [segment, setSegment] = useState<PortfolioSegment>("active");
@@ -139,7 +145,9 @@ function Workbench() {
     {snapshot === null ? <Loading /> : !data ? <div className="hf-panel"><p role="alert">{uiCopy.loadError}</p><button className="hf-button" type="button" onClick={() => setAttempt(a => a + 1)}>{uiCopy.retry}</button></div> :
       !data.listings.length ? <div className="kt-empty"><Icon name="plan" /><h2>{uiCopy.emptyTitle}</h2><p>{uiCopy.emptyBody}</p><Link className="hf-button hf-button-primary" href="/portfolio/new">{zhCN.portfolioList.empty.action}</Link></div> :
       <>
+        {deck && <TriageDeckModal entries={deck} onClose={() => setDeck(null)} />}
         <div className="kt-tools">
+          {candidates.length >= 5 && <button className="hf-button min-h-11" onClick={() => setDeck(candidates)}>{fieldCopy.triage} ({candidates.length})</button>}
           <SegmentedFilter value={segment} onChange={setSegment} counts={data.counts} />
           <button className="hf-button" type="button" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}><Icon name="filter" />{copy.filter}{filterCount > 0 && " " + filterCount}</button>
           <label className="kt-sort"><span className="sr-only">{zhCN.portfolioList.controls.sortBy}</span>

@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { fieldCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { runLegacyMockListingCleanupOnce } from "@/lib/local-store/legacy-mock-cleanup";
-import { currentLocalMinute, isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
+import { isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { getListingViewingRecords, saveListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
-import { type ViewingGroup, type GroupFilter, type SortKey, toViewingGroup, groupAccentClassName, sortViewingLogRows, getGroupedRows } from "@/lib/viewing/viewing-log-grouping";
+import { type ViewingGroup, type GroupFilter, type SortKey, type ViewingLogRow, toViewingGroup, sortViewingLogRows, getGroupedRows } from "@/lib/viewing/viewing-log-grouping";
 import { useViewingDrawer } from "@/components/viewing-log/viewing-drawer";
+import { groupViewingAgenda } from "@/lib/keytag/viewing-agenda";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
+import { ViewingNowCard } from "./viewing-log/viewing-now-card";
 import { ViewingRow } from "@/components/viewing-log/viewing-row";
 
 const copy = zhCN.viewingLog;
@@ -27,11 +30,18 @@ export function ViewingLogWorkbench() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [records, setRecords] = useState<ListingViewingRecord[]>([]);
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("createdAtDesc");
+  const [sortKey, setSortKey] = useState<SortKey>("planned");
   const [openTimeListingId, setOpenTimeListingId] = useState<string | null>(
     null,
   );
 
+  const [attempt, setAttempt] = useState(0);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const tags = useMemo(() => getListingTagMap(listings), [listings]);
   function refreshData() {
     setListings(getAllClientListings());
     setRecords(getListingViewingRecords());
@@ -43,7 +53,7 @@ export function ViewingLogWorkbench() {
     async function loadViewingLogData() {
       try {
         await runLegacyMockListingCleanupOnce();
-        if (isActive) refreshData();
+        if (isActive) { refreshData(); setLoadError(""); }
       } catch {
         if (isActive) setLoadError(uiCopy.loadError);
       } finally {
@@ -58,7 +68,7 @@ export function ViewingLogWorkbench() {
       isActive = false;
       off();
     };
-  }, []);
+  }, [attempt]);
 
   const recordByListingId = useMemo(() => {
     return new Map(records.map((record) => [record.listingId, record]));
@@ -113,11 +123,10 @@ export function ViewingLogWorkbench() {
   function handleCardRatingChange(
     listing: Listing,
     record: ListingViewingRecord | null,
-    group: ViewingGroup,
     value: number | undefined,
   ) {
     saveCard(listing.id, () => {
-      const shouldSaveOverall = group === "viewed" || Boolean(record?.viewedAt);
+      const shouldSaveOverall = isListingViewed(listing.status, record);
 
       saveListingViewingRecord({
         listingId: listing.id,
@@ -133,6 +142,7 @@ export function ViewingLogWorkbench() {
     field: "plannedViewingAt" | "viewedAt",
     value: string | undefined,
   ) {
+    if (field === "viewedAt" && !value && !window.confirm(fieldCopy.resetPrompt)) return;
     saveCard(listing.id, () => {
       updateViewingState(listing, listing.status, { [field]: value }, field === "viewedAt" && !value);
     });
@@ -153,27 +163,20 @@ export function ViewingLogWorkbench() {
     });
   }
 
-  function handleViewingGroupChange(
-    listing: Listing,
-    record: ListingViewingRecord | null,
-    nextGroup: ViewingGroup,
-  ) {
-    saveCard(listing.id, () => {
-      if (nextGroup === "viewed") {
-        updateViewingState(listing, listing.status === "shortlisted" ? "shortlisted" : "visited", {
-          viewedAt: record?.viewedAt ?? currentLocalMinute(),
-        });
-      } else if (nextGroup === "pending") {
-        const status = ["visited", "rejected"].includes(listing.status) ? "watching" : listing.status;
-        updateViewingState(listing, status, {}, true);
-      } else {
-        updateViewingState(listing, "rejected");
-      }
-    });
-  }
-
   const { openDrawer, drawer } = useViewingDrawer(listings, recordByListingId, refreshData);
 
+  const pendingRows = listings.map(listing => {
+    const record = recordByListingId.get(listing.id) ?? null;
+    return { listing, record, plannedViewingAt: record?.plannedViewingAt, group: toViewingGroup(listing, record) };
+  }).filter(row => row.group === "pending");
+  const agenda = groupViewingAgenda(pendingRows, now);
+  function renderRow(row: ViewingLogRow) {
+    return <ViewingRow key={row.listing.id} {...row} tag={tags.get(row.listing.id)!}
+      openTimeListingId={openTimeListingId} setOpenTimeListingId={setOpenTimeListingId}
+      cardFeedback={cardFeedback} onEdit={() => setCardFeedback(null)}
+      openDrawer={openDrawer} handleCardTimeChange={handleCardTimeChange}
+      handleCardRatingChange={handleCardRatingChange} handleCardMemoChange={handleCardMemoChange} />;
+  }
   return (
     <>
       <section className="mb-6">
@@ -218,6 +221,7 @@ export function ViewingLogWorkbench() {
               onChange={(event) => setSortKey(event.target.value as SortKey)}
               className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
             >
+              <option value="planned">{fieldCopy.planned}</option>
               {copy.controls.sortOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -228,6 +232,7 @@ export function ViewingLogWorkbench() {
         </div>
       </section>
 
+      <ViewingNowCard rows={pendingRows} now={now} tags={tags} openDrawer={openDrawer} />
       <section className="hf-viewing-summary">
         {copy.groups.map((group) => (
           <div
@@ -250,7 +255,7 @@ export function ViewingLogWorkbench() {
         />
       ) : loadError ? (
         <p role="alert" className="hf-error">
-          {loadError}
+          {loadError} <button className="hf-button min-h-11" onClick={() => setAttempt(value => value + 1)}>{uiCopy.retry}</button>
         </p>
       ) : rows.length === 0 ? (
         <section className="rounded-[2rem] border border-[#e3dacb] bg-[#fffaf2] p-8 text-center shadow-sm">
@@ -278,38 +283,17 @@ export function ViewingLogWorkbench() {
         </section>
       ) : (
         <section className="space-y-6 overflow-visible">
-          {groupedRows.map((section) => (
-            <div
-              key={section.group}
-              className={[
-                "overflow-visible py-2",
-                groupAccentClassName(section.group),
-              ].join(" ")}
-            >
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">
-                  {copy.groupLabels[section.group]}
-                </h2>
-                <span className="rounded-full bg-white/80 px-3 py-1 text-sm">
-                  {copy.groupCountPrefix}
-                  {section.rows.length}
-                  {copy.groupCountSuffix}
-                </span>
-              </div>
-
-              <div className="space-y-4 overflow-visible">
-                {section.rows.map(row => (
-                  <ViewingRow key={row.listing.id} {...row}
-                    openTimeListingId={openTimeListingId} setOpenTimeListingId={setOpenTimeListingId}
-                    cardFeedback={cardFeedback} onEdit={() => setCardFeedback(null)}
-                    openDrawer={openDrawer} handleCardTimeChange={handleCardTimeChange}
-                    handleViewingGroupChange={handleViewingGroupChange} handleCardRatingChange={handleCardRatingChange}
-                    handleCardMemoChange={handleCardMemoChange}
-                  />
-                ))}
-              </div>
+          {groupedRows.map(section => section.group === "pending" ? (
+            <div key="pending" className="space-y-5"><h2 className="text-xl font-semibold">{fieldCopy.agenda} · {section.rows.length}</h2>
+              {agenda.map(bucket => <section key={bucket.bucket} className="space-y-3">
+                <h2 className="font-semibold">{fieldCopy.bucket[bucket.bucket]} · {bucket.rows.length}</h2>
+                {(sortKey === "planned" ? bucket.rows : sortViewingLogRows(bucket.rows, sortKey)).map(renderRow)}
+              </section>)}
             </div>
-          ))}
+          ) : <details key={section.group + groupFilter} open={groupFilter !== "all"} className="space-y-3">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold">{copy.groupLabels[section.group]} · {section.rows.length}</summary>
+            {section.rows.map(renderRow)}
+          </details>)}
         </section>
       )}
 

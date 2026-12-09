@@ -7,7 +7,7 @@ import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
 export type ViewingGroup = "pending" | "viewed" | "rejected";
 export type GroupFilter = "all" | ViewingGroup;
-export type SortKey = "createdAtDesc" | "rentAsc" | "rentDesc" | "viewedAtDesc";
+export type SortKey = "planned" | "createdAtDesc" | "rentAsc" | "rentDesc" | "viewedAtDesc";
 export type ViewingLogRow = {
   listing: Listing;
   record: ListingViewingRecord | null;
@@ -147,6 +147,9 @@ export function getCardTimeState(
 
 export function sortViewingLogRows(rows: ViewingLogRow[], sortKey: SortKey) {
   return [...rows].sort((a, b) => {
+    if (sortKey === "planned") {
+      return (a.record?.plannedViewingAt || "\uffff").localeCompare(b.record?.plannedViewingAt || "\uffff");
+    }
     if (sortKey === "rentAsc") {
       return compareOptionalNumberAsc(a.listing.rent, b.listing.rent);
     }

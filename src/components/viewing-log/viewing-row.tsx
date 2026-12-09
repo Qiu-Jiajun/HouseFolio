@@ -7,7 +7,11 @@ import { isListingViewed } from "@/lib/local-store/viewing-state";
 import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
-import { type ViewingGroup, type ViewingLogRow, formatCommute, decisionBadgeClassName, getDecisionStatusLabel, getCardTimeState } from "@/lib/viewing/viewing-log-grouping";
+import { type ViewingLogRow, formatCommute, getCardTimeState } from "@/lib/viewing/viewing-log-grouping";
+import { KeyTag } from "@/components/ui/key-tag";
+import type { ListingTag } from "@/lib/keytag/tag-numbers";
+import { keytagCopy } from "@/content/zh-cn";
+import { deriveListingAxes } from "@/lib/keytag/listing-axes";
 import { ViewingRating } from "@/components/viewing-log/rating-control";
 import { ViewingTimeControl } from "@/components/viewing-log/time-control";
 import { ViewingStatusPicker } from "@/components/viewing-log/status-picker";
@@ -22,17 +26,17 @@ type RowProps = ViewingLogRow & {
   onEdit: () => void;
   openDrawer: (listing: Listing) => void;
   handleCardTimeChange: (listing: Listing, field: "plannedViewingAt" | "viewedAt", value?: string) => void;
-  handleViewingGroupChange: (listing: Listing, record: ListingViewingRecord | null, group: ViewingGroup) => void;
-  handleCardRatingChange: (listing: Listing, record: ListingViewingRecord | null, group: ViewingGroup, value?: number) => void;
+  tag: ListingTag;
+  handleCardRatingChange: (listing: Listing, record: ListingViewingRecord | null, value?: number) => void;
   handleCardMemoChange: (listing: Listing, record: ListingViewingRecord | null, value?: string) => void;
 };
 
 export function ViewingRow({
   listing, record, group, openTimeListingId, setOpenTimeListingId, cardFeedback,
-  onEdit, openDrawer, handleCardTimeChange, handleViewingGroupChange,
+  onEdit, openDrawer, handleCardTimeChange, tag,
   handleCardRatingChange, handleCardMemoChange,
 }: RowProps) {
-  const decisionStatusLabel = getDecisionStatusLabel(listing);
+  const axes = deriveListingAxes(listing, record);
   const timeState = getCardTimeState(record, group);
   const issues = summarizeInspection(record?.inspectionChecks).issueIds.length;
 
@@ -43,6 +47,10 @@ export function ViewingRow({
         openTimeListingId === listing.id ? "z-40" : "z-0",
       ].join(" ")}
     >
+      <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap md:col-span-full">
+        <time className="tabular-nums">{timeState.value?.replace("T", " ").slice(5) ?? copy.card.noPlannedViewingAt}</time>
+        <KeyTag small tag={tag} /><span>{axes.progress === "viewed" ? "✓" : "◷"} {keytagCopy.progress[axes.progress]}</span>
+      </div>
       <div>
         <ListingCardCoverPhoto
           listingId={listing.id}
@@ -66,9 +74,9 @@ export function ViewingRow({
       </div>
 
       <div className="min-w-0">
-        <h2 className="text-xl font-semibold leading-7 text-[#272318]">
+        <h3 className="text-xl font-semibold leading-7 text-[#272318]">
           {listing.title}
-        </h2>
+        </h3>
         <p className="mt-1 text-sm text-[#6f665a]">
           {listing.district} / {listing.addressHint}
         </p>
@@ -78,40 +86,20 @@ export function ViewingRow({
           {uiCopy.quickSave}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <ViewingStatusPicker
-            group={group}
-            onChange={(nextGroup) =>
-              handleViewingGroupChange(
-                listing,
-                record,
-                nextGroup,
-              )
-            }
-          />
-          {decisionStatusLabel ? (
-            <span
-              className={[
-                "rounded-full px-3 py-1 text-xs",
-                decisionBadgeClassName(group),
-              ].join(" ")}
-            >
-              {decisionStatusLabel}
-            </span>
-          ) : null}
-          {group !== "rejected" ? (
+          <ViewingStatusPicker listing={listing} record={record} />
+          {(
             <ViewingRating
-              group={group}
+              group={axes.progress === "viewed" ? "viewed" : "pending"}
               record={record}
               onChange={(value) =>
                 handleCardRatingChange(
                   listing,
                   record,
-                  group,
                   value,
                 )
               }
             />
-          ) : null}
+          )}
         </div>
 
         <div className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_10rem] lg:items-start">
@@ -129,7 +117,7 @@ export function ViewingRow({
                 {copy.card.rent}
               </p>
               <p className="mt-1 text-base font-semibold leading-6 text-[#272318]">
-                {listing.rent === undefined ? "待补充" : zhCN.common.currencyCny + listing.rent}
+                {listing.rent === undefined ? zhCN.common.pending : zhCN.common.currencyCny + listing.rent}
               </p>
             </div>
             <div className="rounded-2xl border border-[#eadfcd] bg-white/75 px-4 py-3">

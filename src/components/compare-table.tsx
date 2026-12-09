@@ -1,6 +1,8 @@
 "use client";
 
 import { ListingCardCoverPhoto } from "./listing-card-cover-photo";
+import { KeyTag } from "@/components/ui/key-tag";
+import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import Link from "next/link";
 import { Fragment, useState, type ReactNode } from "react";
 
@@ -9,6 +11,7 @@ import { inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTabl
 
 type CompareTableProps = {
   models: ComparisonInput[];
+  tags: ReadonlyMap<string, ListingTag>;
 };
 
 type CompareTableRow = {
@@ -283,7 +286,7 @@ function formatTravelModeForCompare(mode: string) {
   return rc2Copy.modes[mode as keyof typeof rc2Copy.modes];
 }
 
-export function CompareTable({ models }: CompareTableProps) {
+export function CompareTable({ models, tags }: CompareTableProps) {
   const [budget, setBudget] = useState("");
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [showScores, setShowScores] = useState(false);
@@ -429,6 +432,7 @@ export function CompareTable({ models }: CompareTableProps) {
               </th>
               {visibleModels.map((model) => (
                 <th key={model.listingId} scope="col">
+                  {tags.has(model.listingId) && <KeyTag small tag={tags.get(model.listingId)!} />}
                   <ListingCardCoverPhoto listingId={model.listingId} title={model.title} />
                   <Link
                     href={"/portfolio/" + encodeURIComponent(model.listingId)}

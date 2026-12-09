@@ -1,5 +1,7 @@
 "use client";
 
+import { KeyTag } from "@/components/ui/key-tag";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -156,6 +158,7 @@ export function CompareSelectedListingsPanel({
   selectedIds,
 }: CompareSelectedListingsPanelProps) {
   const [listings, setListings] = useState<Listing[]>([]);
+  const tags = useMemo(() => getListingTagMap(listings), [listings]);
   const [picked, setPicked] = useState(selectedIds);
   const [loaded, setLoaded] = useState(false);
   const [mockAiStatus, setMockAiStatus] =
@@ -281,7 +284,7 @@ export function CompareSelectedListingsPanel({
         </Link>
       </div>
 
-      <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} />
+      <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} tags={tags} />
       <CompareExplanationPanel models={comparisonModels} />
 
       <section className="hf-panel mt-6">
@@ -473,7 +476,7 @@ export function CompareSelectedListingsPanel({
                     {model.district} / {model.localAddressHint ?? model.areaLabel ?? zhCN.common.pending}
                   </p>
                   <h3 className="mt-2 text-xl font-semibold tracking-tight text-neutral-950">
-                    {model.title}
+                    {tags.has(model.listingId) && <KeyTag small tag={tags.get(model.listingId)!} />} {model.title}
                   </h3>
                 </div>
 

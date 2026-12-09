@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { type FormEvent, useId, useState } from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
-import { getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
+import { getRentalTermTags, fieldCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { getAllClientListings, getViewingDrawerVersion } from "@/lib/local-store/listing-lookup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
@@ -19,17 +19,10 @@ import type { Listing, ListingStatus } from "@/types/listing";
 import type { ListingSubjectiveRatings } from "@/types/listing-note";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import { toOptionalRating } from "@/lib/viewing/viewing-log-grouping";
+import { ViewingStatusPicker } from "./status-picker";
 import { RatingSelect, ReadOnlyRatings } from "@/components/viewing-log/rating-control";
 
 const copy = zhCN.viewingLog;
-const statusText = zhCN.common.listingStatus;
-const statusOptions: ListingStatus[] = [
-  "draft",
-  "watching",
-  "visited",
-  "shortlisted",
-  "rejected",
-];
 
 export function useViewingDrawer(listings: Listing[], recordByListingId: Map<string, ListingViewingRecord>, refreshData: () => void) {
   const router = useRouter();
@@ -99,6 +92,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   }
   function saveDrawer(force = false): boolean {
     if (!selectedListing || !editor.canSave(force)) return false;
+    if (selectedRecord?.viewedAt && !viewedAt && !window.confirm(fieldCopy.resetPrompt)) return false;
     setSaveError("");
     try {
       const savedStatus = updateViewingState(selectedListing, drawerStatus, {
@@ -232,24 +226,13 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
             }}
             className="mt-5 space-y-5"
           >
-            <label className="block">
-              <span className="text-sm text-[#5d584d]">
-                {copy.drawer.fields.status}
-              </span>
-              <select
-                value={drawerStatus}
-                onChange={(event) =>
-                  setDrawerStatus(event.target.value as ListingStatus)
-                }
-                className="mt-2 w-full rounded-2xl border border-[#ddd2c0] bg-white px-4 py-3 text-sm text-[#282417] outline-none focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-              >
-                {statusOptions.map((status) => (
-                  <option key={status} value={status}>
-                    {statusText[status]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ViewingStatusPicker listing={drawerListing ?? selectedListing} record={selectedRecord}
+              onSaved={status => {
+                setDrawerStatus(status);
+                setSelectedListing({ ...selectedListing, status });
+                setViewedAt(getListingViewingRecord(selectedListing.id)?.viewedAt ?? "");
+                editor.reset(getViewingDrawerVersion(selectedListing.id));
+              }} />
 
             <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
