@@ -13,6 +13,14 @@ HouseFolio 不是房源平台、中介平台、房源聚合平台、真房源认
 
 ---
 
+## Wave 3A 房源收集与图片识别
+
+手机系统分享的标题、正文和链接可在 `/share-target` 本机解析。核对小区、月租、面积和户型后，可以一键创建草稿，也可以转入完整表单。详情页可复用同小区的公共条件，看房台可同时创建临时房签和今日约看。
+
+新增房源和签约检查支持 JPG、PNG、WebP 图片。选择图片后，在本机拖动矩形遮住姓名、门牌、二维码等信息。确认时仅发送经 Canvas 缩放、烧录遮盖并重新编码的 JPEG。房源字段回填后需手动保存。合同文本可逐条对照原件，同时运行本机 19 条规则。
+
+视觉服务使用独立的服务端环境变量。用 `VISION_AI_PROVIDER=mock` 可运行离线验收。连接兼容服务时设置 `VISION_AI_PROVIDER=openai-compatible` 与 `VISION_AI_API_KEY`，可选 `VISION_AI_BASE_URL`（默认 `https://api.openai.com/v1`）与 `VISION_AI_MODEL`（默认 `gpt-4o-mini`）。每 IP 每分钟最多 12 次。未配置时仍可手动录入。[Wave 3A 验收回执与截图](docs/ux-eval/wave3a-delivery/README.md)
+
 ## Wave 2 决策与签约
 
 对比表可切换基准房源，按元/月、元、分钟和平方米展示差额。公交步行超过 800 米会提示；月车费按 22 个工作日往返估算，缺少票价时综合月支出显示待补充。双人合计展示两段单程时长和加法算式。微信摘要与长图同步显示已知车费及步行距离。
@@ -220,7 +228,8 @@ Keytag M1 为候选房源分配本机房签编号，可从搜索面板按 `#编�
 | `/api/lbs/poi/tips` | Done | 服务端高德 POI 输入提示 route |
 | `/api/ai/compare-explanation` | Done | AI 辅助解释 route，支持 provider selection |
 | `/contract-review` | Done | 合同风险提示助手 |
-| OCR flow | Planned | 合同照片文字提取，必须先由用户校对文本后再进入 AI 分析 |
+| `/api/ai/vision-extract` | Done | 房源截图与纸质合同打码识别、人工校对 |
+| `/manifest.webmanifest`、`/share-target` | Done | 系统分享入口、本地草稿 |
 
 ---
 
@@ -311,7 +320,7 @@ HouseFolio 采用本地优先设计。
 
 RC1 已支持 12 城找房、费用折算、个人底线、双人通勤和 18 条合同规则。Wave 0 在 Keytag M1 上修复本地对比、公交出发基准和可空主观评分，沿用现有 JSON 备份版本。本分支交付与公网部署分别验收。[Wave 0 回执及截图](docs/ux-eval/wave0-delivery/README.md) · [RC1/RC2 方案](docs/architecture/2026-12-01-housefolio-rc1-rc2-execution-plan.md)
 
-全部 7 个 POST 入口均按路由和 IP 在进程内执行一分钟固定窗口限流。比较解释和合同解释各 15 次，房源解析 20 次，通勤及位置解析各 30 次，位置建议 60 次，租金地图 40 次。入口超限返回 HTTP 429、`Retry-After` 和 `Cache-Control: no-store`。租金地图每批最多算 30 个地点，遇到 429 即中止当批。多实例部署的配额按实例分别计数。
+全部 8 个 POST 入口均按路由和 IP 在进程内执行一分钟固定窗口限流。比较解释和合同解释各 15 次，房源文本解析 20 次，图片识别 12 次，通勤及位置解析各 30 次，位置建议 60 次，租金地图 40 次。入口超限返回 HTTP 429、`Retry-After` 和 `Cache-Control: no-store`。租金地图每批最多算 30 个地点，遇到 429 即中止当批。多实例部署的配额按实例分别计数。
 
 ## 11. 本地开发
 
