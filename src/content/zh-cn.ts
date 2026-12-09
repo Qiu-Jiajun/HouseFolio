@@ -1672,3 +1672,5 @@ export const reconciliationCopy = {
   rentDelta: (rent: number, delta: number) => `合同月租 ¥${rent}，相差 ${delta > 0 ? "+" : ""}${delta} 元/月。`,
   free: (fee: string) => `免收${fee}`, question: (topic: string, expected: string) => `请核实并写入合同：${topic}（前期记录：${expected}）。`,
 } as const;
+
+export const quickListingCopy = { fallback: "临时房源", monthlyRent: (rent: number) => `${rent}元/月` };
