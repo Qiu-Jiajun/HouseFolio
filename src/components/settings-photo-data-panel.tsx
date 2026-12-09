@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { zhCN, uiCopy } from "@/content/zh-cn";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { archiveCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
   clearAllListingPhotos,
   getListingPhotoStorageSummary,
@@ -46,7 +47,8 @@ export function SettingsPhotoDataPanel() {
 
   useEffect(() => {
     const hydration = window.setTimeout(() => void refreshPhotoSummary(), 0);
-    return () => window.clearTimeout(hydration);
+    const off = subscribeToListingChanges(() => { void refreshPhotoSummary(); });
+    return () => { window.clearTimeout(hydration); off(); };
   }, []);
 
   async function confirmClearAllPhotos() {
@@ -67,7 +69,7 @@ export function SettingsPhotoDataPanel() {
   }
 
   return (
-    <section className="hf-panel">
+    <section id="photos" className="hf-panel scroll-mt-20">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">
@@ -149,7 +151,7 @@ export function SettingsPhotoDataPanel() {
           <li>{zhCN.settingsPhotoDataPanel.notices.noCloudSync}</li>
           <li>{zhCN.settingsPhotoDataPanel.notices.noAi}</li>
           <li>{zhCN.settingsPhotoDataPanel.notices.browserDataWarning}</li>
-          <li>{zhCN.settingsPhotoDataPanel.notices.backupLater}</li>
+          <li><a className="inline-flex min-h-11 items-center underline" href="#backup">{archiveCopy.zipLink}</a></li>
           <li>{zhCN.settingsPhotoDataPanel.notices.clearScope}</li>
         </ul>
       </div>

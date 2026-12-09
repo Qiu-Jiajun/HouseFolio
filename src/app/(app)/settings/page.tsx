@@ -1,7 +1,7 @@
 import { SettingsLocalDataPanel } from "@/components/settings-local-data-panel";
 import { SettingsPhotoDataPanel } from "@/components/settings-photo-data-panel";
 import { WorkLocationSettingsPanel } from "@/components/work-location-settings-panel";
-import { zhCN } from "@/content/zh-cn";
+import { archiveCopy, zhCN } from "@/content/zh-cn";
 
 export default function SettingsPage() {
   return (
@@ -18,6 +18,9 @@ export default function SettingsPage() {
           </p>
         </div>
 
+        <nav className="mb-5 flex flex-wrap gap-2" aria-label={zhCN.settings.title}>
+          {(["search", "anchors", "backup", "photos", "danger"] as const).map(key => <a key={key} className="hf-button min-h-11" href={"#" + key}>{archiveCopy[key]}</a>)}
+        </nav>
         <div className="space-y-6">
           <WorkLocationSettingsPanel />
           <SettingsLocalDataPanel />

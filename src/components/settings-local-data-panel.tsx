@@ -1,5 +1,7 @@
 "use client";
-import { localViewingCopy } from "@/content/zh-cn";
+import { applyFullHouseFolioArchive, downloadFullHouseFolioArchive, parseFullHouseFolioArchive } from "@/lib/privacy/full-archive";
+import { isZipBytes } from "@/lib/privacy/zip-archive";
+import { archiveCopy, localViewingCopy } from "@/content/zh-cn";
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { DecisionPreferencesEditor } from "./decision-preferences-editor";
@@ -28,6 +30,7 @@ const localDataLabels: Record<string, string> = {
 type MessageTone = "success" | "error";
 
 type PendingImportConfirmation = {
+  archive?: Awaited<ReturnType<typeof parseFullHouseFolioArchive>>;
   payload: Parameters<typeof applyHouseFolioLocalDataImportPayload>[0];
   importableCount: number;
   ignoredCount: number;
@@ -102,8 +105,13 @@ export function SettingsLocalDataPanel() {
     setIsImporting(true);
 
     try {
-      const fileText = await selectedImportFile.text();
-      const parseResult = parseHouseFolioLocalDataImportJson(fileText);
+      const bytes = new Uint8Array(await selectedImportFile.arrayBuffer());
+      if (isZipBytes(bytes)) {
+        const archive = await parseFullHouseFolioArchive(bytes);
+        setPendingImportConfirmation({archive, payload: archive.payload, importableCount: archive.importableKeys.length, ignoredCount: archive.ignoredKeys.length});
+        return;
+      }
+      const parseResult = parseHouseFolioLocalDataImportJson(new TextDecoder().decode(bytes));
 
       if (!parseResult.ok) {
         showError(parseResult.message);
@@ -122,13 +130,14 @@ export function SettingsLocalDataPanel() {
     }
   }
 
-  function confirmImport() {
-    if (!pendingImportConfirmation) {
+  async function confirmImport() {
+    if (!pendingImportConfirmation || isImporting) {
       return;
     }
 
     try {
-      const applyResult = applyHouseFolioLocalDataImportPayload(
+      setIsImporting(true);
+      const applyResult = pendingImportConfirmation.archive ? await applyFullHouseFolioArchive(pendingImportConfirmation.archive) : applyHouseFolioLocalDataImportPayload(
         pendingImportConfirmation.payload,
       );
 
@@ -144,6 +153,7 @@ export function SettingsLocalDataPanel() {
     } catch {
       showError(zhCN.settingsLocalDataPanel.importJson.errors.importFailed);
     } finally {
+      setIsImporting(false);
       setPendingImportConfirmation(null);
     }
   }
@@ -178,23 +188,27 @@ export function SettingsLocalDataPanel() {
         </div>
       </section>
 
-      <section className="hf-panel">
+      <section id="backup" className="hf-panel scroll-mt-20">
         <h2 className="text-2xl font-semibold text-white">
-          {zhCN.settingsLocalDataPanel.controls.title}
+          {archiveCopy.title}
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-slate-400">
           {zhCN.settingsLocalDataPanel.controls.description}
         </p>
 
-        <p className="hf-muted mt-4 text-sm leading-6">{uiCopy.backupNote}</p>
+        <p className="hf-muted mt-4 text-sm leading-6">{archiveCopy.hint}</p>
         <div className="mt-6 flex flex-wrap gap-3">
+          <button type="button" className="hf-button hf-button-primary min-h-11" onClick={async () => {
+            try { await downloadFullHouseFolioArchive(); showSuccess(zhCN.settingsLocalDataPanel.messages.exportStarted); }
+            catch { showError(archiveCopy.exportFailed); }
+          }}>{archiveCopy.full}</button>
           <button
             type="button"
             onClick={handleExport}
             className="rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200"
           >
-            {zhCN.settingsLocalDataPanel.controls.exportJson}
+            {archiveCopy.json}
           </button>
 
           <button
@@ -209,27 +223,27 @@ export function SettingsLocalDataPanel() {
 
       <section className="hf-panel">
         <h2 className="text-2xl font-semibold text-white">
-          {zhCN.settingsLocalDataPanel.importJson.title}
+          {archiveCopy.importTitle}
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-slate-400">
-          {zhCN.settingsLocalDataPanel.importJson.description}
+          {archiveCopy.hint}
         </p>
 
         <p className="mt-3 rounded-2xl border border-amber-900 bg-amber-950 px-4 py-3 text-sm leading-6 text-amber-100">
-          {zhCN.settingsLocalDataPanel.importJson.warning}
+          {archiveCopy.replace}
         </p>
 
         <div className="mt-5 space-y-3">
           <label className="block text-sm font-medium text-slate-200">
-            {zhCN.settingsLocalDataPanel.importJson.fileLabel}
+            {archiveCopy.choose}
           </label>
 
           <input
             ref={importFileInputRef}
             type="file"
-            aria-label={zhCN.settingsLocalDataPanel.importJson.title}
-            accept="application/json,.json"
+            aria-label={archiveCopy.importTitle}
+            accept="application/json,.json,application/zip,.zip,.housefolio.zip"
             onChange={handleImportFileChange}
             className="block w-full cursor-pointer rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-300 file:mr-4 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-950 hover:file:bg-slate-200"
           />
@@ -314,7 +328,7 @@ export function SettingsLocalDataPanel() {
         </ul>
       </section>
 
-      <section className="hf-panel !border-[#d7b7ae]">
+      <section id="danger" className="hf-panel scroll-mt-20 !border-[#d7b7ae]">
         <h2 className="text-xl font-semibold text-[#8f3029]">
           {uiCopy.dangerTitle}
         </h2>
@@ -339,17 +353,19 @@ export function SettingsLocalDataPanel() {
       />
 
       <ConfirmDialog
+        isPending={isImporting}
         isOpen={pendingImportConfirmation !== null}
         title={zhCN.settingsLocalDataPanel.importJson.confirmDialogTitle}
         description={
           <>
             <span className="block">
-              {zhCN.settingsLocalDataPanel.importJson.confirmMessage}
+              {pendingImportConfirmation?.archive ? archiveCopy.replace : zhCN.settingsLocalDataPanel.importJson.confirmMessage}
             </span>
             {pendingImportConfirmation ? (
               <span className="mt-3 block rounded-xl bg-[#f4f0e7] px-4 py-3 text-xs leading-6 text-[#5f5a50]">
                 {`${zhCN.settingsLocalDataPanel.importJson.recognizedKeys}: ${pendingImportConfirmation.importableCount}`}
                 <br />
+                {archiveCopy.photoSize(pendingImportConfirmation.archive?.photoCount ?? 0, pendingImportConfirmation.archive?.photoTotalBytes ?? 0)}<br />
                 {`${zhCN.settingsLocalDataPanel.importJson.ignoredKeys}: ${pendingImportConfirmation.ignoredCount}`}
               </span>
             ) : null}

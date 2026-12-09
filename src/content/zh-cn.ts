@@ -1612,3 +1612,13 @@ export const localViewingCopy = {
   demoAnchor: "示例工作点", demoAddress: "北京国贸", demoMemo: "现场核实采光和窗户隔音",
   demoWarning: "商水商电，需核实月均支出与预算",
 } as const;
+
+export const archiveCopy = {
+  full: "导出全量备份（含实拍照片 .zip）", json: "仅导出 JSON（不含照片）", title: "备份导入与导出",
+  importTitle: "导入本机备份", choose: "选择 ZIP 或 JSON 文件", preview: "预览备份", invalid: "备份格式或照片内容无效。",
+  limit: "每张照片最大 5 MB，照片总量最大 100 MB。", exportFailed: "备份导出失败，请检查本机照片后重试。",
+  hint: "全量 ZIP 保存本机房源、看房记录和实拍照片。JSON 仅保存结构化数据。",
+  replace: "全量 ZIP 将替换当前本机数据与实拍照片。历史 JSON 按识别到的数据项导入。",
+  zipLink: "前往全量 ZIP 备份", photoSize: (count: number, bytes: number) => `照片 ${count} 张 · ${bytes.toLocaleString("zh-CN")} 字节`,
+  anchors: "工作与学习地点", backup: "备份", danger: "清除", photos: "照片", search: "搜索偏好",
+} as const;

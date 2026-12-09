@@ -45,3 +45,5 @@ export function removePhotoCategories(where: { photoId?: string; listingId?: str
     where.listingId ? row.listingId !== where.listingId : false);
   if (kept.length !== rows.length) write(kept);
 }
+
+export function replacePhotoCategories(rows: Row[]) { write(rows); }

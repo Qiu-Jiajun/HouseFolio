@@ -1,4 +1,4 @@
-import { withPhotoCategories, removePhotoCategories } from "./photo-categories";
+import { withPhotoCategories, removePhotoCategories, setPhotoCategory } from "./photo-categories";
 import type {
   ListingPhoto,
   ListingPhotoBinary,
@@ -193,6 +193,34 @@ async function updateCoverPhotoIfNeeded(
 export function createLocalPhotoProvider(): ListingPhotoStorageProvider {
   return {
     kind: providerKind,
+
+    async getAllPhotos() {
+      const db = await openPhotoDatabase();
+      try {
+        const tx = db.transaction(photosStoreName, "readonly");
+        const photos = await requestToPromise<ListingPhoto[]>(tx.objectStore(photosStoreName).getAll());
+        return withPhotoCategories(photos);
+      } finally { db.close(); }
+    },
+
+    async restorePhoto({ sourceBlob, thumbnailBlob, category, ...meta }) {
+      const db = await openPhotoDatabase();
+      try {
+        const photo: ListingPhoto = { ...meta, storageProvider: providerKind, localObjectKey: createObjectKey(meta.id, "original"),
+          thumbnailObjectKey: thumbnailBlob ? createObjectKey(meta.id, "thumbnail") : undefined };
+        const tx = db.transaction([photosStoreName, blobsStoreName], "readwrite");
+        const blobs = tx.objectStore(blobsStoreName);
+        for (const [kind, blob] of [["original", sourceBlob], ["thumbnail", thumbnailBlob]] as const) {
+          const objectKey = createObjectKey(meta.id, kind);
+          if (blob) blobs.put({ objectKey, photoId: meta.id, createdAt: meta.createdAt, kind, blob } satisfies StoredPhotoBlob);
+          else blobs.delete(objectKey);
+        }
+        tx.objectStore(photosStoreName).put(photo);
+        await transactionToPromise(tx);
+        if (category) setPhotoCategory(meta.listingId, meta.id, category);
+        return { ...photo, category };
+      } finally { db.close(); }
+    },
 
     async savePhoto(input: SaveListingPhotoInput): Promise<ListingPhoto> {
       const database = await openPhotoDatabase();

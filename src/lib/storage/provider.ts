@@ -3,11 +3,13 @@ import type {
   ListingPhotoBinary,
   ListingPhotoStorageProviderKind,
   ListingPhotoStorageSummary,
-  SaveListingPhotoInput,
+  SaveListingPhotoInput, RestoreListingPhotoInput,
 } from "@/types/listing-photo";
 
 export type ListingPhotoStorageProvider = Readonly<{
   kind: ListingPhotoStorageProviderKind;
+  getAllPhotos: () => Promise<readonly ListingPhoto[]>;
+  restorePhoto: (input: RestoreListingPhotoInput) => Promise<ListingPhoto>;
   savePhoto: (input: SaveListingPhotoInput) => Promise<ListingPhoto>;
   getPhotos: (listingId: string) => Promise<readonly ListingPhoto[]>;
   getCoverPhoto: (listingId: string) => Promise<ListingPhoto | null>;

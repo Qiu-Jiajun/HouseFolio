@@ -4,7 +4,7 @@ import type {
   ListingPhoto,
   ListingPhotoBinary,
   ListingPhotoStorageSummary,
-  SaveListingPhotoInput,
+  SaveListingPhotoInput, RestoreListingPhotoInput,
 } from "@/types/listing-photo";
 
 const activePhotoProvider = createLocalPhotoProvider();
@@ -57,3 +57,6 @@ export async function clearAllListingPhotos(): Promise<void> {
 export async function getListingPhotoStorageSummary(): Promise<ListingPhotoStorageSummary> {
   return activePhotoProvider.getStorageSummary();
 }
+
+export const getAllPhotos = () => activePhotoProvider.getAllPhotos();
+export const restorePhoto = (input: RestoreListingPhotoInput) => activePhotoProvider.restorePhoto(input);
