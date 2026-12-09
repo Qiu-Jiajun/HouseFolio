@@ -1,4 +1,5 @@
 import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
+import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
 import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "./cost";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
@@ -28,6 +29,7 @@ export type ComparisonInput = ComparisonModel;
 
 export type BuildComparisonInputOptions = {
   listing: Listing;
+  preferences?: Pick<UserDecisionPreferences, "maxMonthlyCost" | "maxCommuteMinutes">;
   viewing?: ListingViewingRecord;
   scoreBreakdown?: ScoreBreakdown;
   commuteResults?: StoredCommuteResult[];
@@ -62,10 +64,12 @@ function buildCommuteSummaries(
 
 function buildMissingFields({
   listing,
+  trimmedAddress,
   commuteResults,
   subjectiveRatings,
 }: {
   listing: Listing;
+  trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
   subjectiveRatings?: ListingSubjectiveRatings;
 }): ComparisonMissingField[] {
@@ -87,7 +91,7 @@ function buildMissingFields({
     missingFields.push("district");
   }
 
-  if (!listing.addressHint) {
+  if (!trimmedAddress) {
     missingFields.push("areaLabel");
   }
 
@@ -107,21 +111,32 @@ function buildMissingFields({
 }
 
 function buildRiskFlags({
+  preferences,
+  effectiveCost,
   listing,
+  trimmedAddress,
   commuteResults,
   subjectiveRatings,
 }: {
   listing: Listing;
+  trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
   subjectiveRatings?: ListingSubjectiveRatings;
+  preferences?: BuildComparisonInputOptions["preferences"];
+  effectiveCost?: number;
 }): ComparisonRiskFlag[] {
   const riskFlags: ComparisonRiskFlag[] = [];
 
   if (listing.utilityType === "commercial") riskFlags.push("commercialUtilities");
-  if ((calculateListingRealCost(listing)?.effectiveMonthlyCost ?? 0) >= 7000) riskFlags.push("highRent");
+  if (preferences?.maxMonthlyCost !== undefined && effectiveCost !== undefined && effectiveCost > preferences.maxMonthlyCost) {
+    riskFlags.push("highRent");
+  }
   if (listing.area !== undefined && listing.area < 20) riskFlags.push("lowArea");
-  if ((listing.commuteMinutes ?? 0) >= 60) riskFlags.push("longCommute");
-  if (!listing.addressHint) {
+  const commute = listing.commuteMinutes ?? 0;
+  if (preferences?.maxCommuteMinutes !== undefined ? commute > preferences.maxCommuteMinutes : commute >= 60) {
+    riskFlags.push("longCommute");
+  }
+  if (!trimmedAddress) {
     riskFlags.push("missingLocation");
   }
 
@@ -144,10 +159,11 @@ function toComparisonScoreBreakdown(
 
 export function buildComparisonInput({
   listing,
-  scoreBreakdown, viewing,
+  scoreBreakdown, viewing, preferences,
   commuteResults = [],
   subjectiveRatings,
 }: BuildComparisonInputOptions): ComparisonInput {
+  const trimmedAddress = listing.addressHint?.trim() ?? "";
   const cost = calculateListingRealCost(listing);
   const conditions = getRentalTermTags(listing, "conditions");
   if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
@@ -163,7 +179,8 @@ export function buildComparisonInput({
     areaSqm: listing.area,
     layout: listing.layout,
     district: listing.district,
-    areaLabel: listing.addressHint ? "已填写地址线索" : undefined,
+    localAddressHint: trimmedAddress || undefined,
+    areaLabel: trimmedAddress ? rc2Copy.addressProvided : undefined,
     status: listing.status,
     sourcePlatform: listing.sourcePlatform,
     sourceUrl: listing.sourceUrl,
@@ -182,12 +199,12 @@ export function buildComparisonInput({
     weaknesses: [],
     neutralFacts: cost ? [{code: "effectiveCost", level: "info", label: rc2Copy.rentFact(cost.effectiveMonthlyCost)}] : [],
     missingFields: buildMissingFields({
-      listing,
+      listing, trimmedAddress,
       commuteResults,
       subjectiveRatings,
     }),
     riskFlags: buildRiskFlags({
-      listing,
+      listing, trimmedAddress, preferences, effectiveCost: cost?.effectiveMonthlyCost,
       commuteResults,
       subjectiveRatings,
     }),

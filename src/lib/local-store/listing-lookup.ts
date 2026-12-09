@@ -115,12 +115,13 @@ export function findClientListingScoreById(
 }
 
 export async function getComparisonModels(listings: Listing[]) {
+  const preferences = getUserPreferences();
   const scores = getPortfolioScoreBreakdowns(getClientListingsForScoring());
   return attachComparisonSignals(await Promise.all(listings.map(async (listing) => {
     const photos = await getListingPhotos(listing.id).catch(() => undefined);
     return {
       ...buildComparisonInput({
-        listing, viewing: getListingViewingRecord(listing.id) ?? undefined,
+        listing, preferences, viewing: getListingViewingRecord(listing.id) ?? undefined,
         scoreBreakdown: getScoreByListingId(scores, listing.id),
         commuteResults: getCommuteResultsForListing(listing.id),
         subjectiveRatings: loadListingRatings(listing.id) ?? undefined,

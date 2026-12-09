@@ -1420,6 +1420,8 @@ export function getRentalTermTags(listing: Partial<Listing>, scope: "key" | "con
 }
 
 export const rc2Copy = {
+  overBudget: "超出预算上限",
+  addressProvided: "已填写地址线索",
   modes: { walking: "步行", cycling: "骑行", driving: "驾车", transit: "公交" },
   select: "选择要比较的房源", start: "开始比较", change: "更新对比", choose: "勾选两到四套房源",
   first: "与当前第一套相比", units: ["元/月", "㎡", "分钟"], budget: "临时月预算（元）", budgetDiff: "与月预算相差",

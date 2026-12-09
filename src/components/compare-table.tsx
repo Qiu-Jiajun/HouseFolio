@@ -40,7 +40,7 @@ const riskFlagLabels: Record<ComparisonInput["riskFlags"][number], string> = {
   missingLocation: "缺少位置线索",
   missingCommute: "缺少通勤结果",
   missingSubjectiveRating: "缺少主观评分",
-  highRent: "月租偏高",
+  highRent: rc2Copy.overBudget,
   lowArea: "面积偏小",
   longCommute: "通勤偏长",
   commercialUtilities: rc2Copy.commercial,
@@ -159,8 +159,8 @@ const tableGroups: CompareTableGroup[] = [
       },
       {
         label: compareTableCopy.fields.areaLabel,
-        value: (model) => model.areaLabel,
-        render: (model) => renderText(model.areaLabel),
+        value: (model) => model.localAddressHint ?? model.areaLabel,
+        render: (model) => renderText(model.localAddressHint ?? model.areaLabel),
       },
       {
         label: compareTableCopy.fields.sourcePlatform,

@@ -64,7 +64,7 @@ const riskFlagLabels: Record<ComparisonInput["riskFlags"][number], string> = {
   missingLocation: "缺少位置线索",
   missingCommute: "缺少通勤结果",
   missingSubjectiveRating: "缺少主观评分",
-  highRent: "月租偏高",
+  highRent: rc2Copy.overBudget,
   lowArea: "面积偏小",
   longCommute: "通勤偏长",
   commercialUtilities: rc2Copy.commercial,
@@ -470,7 +470,7 @@ export function CompareSelectedListingsPanel({
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs text-neutral-500">
-                    {model.district} / {model.areaLabel ?? zhCN.common.pending}
+                    {model.district} / {model.localAddressHint ?? model.areaLabel ?? zhCN.common.pending}
                   </p>
                   <h3 className="mt-2 text-xl font-semibold tracking-tight text-neutral-950">
                     {model.title}

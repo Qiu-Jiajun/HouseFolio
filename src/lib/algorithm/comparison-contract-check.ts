@@ -67,6 +67,7 @@ type AllowedComparisonModelKeys =
   | "layout"
   | "district"
   | "areaLabel"
+  | "localAddressHint"
   | "status"
   | "sourcePlatform"
   | "sourceUrl"

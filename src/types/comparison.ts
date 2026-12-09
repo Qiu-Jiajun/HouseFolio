@@ -67,6 +67,8 @@ export type ComparisonModel = {
   areaSqm?: number;
   layout: string;
   district: string;
+  /** Local display and comparison only. Never send to an AI provider. */
+  localAddressHint?: string;
   areaLabel?: string;
   status: ListingStatus;
   sourcePlatform?: string;
