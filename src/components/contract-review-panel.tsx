@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { VisionRedactionModal } from "./vision-redaction-modal";
+import { visionPanelCopy, quickPasteIntakeCopy } from "@/content/zh-cn";
 import { ContractChecklistBuilder } from "@/components/contract-checklist-builder";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "./ui/toast";
@@ -155,6 +157,7 @@ export function ContractReviewPanel() {
   }
   const revision = useRef(0);
   const [fileMessage, setFileMessage] = useState("");
+  const [visionOpen, setVisionOpen] = useState(false);
   const [contractText, setContractText] = useState("");
   const [aiPreviewInput, setAiPreviewInput] =
     useState<ContractReviewFullRedactedAiInput | null>(null);
@@ -359,6 +362,12 @@ export function ContractReviewPanel() {
         <div className="space-y-3"><label className="block">{contractUpgradeCopy.upload}
           <input type="file" className="block max-w-full mt-2 text-sm" accept=".txt,.md,.docx,.pdf"
             onChange={e => {const file=e.target.files?.[0]; e.target.value=""; if(file) void importFile(file);}} /></label>
+          <button type="button" className="hf-button min-h-11" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.contract}</button>
+          <VisionRedactionModal open={visionOpen} mode="contract" onClose={()=>setVisionOpen(false)}
+            onContractExtracted={({extractedText,isMock,truncated})=>{
+              handleContractTextChange([contractText.trimEnd(),extractedText].filter(Boolean).join("\n\n"));
+              setFileMessage([visionPanelCopy.contractProof, truncated && visionPanelCopy.truncated, isMock && quickPasteIntakeCopy.mock].filter(Boolean).join(" · "));
+            }}/>
           <p className="hf-muted">{contractUpgradeCopy.supported}</p>{fileMessage && <p role="status">{fileMessage}</p>}
           <button type="button" className="hf-button" disabled={!hasText} onClick={handleClearContractText}>{contractReviewCopy.input.clear}</button>
         </div>

@@ -662,3 +662,8 @@ body:has(.contract-confirm) { overflow: hidden; }
   .contract-print ul { columns: 2; column-gap: 7mm; }
   .contract-print li { break-inside: avoid; padding: 2pt 0; }
 }
+
+.hf-modal:has(.vision-panel) { width: min(42rem, calc(100vw - 1.5rem)); }
+.vision-panel { min-width: 0; }
+.vision-panel button, .vision-panel input::file-selector-button { min-height: 44px; }
+.vision-canvas { display: block; max-width: 100%; max-height: 36dvh; width: auto; height: auto; margin-inline: auto; touch-action: none; cursor: crosshair; }

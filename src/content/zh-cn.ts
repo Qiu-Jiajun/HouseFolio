@@ -1686,3 +1686,14 @@ export const visionCopy = {
   mockSummary: "望京西园整租，月租6200元，面积54平方米。",
   mockContract: "第一条 月租金6200元，押一付一。\n第二条 提前退租违约金为两个月租金。\n第三条 管理费与服务费分别收取。",
 };
+
+export const visionPanelCopy = {
+  listing: "上传房源截图识别", contract: "拍纸质合同 / 传长图识别", add: "选择或追加图片",
+  instructions: "在图片上拖出矩形，遮住姓名、联系方式、门牌和二维码。", image: (i: number) => `第 ${i} 张`,
+  masks: (n: number) => `本图已打码 ${n} 处`, undo: "撤销上一笔", clear: "清空本图打码", remove: "删除此图",
+  privacy: "仅上传涂抹遮盖后的压缩图，已自动清除 EXIF 拍摄信息。识别结果仅回填表单供核对，不会自动保存。",
+  estimate: (n: number, kb: number) => `待上传 ${n} 张，共 ${kb} KB`, limit: (n: number) => `本次最多可选 ${n} 张图片。`,
+  prepare: "正在生成打码后的压缩图…", confirm: "确认识别并填回", cancel: "取消", busy: "正在识别…",
+  listingProof: "以下字段由房源截图识别填入，请逐项人工核对后再点击保存。",
+  contractProof: "已由合同图片识别填入，签前请务必对照原件核对租金、押金与违约金数字。", truncated: "识别正文已截断，请补全余下条款。",
+};

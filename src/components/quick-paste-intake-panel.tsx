@@ -1,5 +1,6 @@
 "use client";
-import { localViewingCopy } from "@/content/zh-cn";
+import { VisionRedactionModal } from "./vision-redaction-modal";
+import { localViewingCopy, quickListingCopy, visionPanelCopy } from "@/content/zh-cn";
 
 import { useSelectedCityCode } from "@/components/use-selected-city";
 import Link from "next/link";
@@ -29,6 +30,7 @@ const places = new Map<string,PoiResolveResponseBody>();
 const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
 export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
   const city = useSelectedCityCode();
+  const [visionOpen,setVisionOpen] = useState(false);
   const [raw,setRaw] = useState("");
   const [parsed,setParsed] = useState<LocalIntakeParseResult>();
   const [lookup,setLookup] = useState<{key:string; data?:PoiResolveResponseBody}>();
@@ -135,6 +137,23 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
         placeholder={copy.placeholder} className="w-full rounded-xl border bg-white p-3 text-base font-normal" />
     </label>
     <p className="hf-muted text-sm">{copy.privacy}</p>
+    <button type="button" className="hf-button min-h-11 justify-self-start" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.listing}</button>
+    <VisionRedactionModal open={visionOpen} mode="listing" cityCode={city} onClose={()=>setVisionOpen(false)}
+      onListingExtracted={({fields,isMock})=>{
+        clearTimeout(timer.current); aiRequest.current?.abort(); onPending(false);
+        const base = parsed ?? parseListingTextLocal(raw, city);
+        const additions = {...fields};
+        if (fields.communityQuery) additions.addressHint = fields.communityQuery;
+        const draft = {...base.draft, ...additions};
+        const title = [draft.communityQuery ?? draft.district, draft.layout, draft.rent && quickListingCopy.monthlyRent(draft.rent)].filter(Boolean).join(" ");
+        if (title) { additions.title = title; draft.title = title; }
+        setParsed({...base, draft, missingCoreFields:base.missingCoreFields.filter(k=>!draft[k])});
+        onDraft(additions,true);
+        setPicked(undefined); setPreview(undefined); onPreview(); setExpanded(false); setConfirm(false);
+        setAnchors(loadWorkLocations().slice(0,3));
+        setDuplicates(findPotentialDuplicateListings(draft,loadLocalListings()).map(l=>l.title));
+        setAiStatus(visionPanelCopy.listingProof + (isMock ? " · "+copy.mock : ""));
+      }}/>
     {raw && <div><button type="button" className="hf-button" onClick={()=>{change("");input.current?.focus();}}>{copy.clear}</button></div>}
     {parsed && <>
       <div aria-live="polite" className="flex flex-wrap gap-2">
