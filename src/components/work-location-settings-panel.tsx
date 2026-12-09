@@ -251,7 +251,7 @@ export function WorkLocationSettingsPanel() {
                   <button
                     type="button"
                     onClick={() => setLocationPendingDeletion(workLocation)}
-                    className="rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
+                    className="min-h-11 rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
                   >
                     {zhCN.workLocationSettingsPanel.cards.delete}
                   </button>

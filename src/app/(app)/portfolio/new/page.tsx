@@ -2,7 +2,11 @@ import Link from "next/link";
 import { AddListingForm } from "@/components/add-listing-form";
 import { zhCN } from "@/content/zh-cn";
 
-export default function NewListingPage() {
+type Params = { sharedText?: string | string[]; cloneFrom?: string | string[] };
+
+export default async function NewListingPage({ searchParams }: { searchParams?: Promise<Params> }) {
+  const params = await searchParams;
+  const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value)?.trim();
   return (
     <div className="hf-warm-scope">
       <section className="mx-auto max-w-4xl">
@@ -27,7 +31,7 @@ export default function NewListingPage() {
         </div>
 
         <div className="mt-8">
-          <AddListingForm />
+          <AddListingForm initialSharedText={first(params?.sharedText)?.slice(0, 4000)} cloneFromId={first(params?.cloneFrom)} />
         </div>
       </section>
     </div>

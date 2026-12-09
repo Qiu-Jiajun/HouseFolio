@@ -4,7 +4,7 @@ import { localViewingCopy, quickListingCopy, visionPanelCopy } from "@/content/z
 
 import { useSelectedCityCode } from "@/components/use-selected-city";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { transitDetailText, getRentalTermTags, quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { findPotentialDuplicateListings } from "@/lib/intake/duplicate-check";
@@ -15,6 +15,7 @@ import type { ListingIntakeDraft, LocalIntakeParseResult, PoiResolveResponseBody
 import type { MapLocationRef } from "@/types/map-location";
 
 type Props = {
+  initialSharedText?: string;
   compact?: boolean;
   focusOnMount?: boolean;
   addressHint:string;
@@ -28,7 +29,7 @@ type Props = {
 };
 const places = new Map<string,PoiResolveResponseBody>();
 const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
-export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
+export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
   const city = useSelectedCityCode();
   const [visionOpen,setVisionOpen] = useState(false);
   const [raw,setRaw] = useState("");
@@ -67,6 +68,12 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
     else parse();
   }
 
+  const prefill = useEffectEvent((text: string) => change(text));
+  useEffect(() => {
+    if (!initialSharedText) return;
+    const timer = window.setTimeout(() => prefill(initialSharedText), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialSharedText]);
   const query = parsed?.draft.communityQuery;
   const hint = parsed?.draft.district;
   const queryKey = JSON.stringify([city,query,hint]);

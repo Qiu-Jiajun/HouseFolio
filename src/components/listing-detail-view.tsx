@@ -13,6 +13,7 @@ import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
+import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AddListingForm } from "./add-listing-form";
@@ -324,6 +325,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       <button className="hf-button min-h-11" type="button" aria-expanded={editing} onClick={() => {
         window.location.hash = "detail-overview"; setEditing(!editing);
       }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
+      <QuickTempListingModal sourceListing={listing} />
       <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
     </div>
     <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">

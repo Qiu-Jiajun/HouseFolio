@@ -1697,3 +1697,14 @@ export const visionPanelCopy = {
   listingProof: "以下字段由房源截图识别填入，请逐项人工核对后再点击保存。",
   contractProof: "已由合同图片识别填入，签前请务必对照原件核对租金、押金与违约金数字。", truncated: "识别正文已截断，请补全余下条款。",
 };
+
+export const quickDraftCopy = {
+  appName: "HouseFolio · 私人找房决策助手", shareHeading: "系统分享草稿", emptyHeading: "从手机分享房源",
+  guide: "在支持系统分享的手机浏览器中，将 HouseFolio 添加到主屏幕。接着在贝壳、小红书等应用分享房源，选择 HouseFolio。",
+  privacy: "以下字段由本机从分享内容中提取，联系方式和门牌已在预览中隐去。", save: "一键存为闪电草稿（带新房签）",
+  full: "带入完整表单继续补全", add: "新增房源", back: "返回房源库", clone: "同小区再记一套", temporary: "临时加看一套",
+  create: "10 秒建临时房签", fullClone: "转完整表单微调", plan: "同时记为今日已约看", source: "复用小区公共条件",
+  manual: "手动输入小区", community: "小区名", rent: "月租（元）", area: "面积（平方米）", layout: "户型", floor: "楼层备注",
+  cancel: "取消", next: (tag: string) => `下一房签 #${tag}`, saved: (tag: string) => `已创建房签 #${tag}`,
+  cloned: (name: string) => `已复用『${name}』公共条件，请补充本套月租、面积与楼层。`, failed: "保存未完成，请检查本机存储并重试。",
+};

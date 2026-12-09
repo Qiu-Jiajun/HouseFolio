@@ -1,5 +1,6 @@
 "use client";
 
+import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { fieldCopy, zhCN, uiCopy } from "@/content/zh-cn";
@@ -189,9 +190,10 @@ export function ViewingLogWorkbench() {
             </p>
           </div>
 
+          <div className="flex flex-wrap gap-2"><QuickTempListingModal onCreated={()=>{setGroupFilter("all"); setNow(new Date());}} />
           <Link href="/portfolio/new" className="hf-button hf-button-primary">
             {copy.actions.addListing}
-          </Link>
+          </Link></div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3">
