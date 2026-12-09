@@ -1,7 +1,7 @@
 import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
 import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
 import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
-import { calculateListingRealCost } from "./cost";
+import { calculateAllInMonthlyCost, calculateMonthlyTransitFare, calculateListingRealCost } from "./cost";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import type { StoredCommuteResult } from "@/types/commute-result";
@@ -167,9 +167,13 @@ export function buildComparisonInput({
   const subjectiveSummary = buildSubjectiveSummary(subjectiveRatings);
   const trimmedAddress = listing.addressHint?.trim() ?? "";
   const cost = calculateListingRealCost(listing);
+  const commuteWalkingMeters = listing.transitDetails?.walkingDistanceMeters;
+  const monthlyTransitFare = calculateMonthlyTransitFare(listing.transitDetails?.transitCostYuan);
   const conditions = getRentalTermTags(listing, "conditions");
   if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    commuteWalkingMeters, monthlyTransitFare,
+    allInMonthlyCost: calculateAllInMonthlyCost(cost?.effectiveMonthlyCost, monthlyTransitFare),
     inspectionSummary: summarizeInspection(viewing?.inspectionChecks),
     vetoReasons: listing.vetoReasons, anchorSummary: listing.anchorSummary, commuteBasis: listing.commuteBasis,
     effectiveMonthlyCost: cost?.effectiveMonthlyCost, initialCashflow: cost?.initialCashflow, rentPerSqm: cost?.rentPerSqmMonthly,

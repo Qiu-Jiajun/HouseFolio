@@ -6,7 +6,8 @@ import { KeyTag } from "./ui/key-tag";
 import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import { deriveListingAxes } from "@/lib/keytag/listing-axes";
 import { rentDisplay } from "@/lib/keytag/rent-display";
-import { getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
+import { isLongCommuteWalk } from "@/lib/algorithm/cost";
+import { decisionLabels, getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
@@ -45,7 +46,6 @@ export function ListingCardV3({ entry, cache, picked, selected, disabled, onPick
   const rent = facts.rent;
   const terms = getRentalTermTags(listing, "key").slice(0, 3);
   const warnings = listing.vetoReasons ?? [];
-  const score = listing.compositeScore?.toFixed(1);
   return <article className="kt-card" data-selected={selected}
     style={{ "--tag-color": `var(--tag-${tag.color})` } as CSSProperties}>
     <div className="kt-picture">
@@ -65,13 +65,12 @@ export function ListingCardV3({ entry, cache, picked, selected, disabled, onPick
         {rent.realMonthly !== undefined && <span>{zhCN.rentalTerms.cardApprox} {copy.yuan(rent.realMonthly)}/{zhCN.common.month}</span>}
         <span>{rent.firstPayment === undefined ? zhCN.rentalTerms.amountUnknown : zhCN.rentalTerms.upfrontApprox + " " + copy.yuan(rent.firstPayment)}</span>
       </div>}
-      <p className="kt-commute" title={listing.commuteSource && zhCN.listingCard.commuteSource[listing.commuteSource]}>{zhCN.listingCard.fields.commute} · {facts.commute}</p>
+      <p className="kt-commute" title={listing.commuteSource && zhCN.listingCard.commuteSource[listing.commuteSource]}>{zhCN.listingCard.fields.commute} · {facts.commute}{isLongCommuteWalk(listing.transitDetails?.walkingDistanceMeters) && <> · {decisionLabels.walking(listing.transitDetails!.walkingDistanceMeters!)}</>}</p>
       {listing.anchorSummary && <p className="kt-small">{listing.commuteBasis} · {listing.anchorSummary}</p>}
       {warnings.length > 0 && <p className="kt-veto"><span><Icon name="warning" />{warnings[0]}</span>{warnings.length > 1 && <small>{copy.others(warnings.length - 1)}</small>}</p>}
       {terms.length > 0 && <ul className="kt-terms">{terms.map(t => <li key={t}>{t}</li>)}</ul>}
       <div className="kt-card-end">
-        <p className="kt-facts"><span>{listing.area === undefined ? copy.areaMissing : listing.area + "㎡"}</span><span>{listing.layout || copy.layoutMissing}</span>
-          <span title={zhCN.listingCard.referenceScoreNote}>{copy.reference} {score ? score + "/10" : zhCN.common.pending}</span></p>
+        <p className="kt-facts"><span>{listing.area === undefined ? copy.areaMissing : listing.area + "㎡"}</span><span>{listing.layout || copy.layoutMissing}</span></p>
         <div className="kt-card-foot">
           <span>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : zhCN.common.pending}</span>
           <PickBox entry={entry} selected={selected} disabled={disabled} onPick={onPick} />

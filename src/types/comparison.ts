@@ -57,6 +57,9 @@ export type ComparisonModel = {
   vetoReasons?: string[];
   anchorSummary?: string;
   commuteBasis?: string;
+  readonly commuteWalkingMeters?: number;
+  readonly monthlyTransitFare?: number;
+  readonly allInMonthlyCost?: number;
   effectiveMonthlyCost?: number;
   initialCashflow?: number;
   rentPerSqm?: number;

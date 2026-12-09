@@ -58,6 +58,10 @@ function Loading() {
   return <div className="kt-grid" aria-busy="true" aria-label={uiCopy.loading}><div className="hf-skeleton" /><div className="hf-skeleton" /><span className="sr-only" role="status">{uiCopy.loading}</span></div>;
 }
 
+function listingSummary(listing: CardEntry["listing"]) {
+  return listing.anchorSummary && <small className="block">{listing.anchorSummary}</small>;
+}
+
 function TableView({ entries, picked, toggle, sort, setSort }: {
   entries: CardEntry[]; picked: string[]; toggle: (id: string) => void;
   sort: { column: Column; descending: boolean } | null; setSort: (column: Column) => void;
@@ -83,7 +87,7 @@ function TableView({ entries, picked, toggle, sort, setSort }: {
     <tbody>{rows.map(({ entry, facts, values }) => <tr key={entry.listing.id} data-listing-id={entry.listing.id}>
       <td><PickBox entry={entry} selected={picked.includes(entry.listing.id)} disabled={picked.length >= 4 && !picked.includes(entry.listing.id)} onPick={toggle} /></td>
       <td><KeyTag tag={entry.tag} small /></td><td><Link href={{pathname: facts.href, query: {pick: picked, view: "list"}}}>{entry.listing.title}</Link></td><td>{values.district || "—"}</td>
-      <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}</td>
+      <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}{listingSummary(entry.listing)}</td>
       <td>{facts.progress}{facts.axes.incomplete && " · " + copy.incomplete}{facts.axes.decision !== "considering" && " · " + copy.segments[facts.axes.decision]}</td>
       <td>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : "—"}</td>
       <td>{values.warning > 0 && <span className="kt-table-warning" title={entry.listing.vetoReasons?.[0]}><Icon name="warning" /><span className="sr-only">{entry.listing.vetoReasons?.[0]}</span></span>}</td>

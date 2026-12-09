@@ -255,7 +255,7 @@ export const zhCN = {
       "rentAsc": "租金从低到高",
       "rentDesc": "租金从高到低",
       "commuteAsc": "通勤时间最短",
-      "scoreDesc": "参考评分从高到低"
+      "effectiveCostAsc": "真实月均从低到高"
     },
     "empty": {
       "title": "先把你找到的房源放进清单",
@@ -416,7 +416,7 @@ export const zhCN = {
       "title": "通勤参考",
       transitTimeNote, drivingTimeNote,
       "description": "选择出行方式和工作地点，可重新计算并保存通勤结果。",
-      "commuteTime": "评分用公共交通时间",
+      "commuteTime": "代表通勤时长（公共交通）",
       "commuteSource": {
         "listing": "默认参考值",
         "cachedTransit": "本地公共交通结果"
@@ -441,7 +441,7 @@ export const zhCN = {
       "modeCycling": "骑行",
       "modeDriving": "驾车",
       "modeSelectorLabel": "本次计算方式",
-      "modeScoringNote": "当前 L2 参考评分仍只读取公共交通结果；步行、骑行和驾车结果仅用于展示与比较。",
+      "modeScoringNote": "个人底线校验与多房源对比默认读取公共交通结果；步行、骑行和驾车结果用于补充查看。",
       "anchorSelectorLabel": "本次通勤锚点（最多 3 个）",
       "anchorSelectorDescription": "为控制单次服务调用，本次最多选择 3 个锚点。已有更多锚点不会被删除；页面默认选择本地列表中的前 3 个，你可以在这里调整。",
       "selectedAnchorCountPrefix": "本次已选择 ",
@@ -853,7 +853,7 @@ export const zhCN = {
       "fileLabel": "选择 HouseFolio JSON 文件",
       "noFileSelected": "尚未选择文件。",
       "selectedFilePrefix": "已选择：",
-      "action": "导入 HouseFolio JSON",
+      "action": "导入本地备份（JSON / ZIP）",
       "importing": "正在导入…",
       "confirmMessage": "导入会覆盖备份文件所包含的数据项；未包含的本机数据项保留。范围可包含房源、笔记、评分、看房计划、通勤位置与结果及租金地图样本，不恢复照片。建议先导出当前备份。是否继续？",
       "confirmDialogTitle": "确认导入并覆盖本机数据？",
@@ -941,7 +941,7 @@ export const zhCN = {
       "clearScope": "清除全部本机照片会同时删除图片和分类记录。"
     },
     "messages": {
-      "clearConfirm": "确认清除当前浏览器与设备中保存的全部看房照片吗？该操作不会删除房源、笔记、评分或通勤结果，但照片文件本体将从本机删除，且当前阶段无法恢复。",
+      "clearConfirm": "确认清除当前浏览器与设备中保存的全部看房照片吗？清空前建议先在上方「导出全量备份（含实拍照片 .zip）」保存本机照片，未备份的照片清空后将无法恢复。",
       "clearDialogTitle": "确认清除全部本机照片？",
       "clearDialogConfirm": "确认清除",
       "clearDialogCancel": "取消",
@@ -1448,6 +1448,11 @@ export const rc2Copy = {
 } as const;
 
 export const decisionLabels = {
+  walking: (meters: number) => `步行 ${meters}m`,
+  longWalk: "步行偏远 >800m",
+  monthlyFare: (fare?: number) => fare === undefined ? undefined : `月通勤车费约 ¥${fare}（按 22 个工作日往返）`,
+  dualSum: (a: string, b: string, minutes: number) => `${a} + ${b} = 合计 ${minutes} 分钟`,
+  dualSumCommute: (excess: number) => `双人合计超通勤 +${excess} 分钟`,
   title: "我的找房底线", only: "仅看符合底线房源", rules: "个人底线",
   mode: {single_primary:"主要地点通勤", dual_max:"最长一方通勤", dual_sum:"两人通勤合计"},
   budget: (n: number) => `超预算 +¥${n}`, commute: (n: number) => `超通勤 +${n}分钟`,
@@ -1455,6 +1460,7 @@ export const decisionLabels = {
   missingRoute: "通勤路线待补齐", anchors: "各地点通勤",
 } as const;
 export const decisionPreferencesCopy = {
+  dualSumHint: "当前按两人单程通勤合计分钟判断上限（如每人 35 分钟则合计 70 分钟）",
   departureTime: "默认公交出发时间",
   transitTimeNote,
   departureHelp: "修改后，已有房源需重新计算公交路线才会更新已保存的结果。",

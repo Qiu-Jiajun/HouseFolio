@@ -3,7 +3,8 @@ import Link from "next/link";
 import { localViewingCopy } from "@/content/zh-cn";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { transitDetailText, zhCN } from "@/content/zh-cn";
+import { calculateMonthlyTransitFare, isLongCommuteWalk } from "@/lib/algorithm/cost";
+import { decisionLabels, transitDetailText, zhCN } from "@/content/zh-cn";
 import {
   getCommuteResultsForListing,
   upsertCommuteResult,
@@ -592,7 +593,8 @@ export function ListingCommutePanel({
                 </div>
 
                 <p className="mt-4 rounded-lg bg-slate-950/70 px-3 py-2 text-sm leading-6 text-slate-200">
-                  {[result.summary, transitDetailText(result)].filter(Boolean).join(" · ")}
+                  {[result.summary, transitDetailText(result), result.mode === "transit" && decisionLabels.monthlyFare(calculateMonthlyTransitFare(result.transitCostYuan)),
+                    result.mode === "transit" && isLongCommuteWalk(result.walkingDistanceMeters) && decisionLabels.longWalk].filter(Boolean).join(" · ")}
                 </p>
                 <p className="mt-2 text-xs text-slate-500">
                   {zhCN.listingDetailView.l1.storedAt}:{" "}

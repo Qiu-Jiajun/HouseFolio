@@ -594,6 +594,7 @@ body:has(.kt-tray) .kt-footer { margin-bottom: 96px; }
 
 .hf-now { background: #303c2c; color: #fffaf2; }
 .hf-now .hf-button { color: var(--hf-text, #303c2c); background: #fffaf2; }
+dialog .kt-toast:not(:empty) { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); }
 .kt-toast button { pointer-events: auto; }
 .hf-triage-card { touch-action: pan-y; transform: translateX(calc(var(--dx, 0) * 1px)) rotate(calc(var(--dx, 0) / 30 * 1deg)); }
 .hf-triage-card[data-leaving="rejected"] { transform: translateX(-35%) rotate(-8deg); }

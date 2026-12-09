@@ -36,6 +36,7 @@ export type ListingSortKey =
   | "rentAsc"
   | "rentDesc"
   | "commuteAsc"
+  | "effectiveCostAsc"
   | "scoreDesc";
 
 export function filterListingsByStatus(
@@ -85,6 +86,9 @@ export function sortListings(
 
       case "commuteAsc":
         return compareOptionalNumberAsc(a.commuteMinutes, b.commuteMinutes);
+
+      case "effectiveCostAsc":
+        return compareOptionalNumberAsc(calculateListingRealCost(a)?.effectiveMonthlyCost, calculateListingRealCost(b)?.effectiveMonthlyCost);
 
       case "scoreDesc":
         return compareOptionalNumberDesc(a.compositeScore, b.compositeScore);

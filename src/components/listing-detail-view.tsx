@@ -23,10 +23,8 @@ import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
 import { detailDeleteCopy, getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
-import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import {
   findClientListingById,
-  findClientListingScoreById,
 } from "@/lib/local-store/listing-lookup";
 import { deleteListingCompletely } from "@/lib/local-store/listing-deletion";
 import type { Listing } from "@/types/listing";
@@ -143,106 +141,6 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
   );
 }
 
-function ScoreRow({
-  label,
-  score,
-  weight,
-}: {
-  label: string;
-  score: number;
-  weight: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-slate-200">{label}</p>
-        <p className="text-base font-semibold text-white">{score.toFixed(1)}</p>
-      </div>
-
-      <div
-        className="h-2.5 overflow-hidden rounded-full bg-slate-800"
-        role="progressbar"
-        aria-valuenow={Math.round(Math.max(0, Math.min(10, score)) * 10)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={label}
-      >
-        <div
-          className="h-full rounded-full bg-[#727a3f]"
-          style={{ width: `${Math.max(0, Math.min(100, score * 10))}%` }}
-        />
-      </div>
-
-      <p className="mt-2 text-xs text-slate-500">
-        {zhCN.listingDetailView.l2.defaultWeight}: {weight}
-      </p>
-    </div>
-  );
-}
-
-function ReferenceScorePanel({ score }: { score: ScoreBreakdown | undefined }) {
-  if (!score) {
-    return (
-      <div className="mt-5 rounded-xl bg-slate-950 p-4">
-        <p className="text-sm text-slate-500">
-          {zhCN.listingDetailView.l2.referenceScore}
-        </p>
-        <p className="mt-2 text-lg text-white">{zhCN.common.pending}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-5 space-y-5">
-      <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-        <p className="text-sm text-slate-400">
-          {zhCN.listingDetailView.l2.referenceScore}
-        </p>
-        <p className="mt-2 text-4xl font-semibold tracking-tight text-white">
-          {score.totalScore.toFixed(1)}
-        </p>
-        <p className="mt-3 text-sm leading-6 text-slate-400">
-          {score.explanation}
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.rent}
-          score={score.rentScore}
-          weight={score.lifeCircleActive ? "25%" : "29.4%"}
-        />
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.area}
-          score={score.areaScore}
-          weight={score.lifeCircleActive ? "20%" : "23.5%"}
-        />
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.commute}
-          score={score.commuteScore}
-          weight={score.lifeCircleActive ? "25%" : "29.4%"}
-        />
-        {score.lifeCircleActive && <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.lifeCircle}
-          score={score.lifeCircleScore}
-          weight={score.lifeCircleActive ? "15%" : "17.6%"}
-        />}
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.subjective}
-          score={score.subjectiveScore}
-          weight={score.lifeCircleActive ? "15%" : "17.6%"}
-        />
-      </div>
-
-      <div className="rounded-xl border border-amber-800/80 bg-amber-950/50 p-5">
-        <p className="text-sm leading-6 text-amber-100">
-          {zhCN.listingDetailView.l2.disclaimer}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 const detailTabs = ["overview", "viewing", "photos", "commute", "notes"] as const;
 
 export function ListingDetailView({ listingId }: ListingDetailViewProps) {
@@ -265,9 +163,6 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }, [listingId]);
 
   const [listing, setListing] = useState<Listing | null>(null);
-  const [scoreBreakdown, setScoreBreakdown] = useState<
-    ScoreBreakdown | undefined
-  >(undefined);
   const [editing, setEditing] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -276,10 +171,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
   function refreshListingState(id: string) {
     const found = findClientListingById(id);
-    const score = findClientListingScoreById(id);
 
     setListing(found ?? null);
-    setScoreBreakdown(score);
   }
 
   useEffect(() => {
@@ -447,19 +340,9 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             }}
           />
         )}
-      <RentalCostPanel listing={listing} />
+      <div id="detail-score"><RentalCostPanel listing={listing} /></div>
       <details className="hf-panel" open={openChecklist}><summary className="min-h-11 cursor-pointer py-3 font-semibold">{localViewingCopy.checklist}</summary>
         <ListingContractChecklist listingId={listing.id} /></details>
-        <details open={hash === "#detail-score"} id="detail-score" className="hf-panel hf-detail-section">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-            {zhCN.listingDetailView.l2.title}
-          </summary>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            {zhCN.listingDetailView.l2.description}
-          </p>
-
-          <ReferenceScorePanel score={scoreBreakdown} />
-        </details>
 
         <div className="hf-panel">
           <h2 className="text-xl font-semibold">{uiCopy.compareNext}</h2>

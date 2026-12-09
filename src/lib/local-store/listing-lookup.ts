@@ -1,4 +1,4 @@
-import { aggregateCommute } from "@/lib/algorithm/commute-aggregation";
+import { aggregateCommute, getAggregatedTransitDetails } from "@/lib/algorithm/commute-aggregation";
 import { evaluateListingVeto } from "@/lib/algorithm/veto";
 import { sortVetoReasons } from "@/lib/keytag/veto-order";
 import { decisionLabels, zhCN } from "@/content/zh-cn";
@@ -43,17 +43,21 @@ function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
     const aggregate = aggregateCommute(getCommuteResultsForListing(listing.id), workLocations, preferences);
     const fallback = aggregate.mode === "single_primary" ? listing.commuteMinutes : undefined;
     const minutes = aggregate.minutes ?? fallback;
-    const trip = aggregate.representative;
+    const parts = aggregate.anchors.map(a => `${a.anchorName} ${a.durationMinutes} ${zhCN.common.minute}`);
+    const anchorSummary = aggregate.mode === "dual_sum" && aggregate.minutes !== undefined
+      ? decisionLabels.dualSum(parts[0], parts[1], aggregate.minutes)
+      : parts.length >= 2 ? parts.join(" / ") : undefined;
     const veto = evaluateListingVeto(listing, preferences, { ...aggregate, minutes });
     return {
       ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? fallback,
       commuteSource: aggregate.minutes !== undefined ? "cachedTransit" : fallback !== undefined ? "listing" : undefined,
-      transitDetails: trip && { walkingDistanceMeters: trip.walkingDistanceMeters, transferCount: trip.transferCount, transitCostYuan: trip.transitCostYuan },
-      anchorSummary: aggregate.anchors.length >= 2 ? aggregate.anchors.map(a => a.anchorName + " " + a.durationMinutes + zhCN.common.minute).join(" / ") : undefined,
+      transitDetails: getAggregatedTransitDetails(aggregate),
+      anchorSummary,
       commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
       // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
       vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
-      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
+      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "commute" && aggregate.mode === "dual_sum"
+        ? decisionLabels.dualSumCommute(r.excess ?? 0) : r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });
 }
