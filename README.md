@@ -2,13 +2,12 @@
 
 HouseFolio 是一个面向中国大陆年轻租客的本地优先私人找房决策管理工具。
 
-它帮助用户把自己主动收集的候选房源、看房笔记、本机照片、通勤锚点和后续签约前合同文本组织成一个私有工作台，并通过通勤参考、参考评分、横向比较、AI 辅助解释和合同风险提示，辅助完成“收集候选房源 → 看房比较 → 准备签约 → 检查合同风险”的租房决策链路。
+它帮助用户把自己主动收集的候选房源、看房笔记、本机照片、通勤锚点和签约前合同文本组织成一个私有工作台，并通过通勤参考、参考评分、横向比较、AI 辅助解释和合同风险提示，辅助完成“收集候选房源 → 看房比较 → 准备签约 → 检查合同风险”的租房决策链路。
 
 HouseFolio 不是房源平台、中介平台、房源聚合平台、真房源认证平台，也不是 AI 法律服务平台。
 
 - GitHub Repository: https://github.com/Qiu-Jiajun/HouseFolio
 - Live Demo: https://house-folio.vercel.app/
-- Demo Route: https://house-folio.vercel.app/
 
 <img width="1672" height="941" alt="温馨安静的猫咪午睡时光" src="https://github.com/user-attachments/assets/b7c15537-3478-4253-bb20-7f96303c0730" />
 
@@ -61,7 +60,7 @@ HouseFolio 的定位是：
 - 支持 2–4 套候选房源横向比较；
 - 用 L3 AI 对结构化比较结果做辅助解释；
 - 在 Settings 中提供本地数据查看、导出、导入和清除能力；
-- 规划签约前合同风险提示助手：用户主动提供合同文本或 OCR 校对后的文本后，系统进行条款切分、规则命中和 AI 通俗解释。
+- 使用签前合同助手检查条款，记录待追问事项，可按房源保存签前核对清单。
 
 ### HouseFolio 不做什么
 
@@ -78,36 +77,13 @@ HouseFolio 的定位是：
 
 ---
 
-## 3. Current Demo Workflow
+## 3. 从收集房源到签约
 
-当前稳定 Demo 主链路是：
-
-1. 打开新版首页，了解 HouseFolio 的产品定位；
-2. 进入 Portfolio，查看用户自行收集的候选房源；
-3. 打开房源详情页，查看笔记、评分、状态、本机照片和通勤信息；
-4. 在 Settings 中查看、导出、导入和清除本地数据；
-5. 回到 Portfolio，选择 2–4 套候选房源；
-6. 跳转到 `/compare?ids=...`；
-7. 读取本机 listings；
-8. 通过 `buildComparisonInputs()` 生成 `ComparisonInput` / `ComparisonModel`；
-9. 展示 `CompareTable` 横向对比表；
-10. 展示静态 L3-facing 辅助解释面板；
-11. 点击 AI 辅助解释；
-12. 展示 AI confirmation UI；
-13. 用户确认后调用 `/api/ai/compare-explanation`；
-14. 根据环境配置走 mock provider 或 DeepSeek provider；
-15. 展示 session-only AI output；
-16. 用户可以清除当前 AI 输出；
-17. 刷新页面后 AI output 不持久化；
-18. Settings 不保存 AI 输出，也没有 AI history。
-
-这条链路用于作品集 Demo 和面试展示，核心展示的是：
-
-- 本地优先数据管理；
-- L1 / L2 / L3 分层架构；
-- 多房源横向比较；
-- AI 只做解释，不做决策；
-- 隐私、合规和迁移边界控制。
+1. 在 `/settings#search` 选择找房城市，填写真实月成本、通勤时间等个人底线。双人通勤可按主要地点、两人最长或两人合计查看。
+2. 在 `/portfolio/new` 录入候选房源。详情页按已知费用折算真实月均成本、单位面积成本和签约首笔支出。候选清单支持按房签编号搜索。
+3. 在 `/viewing-log` 安排看房、记录期待值或看后总体评分。详情页的采光、安静、装修可以分别留空，平均分只计算已填维度。清空三项再保存会删除该房源的三维评分记录。
+4. 在 `/compare` 选择 2–4 套房源。本地表格和摘要显示小区线索。“只看不同项”可比较同一区内的不同小区。真实月成本严格超过已设预算上限时，才标记“超出预算上限”。确认调用 AI 后，地址字段仅传递是否已填写，房源标题使用匿名代号。
+5. 在 `/contract-review` 核对合同并整理签前追问，在设置中导出或恢复本机结构化数据。
 
 ---
 
@@ -123,7 +99,8 @@ L1 负责空间关系和通勤相关能力。
 
 - 工作 / 学习地点，也就是通勤锚点，本地保存；
 - `/portfolio/new` 与 Settings 的位置输入支持服务端高德 POI 候选；
-- Detail 页可手动计算公共交通、步行、骑行或驾车参考通勤；
+- 录入预览、详情和租金地图共用默认公交出发时间。按上海日历取下一个周一至周五，缺省为 08:00。公交按工作日正常运营线路估算（不含站外排队限流），驾车按当前实时路况估算。更改偏好后可在详情页重算已保存结果。
+- 详情页还支持手动计算步行、骑行参考通勤。
 - `/api/lbs/commute/transit` 兼容型多方式服务端 route；
 - `/api/lbs/poi/tips` 服务端 POI 输入提示 route；
 - LBS provider 封装；
@@ -201,66 +178,13 @@ L3 负责解释、总结和 checklist，不负责计算和决策。
 
 ---
 
-## 5. Contract Risk Assistant
+## 5. 签前合同检查
 
-合同风险提示助手是 HouseFolio v3.1 后新增的产品方向，目前属于规划与后续实现阶段，不应被理解为当前 Demo 已完整上线的功能。
+粘贴合同，或在本机读取 TXT、MD、DOCX 和带文字层的 PDF。校对文本后，18 条规则标出需关注的条款及理由，并列出待补充的事项。签前核对清单可按房源保存。用户可在查看外发范围后请求 AI 辅助解释，最终签约决定由租客作出。
 
-### 目标
+## 6. 房签与导航
 
-在用户准备签约前，辅助识别租房合同中的常见风险点，并生成：
-
-- 风险条款提示；
-- 风险等级或关注优先级；
-- 通俗解释；
-- 签约前追问清单；
-- 建议改写方向；
-- 审读报告。
-
-### 第一版边界
-
-第一版优先支持：
-
-1. 用户主动粘贴合同文本；
-2. 或用户通过 OCR 提取合同照片文字后，先人工校对文本；
-3. 系统按条款切分；
-4. L2 规则库命中常见风险类型；
-5. L3 AI 只做人话解释、追问清单和建议改写方向；
-6. 不直接输出法律结论。
-
-### 不做
-
-- 不把 AI 包装成律师；
-- 不承诺审查无遗漏；
-- 不直接判定条款违法、无效或霸王条款；
-- 不输出维权结论；
-- 不默认上传身份证、房产证、签字页、付款凭证等敏感材料；
-- 不在未经用户确认和脱敏的情况下把合同全文发送给 AI；
-- 不把合同助手变成法律服务平台。
-
----
-
-## 6. UI / UX Direction
-
-Phase 8A 已完成首页 UI/UX 受众匹配改版。
-
-改版目标不是做一个更炫的工程 Demo，而是让 HouseFolio 更像中国大陆年轻租客能够理解和愿意使用的生活决策工具。
-
-当前首页视觉方向：
-
-- 温馨白色 / 米白色基调；
-- 柔和绿色辅助色；
-- 生活化居家背景图；
-- 左侧大标题与主 CTA；
-- 右侧居家场景视觉；
-- 三枚横向悬浮能力卡；
-- 本地优先隐私提示；
-- 更像“租房清单 + 看房备忘录 + 消费决策工具”，而不是工程 dashboard。
-
-首页关键入口：
-
-- “开始整理候选房源” → `/portfolio`
-- 比较候选房源 → `/compare`
-- 顶部导航“设置” → `/settings`
+Keytag M1 为候选房源分配本机房签编号，可从搜索面板按 `#编号` 定位房源。桌面支持卡片和列表，手机提供底部导航和筛选弹层。看房记录与详情按 `listingId` 共用同一房源档案。[M1 验收记录](docs/ux-eval/m1-delivery/README.md)
 
 ---
 
@@ -280,6 +204,10 @@ Phase 8A 已完成首页 UI/UX 受众匹配改版。
 | `/compare` | Done | 多房源横向比较 |
 | `/settings` | Done | 本地数据权利与设置 |
 | `/api/lbs/commute/transit` | Done | 服务端 LBS 多方式通勤计算兼容 route |
+| `/api/lbs/poi/resolve` | Done | 查找候选位置 |
+| `/api/lbs/rent-map` | Done | 租金地图位置及路线查询 |
+| `/api/ai/listing-intake-parse` | Done | 解析脱敏房源文本 |
+| `/api/ai/contract-review-explanation` | Done | 解释合同关注事项 |
 | `/api/lbs/poi/tips` | Done | 服务端高德 POI 输入提示 route |
 | `/api/ai/compare-explanation` | Done | AI 辅助解释 route，支持 provider selection |
 | `/contract-review` | Done | 合同风险提示助手 |
@@ -315,7 +243,7 @@ HouseFolio 采用本地优先设计。
 - 本机保存；
 - 不默认上传云端；
 - 不默认进入 AI；
-- 不进入 Compare；
+- 对比页可读取本机封面和照片数量；
 - 不公开展示；
 - 不作为 Demo 素材对外搬运。
 
@@ -370,117 +298,27 @@ HouseFolio 采用本地优先设计。
 
 ---
 
-## 10. Current Status
+## 10. 当前版本与验收
 
-当前已完成：
+RC1 已支持 12 城找房、费用折算、个人底线、双人通勤和 18 条合同规则。Wave 0 在 Keytag M1 上修复本地对比、公交出发基准和可空主观评分，沿用现有 JSON 备份版本。本分支交付与公网部署分别验收。[Wave 0 回执及截图](docs/ux-eval/wave0-delivery/README.md) · [RC1/RC2 方案](docs/architecture/2026-12-01-housefolio-rc1-rc2-execution-plan.md)
 
-- Phase 4 主体 Demo 链路；
-- Portfolio → Compare → AI explanation 主链路；
-- L1 通勤摘要；
-- L2 参考评分与横向比较；
-- L3 AI 辅助解释；
-- AI confirmation UI；
-- session-only AI output；
-- DeepSeek provider path；
-- 本地数据查看、导出、导入和清除；
-- 本机照片保存；
-- Phase 8A 首页 UI/UX 受众匹配改版；
-- Production Demo 基础演示闭环。
+全部 7 个 POST 入口均按路由和 IP 在进程内执行一分钟固定窗口限流。比较解释和合同解释各 15 次，房源解析 20 次，通勤及位置解析各 30 次，位置建议 60 次，租金地图 40 次。入口超限返回 HTTP 429、`Retry-After` 和 `Cache-Control: no-store`。租金地图每批最多算 30 个地点，遇到 429 即中止当批。多实例部署的配额按实例分别计数。
 
-当前推荐阶段：
+## 11. 本地开发
 
-- Frozen Demo 使用期；
-- 面试演示；
-- 简历 / 作品集表达；
-- Q&A 准备；
-- UI/UX 继续向 Portfolio / Compare 受众匹配推进；
-- 合同风险提示助手进入边界评审与最小实现规划。
-
----
-
-## 11. Roadmap
-
-### Near-term
-
-- Phase 8B：Portfolio visual audience-fit review；
-- 候选房源列表页视觉与信息层级优化；
-- 保持首页、Portfolio、Compare 的生活化风格一致；
-- 不改变核心数据结构；
-- 不引入 Supabase；
-- 不扩张房源平台能力。
-
-### Contract Assistant Roadmap
-
-- Phase 9A：Contract risk assistant boundary review；
-- Phase 9B：合同文本粘贴版最小页面；
-- Phase 9C：条款切分与风险规则库；
-- Phase 9D：AI 通俗解释与追问清单；
-- Phase 9E：审读报告导出；
-- Phase 9F：OCR provider 评估与接入；
-- Phase 9G：OCR 后文本校对流程；
-- Phase 9H：合同助手数据权利接入 Settings。
-
----
-
-## 12. Not Yet Implemented
-
-当前仍未完成，也不应声称完成：
-
-- OCR provider 接入；
-- OCR 后文本校对流程；
-- 合同审读报告导出；
-- 合同审读记录的数据权利覆盖；
-- Settings AI 输出导出 / 删除；
-- AI output persistence；
-- AI history；
-- selection localStorage；
-- Compare history；
-- 照片进入 Compare；
-- 视频进入 Compare；
-- 地图进入 Compare；
-- Supabase；
-- 云端账号系统；
-- 真实 POI 生活圈计算；
-- 公开运营能力；
-- 房源真实性认证；
-- AI 法律结论；
-- 律师级合同审查。
-
----
-
-## 13. Demo Presentation Script
-
-推荐面试或作品集展示顺序：
-
-1. 打开首页，说明 HouseFolio 是本地优先的私人找房决策工具，不是房源平台；
-2. 说明新版首页已经从工程 Demo 调整为更生活化的租客工具入口；
-3. 进入 Portfolio，展示用户自行收集的候选房源；
-4. 打开 Detail，展示笔记、评分、状态、本机照片和通勤摘要；
-5. 打开 Settings，展示本地数据查看、导出、导入和清除；
-6. 回到 Portfolio，选择 2–4 套房源；
-7. 进入 Compare，展示横向表；
-8. 解释 L2：参考评分、缺失字段、风险信号来自规则与结构化数据，不来自 LLM；
-9. 展示静态解释面板，说明 L3 只做人话解释；
-10. 点击 AI 辅助解释，展示 confirmation UI；
-11. 确认后生成 AI output；
-12. 说明 AI output session-only，不进入本地历史；
-13. 总结 L1 / L2 / L3 架构边界与合规克制；
-14. 最后说明下一阶段会补充签约前合同风险提示助手，但不会把它包装成 AI 律师或法律审查系统。
-
----
-
-## 14. Development Commands
-
-Windows + PowerShell 环境下使用：
+在目标工作树的 PowerShell 7 中启动开发服务：
 
 ```powershell
-Set-Location E:\Projects\housefolio
-npm.cmd install
 npm.cmd run dev
+```
+
+验证命令使用仓库已有依赖：
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
 npm.cmd run build
+```
 
-## 本地验证与当前计划
-
-依次运行 `npm ci`、`npm run typecheck`、`npm run lint`、`npm test` 和 `npm run build`。运行时测试使用本地测试数据。
-
-[RC1 与 RC2 完整方案](docs/architecture/2026-12-01-housefolio-rc1-rc2-execution-plan.md)
+服务配置见 [.env.example](.env.example)。结构化备份覆盖房源、偏好、看房记录等本地数据。照片文件保存在 IndexedDB，迁移设备时还需另存原图。
