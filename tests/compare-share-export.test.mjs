@@ -18,3 +18,12 @@ for (const count of [2,3,4]) test(count + " 套房微信分享仅输出白名单
   for(const value of [shareCopy.real,shareCopy.upfront,zhCN.common.pending,"超出个人预算","已查 1/10","隐患 1 项","4/5"])assert.ok(text.includes(value),value);
   for(const value of [...Object.keys(secrets),...Object.values(secrets)])assert.equal(text.includes(value),false,value);
 });
+
+test("share includes known monthly fare and flags walks over 800 meters", () => {
+  const listing = {id:"walk", title:"test", status:"watching", transitDetails:{walkingDistanceMeters:960,transitCostYuan:6}};
+  const share = () => buildComparisonShareText([buildComparisonInput({listing})], new Map());
+  assert.match(share(), /含通勤车费约 ¥264\/月/);
+  assert.match(share(), /公交步行 960m · 步行偏远 >800m/);
+  listing.transitDetails = {walkingDistanceMeters:800};
+  assert.doesNotMatch(share(), /步行偏远|含通勤车费/);
+});

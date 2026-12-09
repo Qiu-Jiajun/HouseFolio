@@ -100,9 +100,6 @@ function formatNumber(value: number | undefined, suffix = "") {
   return typeof value === "number" ? `${value}${suffix}` : zhCN.common.pending;
 }
 
-function formatScore(value: number | undefined) {
-  return typeof value === "number" ? value.toFixed(1) : zhCN.common.pending;
-}
 
 function getCommuteSourceLabel(source: ListingCommuteSource | undefined) {
   if (source === "cachedTransit") {
@@ -328,7 +325,7 @@ export function CompareSelectedListingsPanel({
               setMockAiConfirmationVisible(true);
             }}
             disabled={mockAiStatus === "loading"}
-            className="inline-flex rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
+            className="inline-flex min-h-11 items-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
           >
             {mockAiStatus === "loading"
               ? compareMockAiExplanationCopy.loadingAction
@@ -401,7 +398,7 @@ export function CompareSelectedListingsPanel({
                 type="button"
                 onClick={handleGenerateMockAiExplanation}
                 disabled={mockAiStatus === "loading"}
-                className="inline-flex rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
+                className="inline-flex min-h-11 items-center rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
               >
                 {mockAiStatus === "loading"
                   ? compareMockAiExplanationCopy.loadingAction
@@ -412,7 +409,7 @@ export function CompareSelectedListingsPanel({
                 type="button"
                 onClick={() => setMockAiConfirmationVisible(false)}
                 disabled={mockAiStatus === "loading"}
-                className="inline-flex rounded-full border border-neutral-300 px-5 py-2.5 text-sm font-medium text-neutral-700 transition hover:border-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-400"
+                className="inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-5 py-2.5 text-sm font-medium text-neutral-700 transition hover:border-neutral-500 disabled:cursor-not-allowed disabled:text-neutral-400"
               >
                 {compareMockAiExplanationCopy.confirmation.cancelAction}
               </button>
@@ -435,7 +432,7 @@ export function CompareSelectedListingsPanel({
               <button
                 type="button"
                 onClick={handleClearMockAiOutput}
-                className="inline-flex rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:border-neutral-500"
+                className="inline-flex min-h-11 items-center rounded-full border border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition hover:border-neutral-500"
               >
                 {compareMockAiExplanationCopy.clearOutputAction}
               </button>
@@ -529,11 +526,12 @@ export function CompareSelectedListingsPanel({
 
                 <div className="rounded-2xl bg-white p-4">
                   <p className="text-xs text-neutral-500">
-                    {compareSelectedListingsCopy.fields.referenceScore}
+                    {shareCopy.real}
                   </p>
                   <p className="mt-2 text-xl font-semibold text-neutral-950">
-                    {formatScore(model.referenceScore)}
+                    {model.effectiveMonthlyCost === undefined ? zhCN.common.pending : "¥" + model.effectiveMonthlyCost.toLocaleString("zh-CN")}
                   </p>
+                  <small>{shareCopy.upfront} · {model.initialCashflow === undefined ? zhCN.common.pending : "¥" + model.initialCashflow.toLocaleString("zh-CN")}</small>
                 </div>
               </div>
 
@@ -564,7 +562,7 @@ export function CompareSelectedListingsPanel({
                 </p>
                 <div className="mt-2">
                   {renderTagList(
-                    model.missingFields.map(
+                    model.missingFields.filter(f => f !== "referenceScore").map(
                       (field) => missingFieldLabels[field],
                     ),
                     compareSelectedListingsCopy.empty.noMissingFields,

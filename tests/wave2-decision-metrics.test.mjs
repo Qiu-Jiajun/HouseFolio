@@ -50,3 +50,20 @@ test("effective monthly cost sorts by lease costs with unavailable rents last", 
   const rows = [{id:"missing"}, {id:"more", rent:5000, serviceFeeMonthly:600}, {id:"less", rent:5300}];
   assert.deepEqual(sortListings(rows, "effectiveCostAsc").map(r => r.id), ["less", "more", "missing"]);
 });
+
+test("baseline distances change sign when switching listings and never fill missing amounts", () => {
+  const {computeBaselineComparison, formatSignedDelta} = load("@/lib/compare/decision-deltas");
+  const models = [{listingId:"a", effectiveMonthlyCost:6000, commuteMinutes:32, allInMonthlyCost:6264},
+    {listingId:"b", effectiveMonthlyCost:6830, commuteMinutes:20, initialCashflow:12000}];
+  const b = computeBaselineComparison(models, "a").get("b");
+  assert.deepEqual(b, {isBaseline:false, effectiveMonthlyDelta:830, commuteMinutesDelta:-12, allInMonthlyDelta:undefined,
+    initialCashflowDelta:undefined, areaSqmDelta:undefined});
+  const switched = computeBaselineComparison(models, "b");
+  assert.equal(switched.get("a").effectiveMonthlyDelta, -830);
+  assert.equal(switched.get("b").isBaseline, true);
+  assert.equal(formatSignedDelta(830, "/月", true), "+¥830/月");
+  assert.equal(formatSignedDelta(-400, "/月", true), "-¥400/月");
+  assert.equal(formatSignedDelta(12000, "", true), "+¥12,000");
+  assert.equal(formatSignedDelta(-12, " 分钟"), "-12 分钟");
+  assert.equal(formatSignedDelta(0, " 分钟"), "持平");
+});

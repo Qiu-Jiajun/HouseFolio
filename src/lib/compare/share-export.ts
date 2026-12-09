@@ -1,4 +1,5 @@
-import { inspectionCopy, shareCopy as copy, zhCN } from "@/content/zh-cn";
+import { isLongCommuteWalk } from "@/lib/algorithm/cost";
+import { decisionLabels, dimensionalCopy, inspectionCopy, shareCopy as copy, zhCN } from "@/content/zh-cn";
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
 import type { ListingTag } from "@/lib/keytag/tag-numbers";
 
@@ -13,6 +14,8 @@ function shareCard(model: ComparisonInput, tag?: ListingTag) {
       copy.rent + "  " + money(model.rentMonthly), copy.real + "  " + money(model.effectiveMonthlyCost),
       copy.upfront + "  " + money(model.initialCashflow),
       copy.commute + "  " + (model.commuteMinutes === undefined ? missing : model.commuteMinutes + zhCN.common.minute),
+      ...(model.monthlyTransitFare === undefined ? [] : [dimensionalCopy.fare(model.monthlyTransitFare)]),
+      ...(model.commuteWalkingMeters === undefined ? [] : [dimensionalCopy.walkShare(model.commuteWalkingMeters) + (isLongCommuteWalk(model.commuteWalkingMeters) ? " · " + decisionLabels.longWalk : "")]),
       copy.layout + "  " + [model.areaSqm === undefined ? missing : model.areaSqm + "㎡", model.layout || missing].join(" · "),
       copy.veto + "  " + (model.vetoReasons?.join("、") || copy.none),
       copy.inspection + "  " + (inspection ? inspectionCopy.summary(inspection.checked, inspection.issueIds.length) : inspectionCopy.pending),

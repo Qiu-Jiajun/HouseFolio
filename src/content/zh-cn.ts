@@ -1149,16 +1149,24 @@ export const compareSelectedListingsCopy = {
   },
 } as const;
 
+export const dimensionalCopy = {
+  core: "核心决策对比", select: "对比基准", baseline: "基准", equal: "持平", allIn: "含通勤车费综合月支出",
+  walk: "地铁 / 公交总步行距离", perMonth: "/月", meters: " 米", perSqm: " 元/㎡·月",
+  relative: (tag: string, delta: string) => `比 ${tag} ${delta}`,
+  fare: (amount: number) => `含通勤车费约 ¥${amount.toLocaleString("zh-CN")}/月`,
+  walkShare: (meters: number) => `公交步行 ${meters}m`,
+} as const;
+
 export const compareTableCopy = {
   badge: "横向对比",
   title: "横向对比表",
-  description: "把 2–4 套房源按同一组字段横向展开，帮助你从基础信息、通勤、参考评分、用户补充资料和风险信号中做维度拆解。",
+  description: "把 2–4 套房源按同一组字段横向展开，可选择基准查看住房成本、通勤与签约首笔现金的差额。",
   dimensionColumn: "比较维度",
   viewDetail: "查看详情",
   boundaryNote: "横向对比表仅用于辅助比较，不代表最终推荐。封面照片仅在本机展示，通勤取自已保存的记录，不新增本地持久化；AI 辅助解释需在下方确认后单独触发。",
   groups: {
     basic: "基础信息",
-    spatial: "通勤与生活圈",
+    spatial: "通勤明细",
     algorithm: "参考评分与拆解",
     userData: "用户补充资料",
     risk: "缺失字段与风险信号",
