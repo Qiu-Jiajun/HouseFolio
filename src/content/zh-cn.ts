@@ -1622,3 +1622,11 @@ export const archiveCopy = {
   zipLink: "前往全量 ZIP 备份", photoSize: (count: number, bytes: number) => `照片 ${count} 张 · ${bytes.toLocaleString("zh-CN")} 字节`,
   anchors: "工作与学习地点", backup: "备份", danger: "清除", photos: "照片", search: "搜索偏好",
 } as const;
+
+export const shareCopy = {
+  title: "租房对比清单", png: "导出对比长图（PNG）", text: "复制微信摘要", copied: "微信摘要已复制",
+  copyFailed: "请选中下方摘要并复制", imageFailed: "对比长图生成失败，请重试。",
+  footer: "HouseFolio 本机生成 · 费用与通勤为估算，请以实际核实结果为准。",
+  rent: "名义月租", real: "真实月均", upfront: "签约首笔", commute: "通勤", layout: "面积户型",
+  veto: "命中底线", none: "暂无已知命中", inspection: "现场验房", rating: "看后评分",
+} as const;

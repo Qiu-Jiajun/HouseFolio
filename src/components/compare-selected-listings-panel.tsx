@@ -2,6 +2,9 @@
 
 import { KeyTag } from "@/components/ui/key-tag";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
+import { shareCopy } from "@/content/zh-cn";
+import { useToast } from "./ui/toast";
+import { buildComparisonShareText, renderComparisonShareImage, downloadShareBlob } from "@/lib/compare/share-export";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -157,6 +160,9 @@ function renderMockAiList(title: string, items: string[]) {
 export function CompareSelectedListingsPanel({
   selectedIds,
 }: CompareSelectedListingsPanelProps) {
+  const toast = useToast();
+  const [fallbackText, setFallbackText] = useState("");
+  const [rendering, setRendering] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
   const tags = useMemo(() => getListingTagMap(listings), [listings]);
   const [picked, setPicked] = useState(selectedIds);
@@ -284,6 +290,20 @@ export function CompareSelectedListingsPanel({
         </Link>
       </div>
 
+      <div className="my-4 flex flex-wrap gap-2">
+        <button type="button" className="hf-button min-h-11" disabled={rendering} onClick={async () => {
+          setRendering(true);
+          try { downloadShareBlob(await renderComparisonShareImage(comparisonModels, tags), "housefolio-compare.png"); }
+          catch { toast(shareCopy.imageFailed); } finally { setRendering(false); }
+        }}>{shareCopy.png}</button>
+        <button type="button" className="hf-button min-h-11" onClick={async () => {
+          const text = buildComparisonShareText(comparisonModels, tags);
+          try { await navigator.clipboard.writeText(text); setFallbackText(""); toast(shareCopy.copied); }
+          catch { setFallbackText(text); toast(shareCopy.copyFailed); }
+        }}>{shareCopy.text}</button>
+      </div>
+      {fallbackText && <label>{shareCopy.copyFailed}<textarea readOnly className="hf-field" rows={6}
+        value={fallbackText} onFocus={e => e.target.select()} /></label>}
       <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} tags={tags} />
       <CompareExplanationPanel models={comparisonModels} />
 
@@ -461,7 +481,7 @@ export function CompareSelectedListingsPanel({
       </section>
 
       <details className="hf-panel mt-6">
-        <summary className="cursor-pointer py-2 font-semibold">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">
           {uiCopy.compareSummaries}
         </summary>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
