@@ -1,4 +1,5 @@
 "use client";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 import Link from "next/link";
 import { fieldCopy, zhCN } from "@/content/zh-cn";
 import { KeyTag } from "../ui/key-tag";
@@ -32,6 +33,7 @@ export function ViewingNowCard({ rows, now, tags, openDrawer }: {
           const label = fieldCopy.actions[action];
           if (action === "navigate" && location) return <a key={action} className="hf-button min-h-11" target="_blank"
             rel="noreferrer" href={`https://uri.amap.com/marker?position=${location.longitude},${location.latitude}&name=${encodeURIComponent(location.label)}`}>{label}</a>;
+          if (action === "checklist") return <InspectionLauncher key={action} listingId={listing.id} title={listing.title} label={label} />;
           if (action === "photo") return <Link className="hf-button min-h-11" key={action} href={detail + "#detail-photos"}>{label}</Link>;
           return <button className="hf-button min-h-11" key={action} onClick={() => openDrawer(listing)}>{label}</button>;
         })}

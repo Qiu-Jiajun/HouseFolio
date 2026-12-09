@@ -1,4 +1,5 @@
 "use client";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
@@ -215,6 +216,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
             )}
           </div>
 
+          <InspectionLauncher listingId={selectedListing.id} title={selectedListing.title} />
           <ReadOnlyRatings ratings={selectedRatings} />
 
           <form

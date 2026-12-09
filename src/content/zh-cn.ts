@@ -1589,3 +1589,9 @@ export const fieldCopy = {
   actions: { navigate: "查看位置", checklist: "开始验房", photo: "看房照片", record: "记录看房", reschedule: "改期", schedule: "安排时间" },
   triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",
 } as const;
+
+export const fieldInspectionCopy = {
+  open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
+  save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
+  progress: (n: number) => `第 ${n} / 10 项`, savedPhotos: (n: number) => `已保存 ${n} 张瑕疵照片`,
+} as const;

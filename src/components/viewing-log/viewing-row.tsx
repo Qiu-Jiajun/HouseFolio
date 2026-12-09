@@ -1,4 +1,5 @@
 "use client";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import Link from "next/link";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
@@ -140,6 +141,7 @@ export function ViewingRow({
         >
           {copy.actions.editRecord}
         </button>
+        <InspectionLauncher listingId={listing.id} title={listing.title} />
         <Link
           href={`/portfolio/${listing.id}`}
           className="hf-button"

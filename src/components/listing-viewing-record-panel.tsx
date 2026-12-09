@@ -1,4 +1,5 @@
 "use client";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { FormEvent, useEffect, useState } from "react";
 import { ListingInspectionChecklist } from "./listing-inspection-checklist";
@@ -217,6 +218,7 @@ export function ListingViewingRecordPanel({
           />
         </label>
 
+        <InspectionLauncher listingId={listingId} title={findClientListingById(listingId)?.title ?? ""} />
         <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
         <button
