@@ -10,9 +10,11 @@ const evidence = {
   sublease_terms: /转租|转出租/,
 };
 
+export const MISSING_CLAUSE_IDS = Object.keys(evidence) as (keyof typeof evidence)[];
+
 export function findMissingClauses(text: string): ChecklistCandidate[] {
   const sentences = text.split(/[。；;\n]/);
-  return (Object.keys(evidence) as (keyof typeof evidence)[]).filter(id =>
+  return MISSING_CLAUSE_IDS.filter(id =>
     !sentences.some(sentence => evidence[id].test(sentence) &&
       !/(?:未约定|未提及|未写明|未附|未提供|不提供|缺少|缺失|待定)/.test(sentence)),
   ).map(id => ({ id, text: copy.missing[id], category: "missing", source: "missing" }));

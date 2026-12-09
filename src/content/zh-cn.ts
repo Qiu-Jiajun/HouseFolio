@@ -823,6 +823,7 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:listing-contract-reviews": "合同审读归档",
       "housefolio:listing-contract-checklists": "签前核对待办",
       "housefolio:photo-categories": "照片分类记录",
       "housefolio:user-preferences": "找房偏好",

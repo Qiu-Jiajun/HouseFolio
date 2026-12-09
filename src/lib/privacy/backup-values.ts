@@ -1,3 +1,4 @@
+import { CONTRACT_REVIEWS_STORAGE_KEY, normalizeContractReviews } from "@/lib/local-store/listing-contract-reviews";
 import { contactLimits } from "@/lib/local-store/listing-viewing-records";
 import { CONTRACT_CHECKLIST_KEY, normalizeContractChecklists } from "@/lib/local-store/listing-contract-checklists";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
@@ -28,6 +29,7 @@ function isWebUrl(value: string) {
 export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown, legacy = false) {
   let value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
   function invalid(): never { throw new Error(key + " 数据格式无效。"); }
+  if (key === CONTRACT_REVIEWS_STORAGE_KEY) return normalizeContractReviews(value);
   if (key === CONTRACT_CHECKLIST_KEY) return normalizeContractChecklists(value);
   if (key === "housefolio:user-preferences") return normalizeUserPreferences(value);
   if (key === "housefolio:legacy-mock-listings-cleaned-v1") {
