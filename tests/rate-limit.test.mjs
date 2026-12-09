@@ -27,6 +27,7 @@ const message = zhCN.rateLimited;
 const cases = [
   ["ai/compare-explanation", 15, { ok: false, error: { code: "provider_rate_limited", message } }],
   ["ai/contract-review-explanation", 15, { code: "rate_limited", error: message }],
+  ["ai/vision-extract", 12, { error: "rate_limited", message }],
   ["ai/listing-intake-parse", 20, { error: "rate_limited", message }],
   ["lbs/commute/transit", 30, { results: [], failures: [{ reason: message }], resolvedLocations: [] }],
   ["lbs/poi/resolve", 30, { message: "rate_limited" }],

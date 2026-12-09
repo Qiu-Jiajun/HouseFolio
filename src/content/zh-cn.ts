@@ -1674,3 +1674,15 @@ export const reconciliationCopy = {
 } as const;
 
 export const quickListingCopy = { fallback: "临时房源", monthlyRent: (rent: number) => `${rent}元/月` };
+
+export const visionCopy = {
+  fileType: "请选择 JPG、PNG 或 WebP 图片。HEIC 图片请先转存为 JPG。",
+  unreadable: "无法读取这张图片，请重新选择。",
+  tooLarge: "图片压缩后仍过大，请裁剪图片再试。",
+  bodyLarge: "图片总量超过上传上限，请减少图片后重试。",
+  invalid: "图片识别请求格式有误，请重新选择图片。",
+  noConfig: "未配置视觉识别服务，可继续手动粘贴或本地录入。",
+  unavailable: "暂时无法完成图片识别，请稍后重试。",
+  mockSummary: "望京西园整租，月租6200元，面积54平方米。",
+  mockContract: "第一条 月租金6200元，押一付一。\n第二条 提前退租违约金为两个月租金。\n第三条 管理费与服务费分别收取。",
+};

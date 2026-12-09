@@ -21,6 +21,7 @@ const windowMs = 60_000;
 export const RATE_LIMIT_POLICIES = {
   aiCompare: { id: "aiCompare", maxRequests: 15, windowMs },
   aiContract: { id: "aiContract", maxRequests: 15, windowMs },
+  aiVision: { id: "aiVision", maxRequests: 12, windowMs },
   aiIntake: { id: "aiIntake", maxRequests: 20, windowMs },
   lbsCommute: { id: "lbsCommute", maxRequests: 30, windowMs },
   lbsPoiResolve: { id: "lbsPoiResolve", maxRequests: 30, windowMs },
