@@ -1524,13 +1524,14 @@ export const contractUpgradeCopy = {
     landlord_entry_without_notice: ["出租方入室条件", "哪些情况下可以入室，需要提前多久告知并取得同意？", "入室的时间、通知方式和紧急例外影响承租人的居住安宁。"],
     excessive_late_fee_or_auto_termination: ["逾期费用与解除条件", "租金逾期后，宽限期、费用上限和催告程序分别是什么？", "短期逾期可能产生额外费用或影响居住安排，需要核对计费口径和催告程序。"],
     unclear_deposit_deduction: ["押金扣减与返还", "哪些项目可以扣押金，需要哪些凭证，何时返还余额？", "扣款理由和凭证不清会增加退租结算的分歧。"],
-    excessive_early_termination_penalty: ["提前退租的费用", "提前退租需要支付哪些费用，能否按实际损失列明？", "提前退租时，违约费用与剩余租金的关系会直接影响退出成本。"],
+    excessive_early_termination_penalty: ["提前退租的费用", "违约金按几个月租金或什么比例计算？全年服务费如何退还？", "两个月租金、月租的 200% 或全年服务费不退，都会增加提前退租成本。"],
     repair_responsibility_shifted_to_tenant: ["维修与自然损耗责任", "主体维修和设备自然损耗由谁处理，多久响应？", "自然损耗和人为损坏的责任划分会影响谁支付维修费。"],
     sublease_authority: ["转租授权", "能否核验原租约、产权人同意转租的书面文件和剩余租期？", "原租约是否允许转租及剩余期限影响承租人能否持续使用房屋。"],
     ownership_encumbrance: ["权属和签约主体", "出租人身份和出租权能否核验，抵押或查封是否影响交付？", "签约人的出租权限和房屋权利状况影响交付与后续履行。"],
     rent_financing: ["预付租金与贷款安排", "租金是否涉及贷款或年付，收款对象、周期与退款方式是什么？", "一次性长周期付款和贷款分期涉及不同的收款对象及退款责任。"],
     utility_markup: ["水电计价方式", "按什么单价收水电费，能否查看账单和抄表记录？", "水电计费口径会影响实际月支出，宜核对单价和原始账单。"],
-    exit_fees: ["退租附加收费", "退租保洁、折旧和治理费用按什么标准收取？", "退租附加费会影响最终结算，宜在签约前列清收费项目。"],
+    exit_fees: ["退租附加收费", "退租是否必须找指定机构保洁或除螨？正常磨损和物品折旧如何计价？", "指定机构消杀、零痕迹恢复或按新品原价赔偿，会改变交房标准和退租支出。"],
+    fee_splitting_trap: ["房租拆分与不退管理费", "租金和管理费各是多少？提前退租时未使用部分如何结算？", "把租金拆为服务费或管理费，可能提高实际月支出和提前退出成本。"],
     ancillary_fees: ["附属费用的负担", "物业、取暖、宽带等费用由谁承担，以哪份账单为准？", "日常租金以外的支出需要明确分担方式，避免笼统兜底。"],
     brokerage_fees: ["中介费和转租收费", "退租或转租时中介费如何处理，会不会再次收费？", "再次出租或提前退租可能产生新的中介服务费，宜核实费用依据。"],
     unilateral_increase: ["租期内调整租金", "租期内租金能否固定，调整是否需要双方书面确认？", "租期内变更价格会影响持续居住的预算。"],
@@ -1643,4 +1644,14 @@ export const shareCopy = {
   footer: "HouseFolio 本机生成 · 费用与通勤为估算，请以实际核实结果为准。",
   rent: "名义月租", real: "真实月均", upfront: "签约首笔", commute: "通勤", layout: "面积户型",
   veto: "命中底线", none: "暂无已知命中", inspection: "现场验房", rating: "看后评分",
+} as const;
+
+export const reconciliationCopy = {
+  rent: "月租金", payment: "押付周期", utility: "水电计费", annual: "合同约定按年预付，押金月数需单独确认。",
+  property: "物业费", service: "服务费", propertyShort: "物业", heating: "取暖", internet: "宽带",
+  pet: "养宠", grace: "免租期", sublet: "转租与短租", other: "其他口头承诺",
+  detail: {matched:"合同已写明相符条件。", conflict:"合同约定与前期记录不一致。", unmentioned:"合同中未识别到相应约定。"},
+  money: (n: number) => `¥${n.toLocaleString("zh-CN")}/月`,
+  rentDelta: (rent: number, delta: number) => `合同月租 ¥${rent}，相差 ${delta > 0 ? "+" : ""}${delta} 元/月。`,
+  free: (fee: string) => `免收${fee}`, question: (topic: string, expected: string) => `请核实并写入合同：${topic}（前期记录：${expected}）。`,
 } as const;

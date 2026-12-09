@@ -10,7 +10,7 @@ const { contractRiskRules } = load("@/lib/contract/risk-rules");
 const { findMissingClauses, ownershipChecks, checklistMarkdown } = load("@/lib/contract/missing-clauses");
 const store = load("@/lib/local-store/listing-contract-checklists");
 
-test("十八类条款信号逐条对应，尾附协商不覆盖已命中分句，示范约定保留", () => {
+test("十九类条款信号逐条对应，尾附协商不覆盖已命中分句，示范约定保留", () => {
   const cases = {
     policy_clearance_no_compensation: "如遇政策清退或拆迁，甲方不予任何补偿。",
     landlord_entry_without_notice: "出租人可不经乙方同意进入房间。",
@@ -29,9 +29,10 @@ test("十八类条款信号逐条对应，尾附协商不覆盖已命中分句�
     sale_vacate: "出售后承租人须无条件搬离。",
     assignment_limits: "任何情况下均禁止转租。",
     supplementary_terms: "中介口头承诺全部失效。",
+    fee_splitting_trap: "名义租金之外另收高额管理费。",
     handover_inventory: "双方无需另附家电清单。",
   };
-  assert.equal(contractRiskRules.length, 18);
+  assert.equal(contractRiskRules.length, 19);
   const clauses = segmentContractClauses(Object.values(cases).join("\n\n"));
   const findings = matchContractRisks(clauses);
   Object.keys(cases).forEach((id, index) => assert.ok(findings.some(f => f.riskId === id && f.clauseIndex === index), id));
@@ -185,4 +186,15 @@ test("签前核验经 Settings 整体还原，旧备份缺省可导入，删除�
   await deleteListingCompletely("one");
   assert.deepEqual(store.getListingContractChecklist("one"),[]);
   assert.equal(store.getListingContractChecklist("two").length,1);
+});
+
+test("实务费用措辞命中，常规退租、据实结算和自然损耗约定零误报", () => {
+  const scan = text => matchContractRisks(segmentContractClauses(text)).map(f => f.riskId);
+  const examples = {
+    excessive_early_termination_penalty: ["提前退租须付 2 个月租金作为违约金。","违约金为两个月租金。","违约金按月租金的200％计收。","提前解除合同，全年服务费不予退还。"],
+    exit_fees: ["乙方须委托指定机构除螨。","墙面须零痕迹恢复原状。","家具损坏按新品原价赔偿。"],
+    fee_splitting_trap: ["房租拆分为租金和服务费。","名义租金外另收管理费。","管理费一次性收取，概不退还。"],
+  };
+  for (const [id, sentences] of Object.entries(examples)) for (const sentence of sentences) assert.ok(scan(sentence).includes(id), sentence);
+  for (const text of ["提前退租违约金为 1 个月租金。","按月据实结算物业费。","按实际租期按月结算服务费。","正常自然损耗由甲方承担。"]) assert.deepEqual(scan(text), []);
 });
