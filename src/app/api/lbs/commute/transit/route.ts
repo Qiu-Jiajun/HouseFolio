@@ -1,3 +1,5 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
 import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
@@ -184,6 +186,14 @@ function createSaveInput(
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsCommute);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { results: [], failures: [createFailure(zhCN.rateLimited)], resolvedLocations: [] } satisfies TransitCommuteResponseBody,
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   let body: TransitCommuteRequestBody;
 
   try {

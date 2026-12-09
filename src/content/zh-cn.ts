@@ -11,6 +11,7 @@ export function transitDetailText(details: TransitDetails) {
 }
 
 export const zhCN = {
+  rateLimited: "请求过于频繁，请稍后再试。",
   cityPreferences: {
     label: "当前找房城市",
     commuteCoverage: "通勤明细覆盖情况（含该项的记录数 / 总记录数）",
@@ -1331,6 +1332,7 @@ export const uiCopy = {
 } as const;
 
 export const rentMapCopy = {
+  rateLimited: "路线查询过于频繁，请稍后再试。",
   title: "找到租金与通勤都合适的位置",
   filters: "工作地点与筛选",
   description: "从工作地点出发筛选候选区域，再核算房源到工作地点的上班时间。",
@@ -1348,7 +1350,7 @@ export const rentMapCopy = {
   rangeNote: "虚线是从工作地点出发的公交参考范围；上班时间仍按房源→工作地点核算。",
   rangeUnavailable: "90／120分钟或驾车区域轮廓需另行验证服务权限；当前可使用逐房源筛选。",
   calculating: "正在计算", notCalculated: "未计算", notLocated: "位置待确认",
-  calculationNote: "每次最多计算100个地点；切换时间上限会复用已计算时长。",
+  calculationNote: "每次最多计算30个地点；切换时间上限会复用已计算时长。",
   importedNote: "导入样本按来源链接追加或更新。这些样本仅反映已记录房源的租金。",
   importTitle: "导入地图样本", example: "下载格式示例（演示数据）", importConfirm: "确认追加样本",
   cancel: "取消", preview: "待导入", demo: "演示数据", empty: "还没有可显示的房源",

@@ -9,7 +9,7 @@ import { LocationMapPicker } from "@/components/location-map-picker";
 import { rentMapCopy as c } from "@/content/zh-cn";
 import { getRentPoints, parseRentSamples, appendRentSamples, collectRentPoint, downloadSampleFormat } from "@/lib/rent-map/data";
 import { createRentGrid, median, RENT_COLORS } from "@/lib/rent-map/statistics";
-import { calculateMapCommute } from "@/lib/rent-map/client";
+import { calculateMapCommute, RentMapRequestError } from "@/lib/rent-map/client";
 import { getTransitReferenceRange } from "@/lib/rent-map/map-view";
 import { loadWorkLocations, addWorkLocation, updateWorkLocationPosition } from "@/lib/local-store/work-locations";
 import { updateListingLocation } from "@/lib/local-store/listings";
@@ -96,7 +96,7 @@ function CityRentMap({ city }: { city: string }) {
     if (!work) { setMessage(c.noWork); return; }
     const targets = [...new Map(basePoints.filter((point) => point.locationRef &&
       cacheRef.current[routeKey(point, work, mode, time)]?.state !== "ready")
-      .map((point) => [routeKey(point, work, mode, time), point])).values()].slice(0, 100);
+      .map((point) => [routeKey(point, work, mode, time), point])).values()].slice(0, 30);
     if (!targets.length) { setMessage(c.noTargets); return; }
     const abort = new AbortController(); controller.current = abort;
     setRunning(true); setProgress(0); setMessage("");
@@ -110,6 +110,10 @@ function CityRentMap({ city }: { city: string }) {
             durationMinutes: result.durationMinutes, isMock: result.isMock } };
         } catch (error) {
           if (abort.signal.aborted) break;
+          if (error instanceof RentMapRequestError && error.status === 429) {
+            setMessage(c.rateLimited);
+            break;
+          }
           cacheRef.current = { ...cacheRef.current, [key]: { state: "error",
             message: error instanceof Error ? error.message : c.failed } };
         }

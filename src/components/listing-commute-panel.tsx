@@ -259,6 +259,11 @@ export function ListingCommutePanel({
         }),
       });
 
+      if (response.status === 429) {
+        setErrorMessage(zhCN.rateLimited);
+        return;
+      }
+
       const payload = (await response.json()) as TransitCommuteResponseBody;
       setResolvedLocations(payload.resolvedLocations ?? []);
 

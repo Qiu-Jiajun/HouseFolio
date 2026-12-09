@@ -204,6 +204,12 @@ export function CompareSelectedListingsPanel({
         body: JSON.stringify(buildCompareExplanationInput(comparisonModels)),
       });
 
+      if (response.status === 429) {
+        setMockAiError(zhCN.rateLimited);
+        setMockAiStatus("error");
+        return;
+      }
+
       const result = (await response.json()) as MockAiExplanationApiResponse;
 
       if (!response.ok || !result.ok) {

@@ -1,9 +1,19 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { rentMapCopy } from "@/content/zh-cn";
 import { resolveCityCode } from "@/lib/lbs/city-config";
 import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
 import { isMapLocationRef } from "@/types/map-location";
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsRentMap);
+  if (!limit.allowed) {
+    return Response.json(
+      { message: rentMapCopy.rateLimited },
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   let body;
   try {
     const raw = await request.text();
