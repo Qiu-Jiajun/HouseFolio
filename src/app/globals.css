@@ -751,3 +751,16 @@ body:has(.contract-confirm) { overflow: hidden; }
 .china-safety-result[data-level="watch"] { color: #6b471d; border-color: #ac7834; }
 .china-guard-compact { padding-block: 4px; margin-block: 12px; }
 .china-guard-compact[open] { padding-bottom: 14px; }
+
+.hf-sync { font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.hf-sync fieldset { min-width: 0; }
+.hf-sync legend { font-size: 17px; font-weight: 650; margin-bottom: 10px; }
+.hf-sync :is(.hf-field, button), .hf-sync label { display: block; width: 100%; min-width: 0; }
+.hf-sync :is(.hf-field, button), .hf-sync .hf-modal button { min-height: 44px; margin-top: 8px; white-space: normal; }
+.hf-sync .hf-field { font-size: 16px; }
+.hf-sync input[type=file] { font-size: 14px; padding: 0 8px; }
+.hf-sync input::file-selector-button { min-height: 44px; cursor: pointer; padding-right: 8px; font-weight: 600; }
+.hf-pairing { background: #f1f4e9; border-radius: 16px; padding: 14px; text-align: center; }
+.hf-sync-qr { max-width: 244px; margin: 0 auto 14px; }
+.hf-pairing dl { display: grid; align-items: center; grid-template-columns: auto 1fr; gap: 6px; margin-bottom: 10px; }
+.hf-pairing dd { color: #38451c; font: bold clamp(19px, 4.9vw, 24px) ui-monospace, monospace; letter-spacing: .06em; user-select: all; }

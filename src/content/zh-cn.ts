@@ -1703,6 +1703,21 @@ export const handoverCopy = {
 } as const;
 
 export const syncCopy = {
+  title: "跨端加密闪传", intro: "无需账号。房源、看房记录、交割存证和全部实拍照片一起加密，接收后可先预览。",
+  send: "发送本机数据", generate: "生成加密闪传二维码与 6 位码", qr: "用接收设备扫描配对二维码",
+  code: "6 位提取码", secret: "8 位解密口令", copy: "复制配对链接", copied: "配对链接已复制，请只发给可信设备。",
+  copyFailed: "浏览器未允许复制。请扫码或在接收端分别输入提取码与口令。",
+  privacy: "密钥仅在本机和配对链接的 # 片段中。服务器只中转密文，10 分钟后自动销毁，最多拉取 3 次。请勿公开二维码或链接。",
+  expiry: (time: string) => time + " 到期 · 每次拉取都会占用一次下载机会。",
+  destroy: "立即销毁中继密文", removed: "中继密文已清除或过期。",
+  offlineTitle: "不经服务器传输", offlineNote: "超过 25 MiB 或无法跨实例提取时，可将文件直接传到另一台设备。每次下载都会生成独立口令。",
+  offline: "下载加密同步包（.housefolio.enc）", fileSecret: "本次离线包口令", keep: "请立即分开保管文件和口令。离开页面后无法找回口令。",
+  receive: "接收并解密还原", file: "或选择离线包（.housefolio.enc）", removeFile: (name: string) => "移除所选文件 · " + name,
+  preview: "拉取并本地解密预览", previewFile: "本地解密文件并预览", review: "解密在本机完成。确认还原会替换本机全部数据与照片，建议先备份。",
+  working: "正在处理，请保持页面打开…", restoreTitle: "确认替换本机全部数据与照片？",
+  summary: (keys: number, photos: number, bytes: number) => "加密包中有 " + keys + " 项数据、" + photos + " 张照片，解密后共 " + bytes.toLocaleString("zh-CN") + " 字节。确认后将覆盖本机数据，此操作无法撤销。",
+  confirm: "确认还原", cancel: "取消", restored: "已还原全部数据与实拍照片。",
+  badArchive: "解密后的备份内容不完整或格式不符。本机数据未更改。", failed: "操作未完成，请检查网络、浏览器存储空间或改用离线加密包。",
   invalidSecret: "请输入 8 位解密口令，请检查易混字符。",
   invalidCode: "请输入 6 位提取码。",
   invalidEnvelope: "文件缺少有效的 HouseFolio 加密信封，或版本不受支持。",
