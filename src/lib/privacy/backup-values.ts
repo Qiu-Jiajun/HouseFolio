@@ -1,6 +1,7 @@
 import { CONTRACT_REVIEWS_STORAGE_KEY, normalizeContractReviews } from "@/lib/local-store/listing-contract-reviews";
 import { contactLimits } from "@/lib/local-store/listing-viewing-records";
 import { CONTRACT_CHECKLIST_KEY, normalizeContractChecklists } from "@/lib/local-store/listing-contract-checklists";
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks, validateFormaldehydeChecks, validateSharedHousingChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
@@ -90,6 +91,14 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
           Object.entries(contactLimits).some(([field, limit]) => typeof row[field] === "string" && row[field].length > limit) ||
           ["expectedRating", "overallRating"].some(f => row[f] !== undefined && !rating(row[f])) ||
           (row.viewedWithoutTime !== undefined && row.viewedWithoutTime !== true)) return invalid();
+        if (row.formaldehydeChecks !== undefined) {
+          if (!validateFormaldehydeChecks(row.formaldehydeChecks)) return invalid();
+          row.formaldehydeChecks = normalizeFormaldehydeChecks(row.formaldehydeChecks);
+        }
+        if (row.sharedHousingChecks !== undefined) {
+          if (!validateSharedHousingChecks(row.sharedHousingChecks)) return invalid();
+          row.sharedHousingChecks = normalizeSharedHousingChecks(row.sharedHousingChecks);
+        }
         if (row.inspectionChecks !== undefined) {
           if (!object(row.inspectionChecks)) return invalid();
           return { ...row, inspectionChecks: normalizeInspectionChecks(row.inspectionChecks) };

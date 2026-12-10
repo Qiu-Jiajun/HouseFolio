@@ -1,4 +1,5 @@
 "use client";
+import { chinaSafetyCopy } from "@/content/zh-cn";
 import { applyFullHouseFolioArchive, downloadFullHouseFolioArchive, parseFullHouseFolioArchive } from "@/lib/privacy/full-archive";
 import { isZipBytes } from "@/lib/privacy/zip-archive";
 import { archiveCopy, localViewingCopy } from "@/content/zh-cn";
@@ -291,6 +292,8 @@ export function SettingsLocalDataPanel() {
         {snapshot && <>
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
             title={inspectionCopy.coverage} labels={{ inspectionChecks: inspectionCopy.title }} />
+          <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
+            title={chinaSafetyCopy.coverage} labels={{ formaldehydeChecks: chinaSafetyCopy.formal, sharedHousingChecks: chinaSafetyCopy.shared }} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listing-viewing-records")?.value}
             title={localViewingCopy.contactCoverage} labels={localViewingCopy.labels} />
           <FieldCounts rows={snapshot.items.find(item => item.key === "housefolio:listings")?.value}

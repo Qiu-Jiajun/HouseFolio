@@ -1,5 +1,5 @@
 import type { StoredCommuteResult } from "@/types/commute-result";
-import type { ListingCommuteSource, ListingStatus } from "@/types/listing";
+import type { Listing, ListingCommuteSource, ListingStatus } from "@/types/listing";
 
 export type ComparisonCommuteSummary = {
   walkingDistanceMeters?: number;
@@ -60,6 +60,10 @@ export type ComparisonModel = {
   readonly commuteWalkingMeters?: number;
   readonly monthlyTransitFare?: number;
   readonly allInMonthlyCost?: number;
+  netOutOfPocketMonthly?: number;
+  fullInitialCashflow?: number;
+  formaldehydeRisk?: "high" | "watch" | "low";
+  registrationSupport?: Listing["registrationSupport"];
   effectiveMonthlyCost?: number;
   initialCashflow?: number;
   rentPerSqm?: number;

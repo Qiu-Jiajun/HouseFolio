@@ -1704,6 +1704,26 @@ export const visionPanelCopy = {
   contractProof: "已由合同图片识别填入，签前请务必对照原件核对租金、押金与违约金数字。", truncated: "识别正文已截断，请补全余下条款。",
 };
 
+export const chinaSafetyCopy = {
+  formal: "串串房 / 甲醛 4 问快检", shared: "合租室友核验卡", coverage: "现场防坑卡填写情况", profile: "室友作息与偏好（仅存本机·永不外发 AI）",
+  questions: { firstLeaseAfterReno:"装修后首次出租？", ventilationMonths:"装修后通风多久？", odorOrCheapBoard:"刺鼻异味或廉价板材迹象？",
+    cmaReportOrClause:"能提供 CMA 检测报告或约定超标退租？", bathroomSharing:"几户共用卫浴？", separateAcMeter:"空调有独立电表？",
+    utilitySplitRule:"公共水电怎么分？", cleaningRule:"谁负责公共区域保洁？", contractCounterparty:"和谁签合同？" },
+  options: {yes:"是", no:"否", unknown:"待核实", under_3:"不足 3 个月", "3_to_6":"3 至 6 个月", over_6:"超过 6 个月",
+    obvious:"明显", slight:"轻微", none:"无", has_cma:"有 CMA 报告", accepts_clause:"愿写入条款", refused:"均拒绝",
+    private:"独卫", "2_rooms":"两户共用", "3_plus":"三户及以上", equal:"按户均摊", by_head:"按人数", included:"已包费用", unclear:"未说清",
+    agency:"统一保洁", rotation:"轮值", landlord_direct:"房东直签", brand_platform:"品牌平台", sublet_roommate:"转租室友" },
+  levels:{high:"▲ 疑似串串房 / 甲醛高风险", watch:"需留意装修与通风", low:"目前已答项目未见明显警讯", unchecked:"信息待补充"},
+  note:"现场线索用于决定是否追问，室内甲醛浓度需以检测结果确认。",
+  highAdvice:"签约前请核对 CMA 检测报告，或写明检测超标可无责退租。",
+  reasons:{odor:"异味或板材迹象明显", refused:"报告与退租条款均被拒绝", recent:"新装首次出租且通风不足三个月", first:"装修后首次出租",
+    vent:"装修后通风时间较短", slight:"有轻微气味或板材迹象", bath:"三户及以上共用卫浴，确认高峰使用时段。", meter:"空调无独立电表，核对电费计算方式。",
+    split:"公区水电分摊未明确，签前写清规则。",clean:"公区无人负责保洁，确认分工。",sublet:"与转租室友签约，先核验原出租方的书面授权。"},
+  depositGuard:{title:"防逼单定金急救卡", open:"防定金急救", back:"返回验房", copy:"复制可退意向金收据条款", copied:"已复制收据条款", manual:"请手动复制以下条款",
+    lines:["未核验房产证原件及出租人身份一致前，不转款。","二房东未出示原房东书面转租授权前，不转款。","未看正式合同正文前，拒签带有“定金”字样的文件。"],
+    text:"请双方书面确认：今收意向金人民币____元，用于____房源。正式租赁合同签署前，任一方决定不签约，收款方应在收到通知后____日内原路全额退回。此款不适用定金罚则。付款人、收款人签名及日期：____。"},
+};
+
 export const chinaPolicyCopy = {
   title: "公积金与个税净支出测算（可选）", cap: "市场房每月可提公积金额度（元）", full: "保租房 / 人才公寓支持按实际月租全额提取",
   tier: "住房租金专项附加扣除档位（元/月）", rate: "个人边际税率", off: "不测算", unset: "未设置",

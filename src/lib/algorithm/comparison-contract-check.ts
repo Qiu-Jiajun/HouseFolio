@@ -57,6 +57,7 @@ type ForbiddenComparisonModelKeys =
   | "unitNumber";
 
 type AllowedComparisonModelKeys =
+  | "netOutOfPocketMonthly" | "fullInitialCashflow" | "formaldehydeRisk" | "registrationSupport"
   | "commuteWalkingMeters" | "monthlyTransitFare" | "allInMonthlyCost"
   | "inspectionSummary"
   | "vetoReasons" | "anchorSummary" | "commuteBasis"

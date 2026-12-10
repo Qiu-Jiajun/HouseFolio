@@ -1,3 +1,5 @@
+import { calculateChinaNetCost } from "./china-finance";
+import { evaluateFormaldehydeRisk } from "@/lib/viewing/china-safety";
 import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
 import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
 import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
@@ -29,7 +31,7 @@ export type ComparisonInput = ComparisonModel;
 
 export type BuildComparisonInputOptions = {
   listing: Listing;
-  preferences?: Pick<UserDecisionPreferences, "maxMonthlyCost" | "maxCommuteMinutes">;
+  preferences?: UserDecisionPreferences;
   viewing?: ListingViewingRecord;
   scoreBreakdown?: ScoreBreakdown;
   commuteResults?: StoredCommuteResult[];
@@ -169,9 +171,15 @@ export function buildComparisonInput({
   const cost = calculateListingRealCost(listing);
   const commuteWalkingMeters = listing.transitDetails?.walkingDistanceMeters;
   const monthlyTransitFare = calculateMonthlyTransitFare(listing.transitDetails?.transitCostYuan);
+  const deepCost = calculateChinaNetCost(listing, preferences, {monthlyTransitFare});
+  const health = evaluateFormaldehydeRisk(viewing?.formaldehydeChecks);
   const conditions = getRentalTermTags(listing, "conditions");
   if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    netOutOfPocketMonthly: deepCost?.hasPolicyOffsets ? deepCost.netOutOfPocketMonthly : undefined,
+    fullInitialCashflow: deepCost?.fullInitialCashflow !== cost?.initialCashflow ? deepCost?.fullInitialCashflow : undefined,
+    formaldehydeRisk: health.level === "unchecked" ? undefined : health.level,
+    registrationSupport: listing.registrationSupport,
     commuteWalkingMeters, monthlyTransitFare,
     allInMonthlyCost: calculateAllInMonthlyCost(cost?.effectiveMonthlyCost, monthlyTransitFare),
     inspectionSummary: summarizeInspection(viewing?.inspectionChecks),

@@ -1,3 +1,4 @@
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { notifyListingChange } from "./change-events";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
@@ -62,6 +63,8 @@ function normalizeListingViewingRecord(
     contactName: contactText(value.contactName, contactLimits.contactName),
     contactChannel: contactText(value.contactChannel, contactLimits.contactChannel),
     verbalPromises: contactText(value.verbalPromises, contactLimits.verbalPromises),
+    formaldehydeChecks: normalizeFormaldehydeChecks(value.formaldehydeChecks),
+    sharedHousingChecks: normalizeSharedHousingChecks(value.sharedHousingChecks),
     inspectionChecks: normalizeInspectionChecks(value.inspectionChecks),
     expectedRating: normalizeRating(value.expectedRating),
     overallRating: normalizeRating(value.overallRating),
@@ -150,6 +153,16 @@ function mergeListingViewingRecord(
     updatedAt: new Date().toISOString(),
   };
 
+  if ("formaldehydeChecks" in nextRecord) {
+    mergedRecord.formaldehydeChecks = nextRecord.formaldehydeChecks && normalizeFormaldehydeChecks({
+      ...existingRecord?.formaldehydeChecks, ...nextRecord.formaldehydeChecks,
+    });
+  }
+  if ("sharedHousingChecks" in nextRecord) {
+    mergedRecord.sharedHousingChecks = nextRecord.sharedHousingChecks && normalizeSharedHousingChecks({
+      ...existingRecord?.sharedHousingChecks, ...nextRecord.sharedHousingChecks,
+    });
+  }
   if (nextRecord.inspectionChecks) {
     mergedRecord.inspectionChecks = normalizeInspectionChecks({
       ...existingRecord?.inspectionChecks,
