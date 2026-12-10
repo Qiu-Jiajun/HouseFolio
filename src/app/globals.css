@@ -667,3 +667,13 @@ body:has(.contract-confirm) { overflow: hidden; }
 .vision-panel { min-width: 0; }
 .vision-panel button, .vision-panel input::file-selector-button { min-height: 44px; }
 .vision-canvas { display: block; max-width: 100%; max-height: 36dvh; width: auto; height: auto; margin-inline: auto; touch-action: none; cursor: crosshair; }
+
+.china-safety-card { min-width: 0; border: 1px solid var(--hf-border); border-radius: 16px; padding: 16px; background: var(--hf-surface); color: #28291e; }
+.china-safety-card > * + * { margin-top: 12px; }
+.china-safety-card h3 { font-weight: 650; }
+.china-safety-card .hf-button[aria-pressed="true"] { color: #fff; background: #4e5b2a; border-color: #4e5b2a; }
+.china-safety-result { padding: 10px 12px; border-left: 3px solid #77835d; background: #f2f3eb; }
+.china-safety-result[data-level="high"] { color: #81280e; border: 2px solid #a6371c; background: #fff3ec; }
+.china-safety-result[data-level="watch"] { color: #6b471d; border-color: #ac7834; }
+.china-guard-compact { padding-block: 4px; margin-block: 12px; }
+.china-guard-compact[open] { padding-bottom: 14px; }

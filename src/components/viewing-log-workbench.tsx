@@ -15,6 +15,7 @@ import { type ViewingGroup, type GroupFilter, type SortKey, type ViewingLogRow, 
 import { useViewingDrawer } from "@/components/viewing-log/viewing-drawer";
 import { groupViewingAgenda } from "@/lib/keytag/viewing-agenda";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
+import { AntiDepositPressureCard } from "./china-safety-cards";
 import { ViewingNowCard } from "./viewing-log/viewing-now-card";
 import { ViewingRow } from "@/components/viewing-log/viewing-row";
 
@@ -234,6 +235,7 @@ export function ViewingLogWorkbench() {
         </div>
       </section>
 
+      <AntiDepositPressureCard compact />
       <ViewingNowCard rows={pendingRows} now={now} tags={tags} openDrawer={openDrawer} />
       <section className="hf-viewing-summary">
         {copy.groups.map((group) => (

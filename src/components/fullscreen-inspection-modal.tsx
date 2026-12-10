@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { fieldCopy, fieldInspectionCopy as copy, inspectionCopy, uiCopy } from "@/content/zh-cn";
+import { AntiDepositPressureCard } from "./china-safety-cards";
+import { chinaSafetyCopy, fieldCopy, fieldInspectionCopy as copy, inspectionCopy, uiCopy } from "@/content/zh-cn";
 import { inspectionItemIds, inspectionStates, summarizeInspection, type InspectionChecks, type InspectionState } from "@/lib/viewing/inspection-checklist";
 import { getListingViewingRecord, saveListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
@@ -25,6 +26,7 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   const version = () => JSON.stringify(getListingViewingRecord(listingId));
   const [checks, setChecks] = useState<InspectionChecks>(read);
   const [index, setIndex] = useState(0);
+  const [guardOpen, setGuardOpen] = useState(false);
   const [overview, setOverview] = useState(false);
   const [pending, setPending] = useState(false);
   const [working, setWorking] = useState(false);
@@ -67,6 +69,10 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   return <Modal open titleId={titleId} onClose={close}><div className="hf-inspect" onChange={e => e.stopPropagation()}>
     <header className="flex items-center gap-3">{tag && <KeyTag small tag={tag} />}<span className="min-w-0 flex-1 truncate">{title}</span>
       <button type="button" className="hf-button" disabled={working} onClick={close}>{fieldCopy.close}</button></header>
+    <button type="button" className="hf-button mt-3 self-start min-h-11" aria-expanded={guardOpen}
+      onClick={()=>setGuardOpen(!guardOpen)}>{guardOpen ? chinaSafetyCopy.depositGuard.back : chinaSafetyCopy.depositGuard.open}</button>
+    {guardOpen ? <><h2 id={titleId} className="my-3 text-2xl font-semibold">{chinaSafetyCopy.depositGuard.title}</h2>
+      <AntiDepositPressureCard expanded /></> : <>
     <p className="mt-4">{copy.progress(index + 1)} · {inspectionCopy.summary(summary.checked, summary.issueIds.length)}</p>
     <progress className="my-2 w-full" max={inspectionItemIds.length} value={index + 1} />
     <button type="button" className="hf-button self-start" onClick={() => setOverview(!overview)}>{overview ? copy.back : copy.overview}</button>
@@ -92,5 +98,6 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
           : <button type="button" className="hf-button" disabled={working} onClick={close}>{copy.finish}</button>}
       </div>
     </div>}
+    </>}
   </div></Modal>;
 }

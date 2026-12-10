@@ -1,4 +1,6 @@
 "use client";
+import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
+import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
 import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -87,6 +89,8 @@ export function ViewingContactFields({ value, onChange }: {
 export function ListingViewingRecordPanel({
   listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const [air,setAir] = useState<FormaldehydeChecks>({});
+  const [shared,setShared] = useState<SharedHousingChecks>({});
   const [contacts, setContacts] = useState(() => contactDraft(null));
   const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
@@ -104,6 +108,7 @@ export function ListingViewingRecordPanel({
   function hydrate() {
       const record = getListingViewingRecord(listingId);
 
+      setAir(record?.formaldehydeChecks ?? {}); setShared(record?.sharedHousingChecks ?? {});
       setContacts(contactDraft(record));
       setInspectionChecks(record?.inspectionChecks ?? {});
       setExpectedRating(record?.expectedRating?.toString() ?? "");
@@ -130,7 +135,7 @@ export function ListingViewingRecordPanel({
     try {
       const previous = getListingViewingRecord(listingId);
       updateViewingState({ id: listingId, status }, status, {
-        ...contacts, inspectionChecks,
+        ...contacts, inspectionChecks, formaldehydeChecks: air, sharedHousingChecks: shared,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -238,7 +243,10 @@ export function ListingViewingRecordPanel({
           />
         </label>
 
-        <ViewingContactFields value={contacts} onChange={setContacts} />
+        <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
+            <SharedHousingCard defaultOpen={findClientListingById(listingId)?.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
+            <AntiDepositPressureCard />
+            <ViewingContactFields value={contacts} onChange={setContacts} />
         <InspectionLauncher listingId={listingId} title={findClientListingById(listingId)?.title ?? ""} />
         <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
