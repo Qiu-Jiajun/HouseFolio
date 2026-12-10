@@ -357,6 +357,8 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
       if (!invalidTerms.includes(key) && !input?.validity.badInput) continue;
       if (key === "moveInDate") errors[key] = termCopy.invalidDate;
       else if (key === "floorInfo") errors[key] = termCopy.invalidFloor;
+      else if (key === "leaseMonths") errors[key] = termCopy.invalidLease;
+      else if (key === "freeRentDays") errors[key] = termCopy.invalidFree;
       else errors[key] = key === "agencyFeeMonths" ? termCopy.invalidAgencyFee : termCopy.invalidFee;
     }
     setFieldErrors(errors);
@@ -754,7 +756,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             const id = "listing-" + key;
             const error = fieldErrors[key];
             const controlProps = {
-              id, name: key, className: "hf-field mt-1", value: rentalTerms[key] ?? "",
+              id, name: key, className: "hf-field mt-1 min-h-11", value: rentalTerms[key] ?? "",
               "aria-invalid": Boolean(error), "aria-describedby": error ? id + "-error" : undefined,
             };
             return (
@@ -771,6 +773,8 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
                   <input {...controlProps}
                     type={key === "floorInfo" ? "text" : key === "moveInDate" ? "date" : "number"}
                     {...(key === "floorInfo" ? { maxLength: 40, placeholder: termCopy.floorPlaceholder }
+                      : key === "leaseMonths" ? { min: 1, max: 60, step: 1 }
+                      : key === "freeRentDays" ? { min: 0, max: 90, step: 1 }
                       : key === "moveInDate" ? {} : { min: 0, max: key === "agencyFeeMonths" ? 6 : undefined, step: "any" })}
                     onChange={event => {
                       const input = event.currentTarget;

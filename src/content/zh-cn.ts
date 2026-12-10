@@ -33,6 +33,8 @@ export const zhCN = {
     cardApprox: "真实约",
     amountUnknown: "签约首笔待确认",
     missingRent: "补充月租后可查看成本折算。",
+    invalidLease: "租期请填写 1 到 60 个月的整数。",
+    invalidFree: "免租期请填写 0 到 90 天的整数。",
     invalidAgencyFee: "中介费请填写 0 到 6 个月的租金，可填小数。",
     invalidFee: "费用请填写大于或等于 0 的有效金额。",
     invalidDate: "请填写有效的入住日期。",
@@ -45,9 +47,13 @@ export const zhCN = {
       paymentCycle: "押付方式", agencyFeeMonths: "中介费（月租倍数）",
       serviceFeeMonthly: "服务费（元/月）", propertyFeeMonthly: "物业费（元/月）", heatingFeeAnnual: "取暖费（元/年）",
       utilityType: "水电计费", floorInfo: "楼层", hasElevator: "电梯", orientation: "朝向",
+      leaseMonths: "租期（月）", freeRentDays: "免租搬家期（天）", miscUpfrontFees: "杂项押金与开户费（元）",
+      heatingType: "取暖方式", registrationSupport: "网签备案与个税配合",
       ownershipType: "出租方", moveInDate: "可入住日期",
     },
     options: {
+      heatingType: { central_included: "集中供暖已包含", central_tenant: "集中供暖自付", self_gas: "燃气壁挂炉自采暖", ac_only: "空调取暖", none: "无供暖", unknown: "待确认" },
+      registrationSupport: { yes: "支持备案与填报", no: "拒绝备案或配合填报", tax_pass_through: "要求租客承担税点", unknown: "待确认" },
       paymentCycle: {
         deposit1_pay1: "押一付一", deposit1_pay3: "押一付三", deposit1_pay6: "押一付六", deposit1_pay12: "押一付十二",
         deposit2_pay1: "押二付一", deposit2_pay3: "押二付三", other: "其他押付方式",
@@ -1698,6 +1704,13 @@ export const visionPanelCopy = {
   contractProof: "已由合同图片识别填入，签前请务必对照原件核对租金、押金与违约金数字。", truncated: "识别正文已截断，请补全余下条款。",
 };
 
+export const chinaPolicyCopy = {
+  title: "公积金与个税净支出测算（可选）", cap: "市场房每月可提公积金额度（元）", full: "保租房 / 人才公寓支持按实际月租全额提取",
+  tier: "住房租金专项附加扣除档位（元/月）", rate: "个人边际税率", off: "不测算", unset: "未设置",
+  note: "按你填写的当地额度和个人资格估算现金支出。公积金提取动用自己的账户余额。个税节省按扣除档位乘以边际税率估算，不代表正式税务或账单结论。",
+  summary: (rent: number, days: number, monthly: number, term: number, upfront?: number) =>
+    `希望月租谈到 ${rent} 元，免租 ${days} 天。按本次费用条件估算，每月省 ${monthly} 元，租期共省 ${term} 元。${upfront === undefined ? "首笔付款待确认。" : `签约首笔少付 ${upfront} 元。`}`,
+};
 export const quickDraftCopy = {
   appName: "HouseFolio · 私人找房决策助手", shareHeading: "系统分享草稿", emptyHeading: "从手机分享房源",
   guide: "在支持系统分享的手机浏览器中，将 HouseFolio 添加到主屏幕。接着在贝壳、小红书等应用分享房源，选择 HouseFolio。",

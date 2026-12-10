@@ -6,9 +6,14 @@ import { isTagNo } from "@/lib/keytag/tag-numbers";
 
 export const USER_PREFERENCES_KEY = "housefolio:user-preferences";
 
+export const iitMarginalRates = [0, 3, 10, 20, 25, 30, 35, 45] as const;
 export type UserDecisionPreferences = {
   selectedCityCode?: string;
   defaultCommuteDepartureTime?: string;
+  housingFundMonthlyCap?: number;
+  housingFundFullForPublicRental?: boolean;
+  iitDeductionTier?: "none" | "1500" | "1100" | "800";
+  iitMarginalTaxRate?: number;
   maxMonthlyCost?: number;
   maxCommuteMinutes?: number;
   requireCivilUtilities?: boolean;
@@ -42,10 +47,23 @@ export function normalizeUserPreferences(input: unknown): UserDecisionPreference
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return invalid();
     result[key] = value;
   }
-  for (const key of ["requireCivilUtilities", "requireElevator", "excludeSublease"] as const) {
+  for (const key of ["requireCivilUtilities", "requireElevator", "excludeSublease", "housingFundFullForPublicRental"] as const) {
     if (row[key] === undefined) continue;
     if (typeof row[key] !== "boolean") return invalid();
     result[key] = row[key];
+  }
+  const { housingFundMonthlyCap: cap, iitDeductionTier: tier, iitMarginalTaxRate: rate } = row;
+  if (cap !== undefined) {
+    if (typeof cap !== "number" || !Number.isFinite(cap) || cap < 0 || cap > 20000) return invalid();
+    result.housingFundMonthlyCap = cap;
+  }
+  if (tier !== undefined) {
+    if (tier !== "none" && tier !== "1500" && tier !== "1100" && tier !== "800") return invalid();
+    result.iitDeductionTier = tier;
+  }
+  if (rate !== undefined) {
+    if (typeof rate !== "number" || !iitMarginalRates.some(v => v === rate)) return invalid();
+    result.iitMarginalTaxRate = rate;
   }
   const mode = row.commuteAggregationMode;
   if (mode !== undefined) {

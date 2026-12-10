@@ -4,9 +4,9 @@ import type { ListingIntakeDraft } from "@/types/listing-intake";
 
 export function buildSameCommunityCloneDraft(source: Listing): Partial<ListingIntakeDraft> {
   const { district, addressHint, locationRef, propertyFeeMonthly, heatingFeeAnnual, utilityType, hasElevator,
-    ownershipType, paymentCycle, rentalType, sourcePlatform } = source;
+    ownershipType, paymentCycle, rentalType, heatingType, registrationSupport, sourcePlatform } = source;
   return { district, addressHint, communityQuery: addressHint.trim() || undefined, locationRef,
-    propertyFeeMonthly, heatingFeeAnnual, utilityType, hasElevator, ownershipType, paymentCycle, rentalType, sourcePlatform };
+    propertyFeeMonthly, heatingFeeAnnual, utilityType, hasElevator, ownershipType, paymentCycle, rentalType, heatingType, registrationSupport, sourcePlatform };
 }
 
 type QuickListingInput = Partial<Pick<Listing, "district" | "title" | "rent" | "area" | "layout" | "floorInfo" | "rentalType">> & {
