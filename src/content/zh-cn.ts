@@ -1724,6 +1724,21 @@ export const chinaSafetyCopy = {
     text:"请双方书面确认：今收意向金人民币____元，用于____房源。正式租赁合同签署前，任一方决定不签约，收款方应在收到通知后____日内原路全额退回。此款不适用定金罚则。付款人、收款人签名及日期：____。"},
 };
 
+export const chinaFinanceCopy = {
+  deep:"全口径月均", net:"政策抵扣后月净支出", upfront:"首笔全口径现金", basic:"查看基础口径（12 个月、不含政策抵扣）",
+  utility:"面积缩放水电附加", heating:"自采暖年化", agency:"按租期摊销中介费", discount:"免租期月均减免", fund:"公积金提取", tax:"估算节税",
+  days:(n:number)=>`${n} 天`, months:(n:number)=>`${n} 个月`, perMonth:"元/月", fullFund:"保租房按实提取",
+  note:"水电与燃气为相对基础账单的估算。壁挂炉按每年 4 个供暖月折算。政策测算不代表正式税务或账单结论。",
+  setup:"配置公积金与个税测算", cashNote:"按合同押付周期，另加已填杂项押金及初装费。免租从整期折算，首期减免以合同为准。",
+  flags:{self_gas_heating:"壁挂炉自采暖，冬季燃气支出可能集中发生。",short_lease_amortization:"短租中介费按实际租期分摊，月均负担上升。",
+    registration_blocked:"房东拒绝配合，本次保守测算将节税额计为 0。申报资格请依实际合同和税务规定核实。",
+    tax_pass_through_risk:"房东要求承担税点。请确认金额并写入合同，该笔费用尚未计入。",
+    public_rental_full_fund:"已按实际月租测算公积金提取，到账额度取决于当地规则与账户余额。"},
+  sandbox:"砍价沙盘", cut:"每月目标降租", free:"免租搬家期", agencyScale:"中介费折让", original:"按原约", half:"谈到五折", waive:"免中介费",
+  waiveProperty:"免物业费",waiveService:"免服务费",changeCycle:"改押一付一", reset:"重置", copy:"复制砍价目标摘要", copied:"已复制砍价目标摘要",
+  manual:"请手动复制砍价摘要", savings:"月省", leaseSavings:"租期内共省", upfrontSavings:"首笔少掏", verification:"健康与备案核验",
+};
+
 export const chinaPolicyCopy = {
   title: "公积金与个税净支出测算（可选）", cap: "市场房每月可提公积金额度（元）", full: "保租房 / 人才公寓支持按实际月租全额提取",
   tier: "住房租金专项附加扣除档位（元/月）", rate: "个人边际税率", off: "不测算", unset: "未设置",

@@ -9,7 +9,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
 import { computeBaselineComparison, formatSignedDelta } from "@/lib/compare/decision-deltas";
 import { isLongCommuteWalk } from "@/lib/algorithm/cost";
-import { dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { chinaFinanceCopy as finance, chinaSafetyCopy as safety, dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -251,8 +251,8 @@ export function CompareTable({ models, tags }: CompareTableProps) {
   function addRow(label: string, value: (model: ComparisonInput) => string | number | undefined) {
     costRows.push({label, value, render: model => renderText(value(model))});
   }
-  function metric(label: string, key: "effectiveMonthlyCost" | "allInMonthlyCost" | "initialCashflow" | "commuteMinutes" | "areaSqm",
-    deltaKey: "effectiveMonthlyDelta" | "allInMonthlyDelta" | "initialCashflowDelta" | "commuteMinutesDelta" | "areaSqmDelta",
+  function metric(label: string, key: "netOutOfPocketMonthly" | "effectiveMonthlyCost" | "allInMonthlyCost" | "initialCashflow" | "commuteMinutes" | "areaSqm",
+    deltaKey: "netOutOfPocketDelta" | "effectiveMonthlyDelta" | "allInMonthlyDelta" | "initialCashflowDelta" | "commuteMinutesDelta" | "areaSqmDelta",
     unit: string, currency = false, note?: (m: ComparisonInput) => string | undefined): CompareTableRow {
     return { label, value: m => [m[key], note?.(m)], render: m => {
       const delta = deltas.get(m.listingId)?.[deltaKey];
@@ -273,6 +273,16 @@ export function CompareTable({ models, tags }: CompareTableProps) {
     { label: decisionLabels.rules, value: m => m.vetoReasons, render: m =>
       <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span> },
   );
+  if (visibleModels.some(m=>m.netOutOfPocketMonthly !== undefined)) {
+    costRows.splice(1,0,metric(finance.net,"netOutOfPocketMonthly","netOutOfPocketDelta",d.perMonth,true));
+  }
+  if (visibleModels.some(m=>m.fullInitialCashflow !== undefined)) {
+    addRow(finance.upfront,m=>formatCurrency(m.fullInitialCashflow ?? m.initialCashflow));
+  }
+  if (visibleModels.some(m=>m.formaldehydeRisk || m.registrationSupport)) {
+    addRow(finance.verification,m=>[m.formaldehydeRisk && safety.levels[m.formaldehydeRisk],
+      m.registrationSupport && zhCN.rentalTerms.options.registrationSupport[m.registrationSupport]].filter(Boolean).join(" · "));
+  }
   addRow(inspectionCopy.title, m => {
     const summary = m.inspectionSummary;
     if (!summary?.checked) return inspectionCopy.pending;

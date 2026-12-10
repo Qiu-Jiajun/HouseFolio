@@ -51,6 +51,14 @@ test("砍价、免租、五折中介费和押付方式分别影响整期与首�
   assert.match(result.summaryText,/4700/); assert.deepEqual(listing,before);
 });
 
+test("对比基准切换保留零净支出，未知差额留空",()=>{
+  const {computeBaselineComparison: compare}=load("@/lib/compare/decision-deltas");
+  const models=[{listingId:"public",netOutOfPocketMonthly:0},{listingId:"market",netOutOfPocketMonthly:5940},{listingId:"unknown"}];
+  assert.equal(compare(models,"public").get("market").netOutOfPocketDelta,5940);
+  assert.equal(compare(models,"market").get("public").netOutOfPocketDelta,-5940);
+  assert.equal(compare(models,"unknown").get("market").netOutOfPocketDelta,undefined);
+});
+
 test("五项财务条件与四项偏好经 JSON、ZIP 恢复，兼容旧备份并拒绝越界",async t=>{
   setupStorage(t);
   const key="housefolio:listings", pk="housefolio:user-preferences";

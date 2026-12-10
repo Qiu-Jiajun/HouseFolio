@@ -14,6 +14,9 @@ export function computeBaselineComparison(models: readonly ComparisonInput[], ba
   }
   return new Map(models.map(m => [m.listingId, {
     isBaseline: m.listingId === baselineId,
+    ...(m.netOutOfPocketMonthly !== undefined && base?.netOutOfPocketMonthly !== undefined && {
+      netOutOfPocketDelta: diff(m.netOutOfPocketMonthly, base.netOutOfPocketMonthly),
+    }),
     effectiveMonthlyDelta: diff(m.effectiveMonthlyCost, base?.effectiveMonthlyCost),
     allInMonthlyDelta: diff(m.allInMonthlyCost, base?.allInMonthlyCost),
     initialCashflowDelta: diff(m.initialCashflow, base?.initialCashflow),

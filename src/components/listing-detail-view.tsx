@@ -2,7 +2,10 @@
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ListingDecisionSummary } from "./listing-decision-summary";
-import { localViewingCopy } from "@/content/zh-cn";
+import { BargainingSandbox } from "./bargaining-sandbox";
+import { getUserPreferences } from "@/lib/local-store/user-preferences";
+import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
+import { chinaFinanceCopy as finance, localViewingCopy } from "@/content/zh-cn";
 import { getListingContractReview } from "@/lib/local-store/listing-contract-reviews";
 import { getListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
@@ -50,6 +53,8 @@ function formatCreatedDate(value: string): string {
 function RentalCostPanel({ listing }: { listing: Listing }) {
   const copy = zhCN.rentalTerms;
   const cost = calculateListingRealCost(listing);
+  const preferences = getUserPreferences();
+  const deep = calculateChinaNetCost(listing, preferences);
   const terms = getRentalTermTags(listing, cost ? "conditions" : "all");
   const costFacts = cost?.costFlags.filter(flag =>
     flag === "high_upfront_cashflow" || flag === "sublease_verify_owner"
@@ -84,8 +89,29 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
           ))}
         </ul>
       )}
+      {deep && <>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3" data-china-cost>
+          {[[finance.deep, deep.deepMonthlyCost], [finance.net, deep.netOutOfPocketMonthly], [finance.upfront, deep.fullInitialCashflow]].map(([label,value])=>
+            <div key={label} className="rounded-xl border p-3"><dt className="text-sm">{label}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{typeof value === "number" ? "¥"+value.toLocaleString("zh-CN") : copy.amountUnknown}</dd></div>)}
+        </dl>
+        <p className="mt-3 text-sm">{[finance.months(deep.leaseMonths), copy.fields.freeRentDays+" "+finance.days(deep.freeRentDays),
+          copy.fields.miscUpfrontFees+" ¥"+deep.miscUpfrontFees, listing.heatingType && copy.options.heatingType[listing.heatingType],
+          listing.registrationSupport && copy.options.registrationSupport[listing.registrationSupport]].filter(Boolean).join(" · ")}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+          {[[finance.utility,deep.scaledUtilityMonthly],[finance.heating,deep.selfHeatingMonthly],[finance.agency,deep.agencyFeeAmortizedMonthly],
+            [finance.discount,deep.freeRentMonthlyDiscount], ...(deep.hasPolicyOffsets ? [[finance.fund,deep.housingFundOffsetMonthly],[finance.tax,deep.iitTaxSavingMonthly]] : [])].map(([label,value])=>
+              <div key={label}><dt className="hf-muted">{label}</dt><dd>{value} {finance.perMonth}</dd></div>)}
+        </dl>
+        <p className="hf-muted mt-3 text-sm">{finance.note} {finance.cashNote}</p>
+        {!deep.hasPolicyOffsets && <Link href="/settings#search" className="hf-button min-h-11 mt-2">{finance.setup}</Link>}
+        {deep.policyFlags.length > 0 && <ul className="mt-3 grid gap-2">{deep.policyFlags.map(flag=><li key={flag}
+          className={flag==="public_rental_full_fund" ? "rounded-xl bg-emerald-50 p-3 text-emerald-900" : "border-l-2 border-amber-600 pl-3 text-sm"}>
+          {flag==="public_rental_full_fund" && <strong>{finance.fullFund} · </strong>}{finance.flags[flag]}</li>)}</ul>}
+        <BargainingSandbox key={listing.id} listing={listing} preferences={preferences}/>
+      </>}
       {cost ? (
-        <>
+        <details className="mt-4"><summary className="min-h-11 content-center cursor-pointer">{finance.basic}</summary>
           <dl className="mt-4 grid gap-4 rounded-xl bg-[#eef1e4] p-4 sm:grid-cols-2">
             <div>
               <dt className="text-sm text-[#50583e]">{copy.costLabels.effectiveMonthlyCost}</dt>
@@ -135,7 +161,7 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
               {costFacts.map(flag => <li key={flag}>{copy.flagLabels[flag]}</li>)}
             </ul>
           )}
-        </>
+        </details>
       ) : (
         <p className="hf-muted mt-3 text-sm">{copy.missingRent}</p>
       )}
