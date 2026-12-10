@@ -86,6 +86,12 @@ export function RentMapCanvas({ city, state, onPoint, onMidpoint, interactive = 
     if (ready && interactive) view.current?.fitAll(bottomPadding);
   }, [ready, interactive, bottomPadding, boundsKey, state.rangeA, state.rangeB]);
 
+  const selectedPin = state.points.find(p => p.id === state.selectedId);
+  const latitude = selectedPin?.location.latitude, longitude = selectedPin?.location.longitude;
+  useEffect(() => {
+    if (ready && latitude !== undefined && longitude !== undefined) view.current?.focusLocation({ latitude, longitude });
+  }, [ready, latitude, longitude]);
+
   return <div ref={host} className="hf-rent-map-canvas hf-spatial-map" inert={!interactive}>
     <div ref={surface} className="hf-rent-map-surface" aria-label={c.title} style={{ position: "absolute", inset: 0, visibility: ready ? "visible" : "hidden" }}/>
     {!ready && <Diagram state={state} width={Math.max(180, size.width)} height={Math.max(190, size.height - bottomPadding)}

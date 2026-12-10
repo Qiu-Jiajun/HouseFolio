@@ -131,7 +131,7 @@ export const zhCN = {
     "brand": "HouseFolio",
     "home": "首页",
     "portfolio": "房源",
-    "rentMap": "租金地图",
+    "rentMap": "通勤选址地图",
     "compare": "辅助比较",
     "viewingLog": "看房记录",
     "addListing": "添加房源",
@@ -1370,6 +1370,19 @@ export const uiCopy = {
 } as const;
 
 export const mapPivotCopy = {
+  back: "‹ 返回房源", filters: "筛选", apply: "查看结果", optional: "不启用 B", select: "选择工作地点",
+  configure: "工作地点与通勤条件", headline: "双人通勤交集圈", intro: "从候选房源分别测算上班路线，找到两个人都能接受的位置。",
+  budget: "真实月均上限（元）", allTypes: "全部", only: "只看交集达标", calculate: "测算候选房源通勤", empty: "当前条件下没有候选房源",
+  batch: "每次最多查询 30 条路线，可继续测算其余房源。", add: "添加房源", singlePass: "通勤达标",
+  corridor: "双人中点走廊", midpointNote: "两地的几何中点仅作选址起点，实际通勤以逐套路线为准。",
+  distance: (km: number) => "两地直线距离 " + km.toFixed(1) + " km", explore: (r: number) => "推荐探查半径 " + r + "m",
+  minutes: (n: number) => n + " 分钟", excess: (n: number) => "超出 " + n + " 分钟", balance: (n: number) => "两人相差 " + n + " 分钟",
+  monthly: "真实月均", missingRent: "租金待补", results: "候选房源", candidates: (n: number, k: number) => n + " 套候选 · " + k + " 套达标",
+  returnList: "返回候选列表", stopped: "已停止，已完成的路线仍可查看。", progress: (n: number, total: number) => "已查 " + n + " / " + total + " 条路线",
+  range: "显示公交参考范围", hideRange: "隐藏公交参考范围", rangeError: "暂时无法获取公交参考范围，仍可逐套测算。",
+  panelNames: { peek: "收起", half: "半屏", full: "全屏" }, handle: "调整结果面板高度", sheet: "结果面板", collapse: "收回至半屏",
+  locateAnchor: "在地图确认位置", locateNew: "新增工作地点", missingLocation: "该地点尚未确认坐标。", missingAnchor: "请先确认选中工作地点的坐标。",
+  shareLocation: "路线与雷达查询会向位置服务发送必要坐标。",
   title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
   schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
   failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",
