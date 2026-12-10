@@ -25,6 +25,8 @@ export const RATE_LIMIT_POLICIES = {
   aiIntake: { id: "aiIntake", maxRequests: 20, windowMs },
   lbsCommute: { id: "lbsCommute", maxRequests: 30, windowMs },
   lbsPoiResolve: { id: "lbsPoiResolve", maxRequests: 30, windowMs },
+  syncUpload: { id: "syncUpload", maxRequests: 10, windowMs },
+  syncDownload: { id: "syncDownload", maxRequests: 20, windowMs },
   lbsPoiRadar: { id: "lbsPoiRadar", maxRequests: 30, windowMs },
   lbsPoiTips: { id: "lbsPoiTips", maxRequests: 60, windowMs },
   lbsRentMap: { id: "lbsRentMap", maxRequests: 40, windowMs },

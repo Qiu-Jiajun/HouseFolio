@@ -1689,6 +1689,19 @@ export const localViewingCopy = {
   demoWarning: "商水商电，需核实月均支出与预算",
 } as const;
 
+export const syncCopy = {
+  invalidSecret: "请输入 8 位解密口令，请检查易混字符。",
+  invalidCode: "请输入 6 位提取码。",
+  invalidEnvelope: "文件缺少有效的 HouseFolio 加密信封，或版本不受支持。",
+  authFailed: "解密失败，请核对口令和文件完整性。本机数据未更改。",
+  unsupported: "请使用支持 Web Crypto 的浏览器，并通过 HTTPS 或本机地址打开。",
+  tooLong: "配对地址超过二维码容量，请复制配对链接或手动输入提取码与口令。",
+  capacity: "加密中继暂时已满，请稍后再试或使用离线加密包。",
+  tooLarge: "密文超过 25 MiB，请改用离线加密包。",
+  missing: "提取码不存在、已过期或已达到下载上限。请重新发送或使用离线加密包。",
+  mime: "中继只接收二进制加密包。",
+} as const;
+
 export const archiveCopy = {
   full: "导出全量备份（含实拍照片 .zip）", json: "仅导出 JSON（不含照片）", title: "备份导入与导出",
   importTitle: "导入本机备份", choose: "选择 ZIP 或 JSON 文件", preview: "预览备份", invalid: "备份格式或照片内容无效。",

@@ -24,7 +24,26 @@ test("client IP precedence, separate quotas and fixed window expiry", (t) => {
 });
 
 const message = zhCN.rateLimited;
+test("sync relay GET and DELETE share one 20/min download quota", async t => {
+  t.after(resetRateLimitStore);
+  const { GET, DELETE } = load("@/app/api/sync/relay/route");
+  const headers = { "x-real-ip": "203.0.113.77" };
+  for (let i = 0; i < 20; i++) {
+    const method = i % 2 ? "GET" : "DELETE";
+    const response = await (method === "GET" ? GET : DELETE)(new Request("http://local.test", { method, headers }));
+    assert.equal(response.status, 400);
+  }
+  for (const method of ["GET", "DELETE"]) {
+    const response = await (method === "GET" ? GET : DELETE)(new Request("http://local.test", { method, headers }));
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.ok(Number(response.headers.get("retry-after")) > 0);
+    assert.deepEqual(await response.json(), { error: "rate_limited", message });
+  }
+});
+
 const cases = [
+  ["sync/relay", 10, { error: "rate_limited", message }],
   ["ai/compare-explanation", 15, { ok: false, error: { code: "provider_rate_limited", message } }],
   ["ai/contract-review-explanation", 15, { code: "rate_limited", error: message }],
   ["ai/vision-extract", 12, { error: "rate_limited", message }],
