@@ -1369,6 +1369,13 @@ export const uiCopy = {
   viewingEmptyAction: "添加房源", clearGroup: "查看全部分组", savedBefore: "已保存内容",
 } as const;
 
+export const mapPivotCopy = {
+  title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
+  schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
+  failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",
+  statuses: { intersection: "交集达标", single_only: "仅一方达标", outside: "超限", uncalculated: "未测算" },
+} as const;
+
 export const radarCopy = {
   categories: {
     subway: "地铁站", bus_stop: "公交站", convenience_store: "便利店", restaurant: "餐馆",

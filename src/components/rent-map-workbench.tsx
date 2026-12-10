@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LocationMapPicker } from "@/components/location-map-picker";
 import { rentMapCopy as c } from "@/content/zh-cn";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { getRentPoints, parseRentSamples, appendRentSamples, collectRentPoint, downloadSampleFormat } from "@/lib/rent-map/data";
 import { createRentGrid, median, RENT_COLORS } from "@/lib/rent-map/statistics";
 import { calculateMapCommute, RentMapRequestError } from "@/lib/rent-map/client";
@@ -74,7 +75,8 @@ function CityRentMap({ city }: { city: string }) {
     }
   }
 
-  function refresh() { setPoints(getRentPoints()); setLocations(loadWorkLocations()); setNow(Date.now()); }
+  const [tags, setTags] = useState<ReturnType<typeof getListingTagMap>>(new Map());
+  function refresh() { setTags(getListingTagMap()); setPoints(getRentPoints()); setLocations(loadWorkLocations()); setNow(Date.now()); }
   useEffect(() => {
     const timer = window.setTimeout(() => {
       refresh();
@@ -226,7 +228,10 @@ function CityRentMap({ city }: { city: string }) {
         {message && <p role="status" className="hf-rent-feedback">{message}</p>}
       </aside></details>
       <div className="hf-rent-main">
-        <RentMapCanvas city={city} points={visiblePoints} grids={grids} work={work} range={range} onPoint={selectPoint} onGrid={(cell) => { setCellIds(cell.points.map((point) => point.id)); setMessage(c.median + " ¥" + Math.round(cell.median).toLocaleString() + " · " + cell.points.length + c.sampleCount); }} />
+        <RentMapCanvas city={city} state={{ points: visiblePoints.flatMap(point => {
+          const tag = point.listingId && tags.get(point.listingId);
+          return tag && point.locationRef ? [{ id: point.id, title: point.title, location: point.locationRef, tag, status: "uncalculated" as const }] : [];
+        }), anchorA: work, rangeA: range, selectedId }} onPoint={id => { const point = points.find(item => item.id === id); if (point) selectPoint(point); }} />
         <div className="hf-rent-legend"><span>{c.low}</span>{RENT_COLORS.map((color) => <i key={color} style={{ background: color }} />)}<span>{c.high}</span><span>· {visiblePoints.length} 个房源 · {grids.length} 个网格</span></div>
         <div className="hf-rent-results-heading"><h2>{cellIds ? "当前网格房源" : "当前筛选结果"}</h2>{cellIds && <button type="button" onClick={() => setCellIds(null)}>{c.resetCell}</button>}<span>{results.length}套</span></div>
         {selected && <article className="hf-rent-detail">
