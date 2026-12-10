@@ -830,6 +830,7 @@ export const zhCN = {
     },
     "localDataLabels": {
       "housefolio:listing-contract-reviews": "合同审读归档",
+      "housefolio:lease-handovers": "入住交割存证",
       "housefolio:listing-contract-checklists": "签前核对待办",
       "housefolio:photo-categories": "照片分类记录",
       "housefolio:user-preferences": "找房偏好",
@@ -1687,6 +1688,18 @@ export const localViewingCopy = {
   ],
   demoAnchor: "示例工作点", demoAddress: "北京国贸", demoMemo: "现场核实采光和窗户隔音",
   demoWarning: "商水商电，需核实月均支出与预算",
+} as const;
+
+export const handoverCopy = {
+  invalid: "交割存证格式有误，请检查日期、金额、字数与照片数量。",
+  missing: "房源已不存在，无法保存交割存证。",
+  dateError: "请填写有效起租日和 1 至 60 个月的租期。",
+  moveIn: "入住交割留证", notice: "退租或续租通知窗口", expire: "租期届满与退押金核对", rent: "交租提醒",
+  moveInNote: "拍下水、电、燃气表底和既有破损，核对钥匙与门禁卡。",
+  noticeNote: (days: number) => "距租期届满还有 " + days + " 天，请按合同约定决定续租或书面通知退租。",
+  expireNote: "核对退房表底、交割清单与合同约定的押金返还金额及时限。",
+  depositNote: (value: number) => "实交押金 " + value + " 元。",
+  rentNote: "按合同核对本期租金、收款账户与付款凭证。",
 } as const;
 
 export const syncCopy = {

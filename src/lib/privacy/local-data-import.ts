@@ -1,8 +1,10 @@
+import { LEASE_HANDOVERS_STORAGE_KEY } from "@/lib/local-store/lease-handovers";
 import { CONTRACT_REVIEWS_STORAGE_KEY } from "@/lib/local-store/listing-contract-reviews";
 import { notifyListingChange } from "@/lib/local-store/change-events";
 import { normalizeBackupValue } from "./backup-values";
 import { reconcileTagsAfterImport } from "@/lib/local-store/listing-tags";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  LEASE_HANDOVERS_STORAGE_KEY,
   CONTRACT_REVIEWS_STORAGE_KEY,
   "housefolio:listing-contract-checklists",
   "housefolio:photo-categories",
@@ -146,11 +148,12 @@ export function parseHouseFolioLocalDataImportJson(
     }
   }
 
-  // Wave 1 could export a valid, entirely empty archive before review summaries existed.
+  // Empty version-1 snapshots can predate either optional archive section.
   if (!importableKeys.length && isRecord(parsed) && parsed.app === "HouseFolio" && parsed.schemaVersion === 1 && Array.isArray(parsed.items)) {
-    const oldKeys = IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS.filter(key => key !== CONTRACT_REVIEWS_STORAGE_KEY);
     const absent = new Set(parsed.items.filter(item => isRecord(item) && item.exists === false).map(item => item.key));
-    if (parsed.items.length === oldKeys.length && oldKeys.every(key => absent.has(key))) {
+    const expected = IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS.filter(key =>
+      (key !== CONTRACT_REVIEWS_STORAGE_KEY && key !== LEASE_HANDOVERS_STORAGE_KEY) || absent.has(key));
+    if (parsed.items.length === expected.length && expected.every(key => absent.has(key))) {
       return {ok: true, payload, importableKeys, ignoredKeys};
     }
   }

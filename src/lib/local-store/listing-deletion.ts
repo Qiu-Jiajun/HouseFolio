@@ -1,3 +1,4 @@
+import { deleteLeaseHandover } from "./lease-handovers";
 import { deleteListingContractReview } from "./listing-contract-reviews";
 import { clearListingContractChecklist } from "./listing-contract-checklists";
 import { clearListingPhotos } from "@/lib/storage/photos";
@@ -21,6 +22,7 @@ export async function deleteListingCompletely(
   deleteListingStatusOverride(listingId);
   deleteListingViewingRecord(listingId);
   deleteListingContractReview(listingId);
+  deleteLeaseHandover(listingId);
   clearListingContractChecklist(listingId);
   deleteLocalListing(listingId);
 }

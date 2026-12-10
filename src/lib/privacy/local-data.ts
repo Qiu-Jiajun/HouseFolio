@@ -1,3 +1,4 @@
+import { LEASE_HANDOVERS_STORAGE_KEY } from "@/lib/local-store/lease-handovers";
 import { CONTRACT_REVIEWS_STORAGE_KEY, getListingContractReviews } from "@/lib/local-store/listing-contract-reviews";
 import { zhCN } from "@/content/zh-cn";
 import { notifyListingChange } from "@/lib/local-store/change-events";
@@ -20,6 +21,7 @@ export type LocalHouseFolioDataExport = {
 };
 
 export const HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  { key: LEASE_HANDOVERS_STORAGE_KEY, label: zhCN.settingsLocalDataPanel.localDataLabels[LEASE_HANDOVERS_STORAGE_KEY] },
   { key: CONTRACT_REVIEWS_STORAGE_KEY, label: zhCN.settingsLocalDataPanel.localDataLabels[CONTRACT_REVIEWS_STORAGE_KEY] },
   { key: "housefolio:listing-contract-checklists", label: "签前核对待办" },
   { key: "housefolio:photo-categories", label: "Photo categories" },
