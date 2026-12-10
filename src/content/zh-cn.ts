@@ -1377,6 +1377,15 @@ export const mapPivotCopy = {
 } as const;
 
 export const radarCopy = {
+  scan: "扫描周边配套与噪音源", scanMidpoint: "扫描中点 500m 地铁与配套", pending: "正在扫描周边…",
+  mapLink: "在地图查看交集与周边", locate: "先在编辑或地图中确认小区位置即可扫描周边 500m",
+  title: "周边兴趣点雷达", nuisances: "噪音与嫌恶源排雷", amenities: "生活配套明细",
+  near: "近距离警示", caution: "留意噪音", mock: "模拟数据", source: "高德公开地图",
+  limit: "扫描过于频繁，请稍后重试。", disabled: "周边查询服务尚未配置。", error: "周边查询暂时失败，可重新扫描。",
+  boundary: "仅基于公开地图兴趣点估算，无法代替早晚实地听噪与查规划工地。",
+  coverage: "数量为本次检索返回的去重标注数。", radius: "探查半径",
+  noHits: (radius: number) => radius + "m 内未检出公开标注",
+  count: (n: number) => n + " 处", nearest: (meters: number) => "最近 " + meters + "m",
   categories: {
     subway: "地铁站", bus_stop: "公交站", convenience_store: "便利店", restaurant: "餐馆",
     supermarket: "超市", hospital: "医院", park: "公园", school: "学校",

@@ -23,6 +23,8 @@ import { AddListingForm } from "./add-listing-form";
 import { ListingContractChecklist } from "@/components/listing-contract-checklist";
 import { ListingNotesPanel } from "@/components/listing-notes-panel";
 import { ListingStatusPanel } from "@/components/listing-status-panel";
+import { PoiRadarPanel } from "./poi-radar-panel";
+import { radarCopy } from "@/content/zh-cn";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
@@ -478,6 +480,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             commuteMinutes={listing.commuteMinutes}
             commuteSource={listing.commuteSource}
           />
+          <PoiRadarPanel center={listing.locationRef} title={listing.title}/>
+          <Link className="hf-radar-link" href={"/rent-map?listingId=" + encodeURIComponent(listing.id)}>{radarCopy.mapLink}</Link>
         </div>
 
 
