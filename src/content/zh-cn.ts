@@ -1369,6 +1369,15 @@ export const uiCopy = {
   viewingEmptyAction: "添加房源", clearGroup: "查看全部分组", savedBefore: "已保存内容",
 } as const;
 
+export const radarCopy = {
+  categories: {
+    subway: "地铁站", bus_stop: "公交站", convenience_store: "便利店", restaurant: "餐馆",
+    supermarket: "超市", hospital: "医院", park: "公园", school: "学校",
+    elevated_road: "高架与快速路", railway: "铁路与车辆段", construction: "在建工地", nightlife_market: "夜市与早市",
+  },
+  mockPrefix: "模拟",
+} as const;
+
 export const rentMapCopy = {
   rateLimited: "路线查询过于频繁，请稍后再试。",
   title: "找到租金与通勤都合适的位置",

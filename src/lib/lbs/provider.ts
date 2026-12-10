@@ -21,7 +21,20 @@ export type PoiCategory =
   | "supermarket"
   | "hospital"
   | "park"
-  | "school";
+  | "school"
+  | "elevated_road"
+  | "railway"
+  | "construction"
+  | "nightlife_market";
+
+export const radarAmenities = ["subway", "bus_stop", "convenience_store", "supermarket", "restaurant", "hospital", "park"] as const;
+export const radarNuisances = ["elevated_road", "railway", "construction", "nightlife_market"] as const;
+
+export function validRadarCoordinate(value: unknown): value is LbsCoordinate {
+  if (!value || typeof value !== "object" || !("latitude" in value) || !("longitude" in value)) return false;
+  return typeof value.latitude === "number" && Math.abs(value.latitude) <= 90
+    && typeof value.longitude === "number" && Math.abs(value.longitude) <= 180;
+}
 
 export interface LbsCoordinate {
   latitude: number;
@@ -100,6 +113,16 @@ export interface PoiCategorySummary {
   category: PoiCategory;
   count: number;
   score: number;
+  nearestMeters?: number;
+  nearestName?: string;
+}
+
+export interface PoiRadarResponse {
+  provider: LbsProviderName;
+  isMock: boolean;
+  radiusMeters: number;
+  amenities: Omit<PoiCategorySummary, "score">[];
+  nuisances: Omit<PoiCategorySummary, "score">[];
 }
 
 export interface SearchNearbyPoiResult {

@@ -15,15 +15,10 @@ import type {
   SuggestLocationsResult,
 } from "./provider";
 
-const DEFAULT_POI_CATEGORIES: PoiCategory[] = [
-  "subway",
-  "bus_stop",
-  "convenience_store",
-  "restaurant",
-  "supermarket",
-  "hospital",
-  "park",
-];
+import { radarAmenities, radarNuisances } from "./provider";
+import { radarCopy } from "@/content/zh-cn";
+
+const DEFAULT_POI_CATEGORIES: PoiCategory[] = [...radarAmenities, ...radarNuisances];
 
 const METERS_PER_MINUTE_BY_MODE = {
   walking: 80,
@@ -80,7 +75,7 @@ function calculateDistanceMeters(origin: LbsCoordinate, destination: LbsCoordina
   );
 }
 
-function createPoiSummary(category: PoiCategory, index: number, seed: number): PoiCategorySummary {
+function createPoiSummary(category: PoiCategory, index: number, seed: number, radius: number): PoiCategorySummary {
   const count = 1 + ((seed >>> (index % 8)) % 12);
   const score = roundScore(clamp(count / 1.5, 1, 10));
 
@@ -88,6 +83,8 @@ function createPoiSummary(category: PoiCategory, index: number, seed: number): P
     category,
     count,
     score,
+    nearestMeters: Math.min(radius, 30 + ((seed >>> (index % 12)) % Math.max(1, radius - 30))),
+    nearestName: radarCopy.mockPrefix + radarCopy.categories[category],
   };
 }
 
@@ -160,7 +157,7 @@ export const mockLbsProvider: LbsProvider = {
     const seed = hashText(`${input.center.latitude}-${input.center.longitude}-${radiusMeters}`);
 
     const categorySummaries = categories.map((category, index) =>
-      createPoiSummary(category, index, seed),
+      createPoiSummary(category, index, seed, radiusMeters),
     );
 
     const averageScore =

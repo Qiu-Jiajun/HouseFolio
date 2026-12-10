@@ -31,6 +31,7 @@ const cases = [
   ["ai/listing-intake-parse", 20, { error: "rate_limited", message }],
   ["lbs/commute/transit", 30, { results: [], failures: [{ reason: message }], resolvedLocations: [] }],
   ["lbs/poi/resolve", 30, { message: "rate_limited" }],
+  ["lbs/poi/radar", 30, { error: "rate_limited", message }],
   ["lbs/poi/tips", 60, { suggestions: [], message }],
   ["lbs/rent-map", 40, { message: rentMapCopy.rateLimited }],
 ];
