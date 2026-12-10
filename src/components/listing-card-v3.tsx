@@ -7,7 +7,7 @@ import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import { deriveListingAxes } from "@/lib/keytag/listing-axes";
 import { rentDisplay } from "@/lib/keytag/rent-display";
 import { isLongCommuteWalk } from "@/lib/algorithm/cost";
-import { decisionLabels, getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
+import { handoverCopy, decisionLabels, getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
@@ -38,8 +38,8 @@ export function PickBox({ entry, selected, disabled, onPick }: {
   </label>;
 }
 
-export function ListingCardV3({ entry, cache, picked, selected, disabled, onPick }: {
-  entry: CardEntry; cache: PortfolioCoverCache; picked: string[]; selected: boolean; disabled: boolean; onPick: (id: string) => void;
+export function ListingCardV3({ entry, signed, cache, picked, selected, disabled, onPick }: {
+  entry: CardEntry; signed?: boolean; cache: PortfolioCoverCache; picked: string[]; selected: boolean; disabled: boolean; onPick: (id: string) => void;
 }) {
   const { listing, tag } = entry;
   const facts = cardFacts(entry);
@@ -60,6 +60,7 @@ export function ListingCardV3({ entry, cache, picked, selected, disabled, onPick
       <div className="kt-identity"><KeyTag tag={tag} /><div>
         <h2><Link className="kt-card-link" href={{pathname: facts.href, query: {pick: picked}}}>{listing.title}</Link></h2><p>{facts.location}</p>
       </div></div>
+      {signed && <span className="hf-signed">{handoverCopy.badge}</span>}
       <div className="kt-rent">{rent.kind === "rent" ? <><strong className="kt-digits">{copy.yuan(rent.rent)}</strong><small>/{zhCN.common.month}</small></> : copy.rentMissing}</div>
       {rent.kind === "rent" && <div className="kt-cost">
         {rent.realMonthly !== undefined && <span>{zhCN.rentalTerms.cardApprox} {copy.yuan(rent.realMonthly)}/{zhCN.common.month}</span>}

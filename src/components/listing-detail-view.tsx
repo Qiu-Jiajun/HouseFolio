@@ -1,11 +1,14 @@
 "use client";
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { getLeaseHandover } from "@/lib/local-store/lease-handovers";
+import { computeLeaseEndDate } from "@/lib/handover/lease-calendar";
+import { LeaseHandoverPanel } from "./lease-handover-panel";
 import { ListingDecisionSummary } from "./listing-decision-summary";
 import { BargainingSandbox } from "./bargaining-sandbox";
 import { getUserPreferences } from "@/lib/local-store/user-preferences";
 import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
-import { chinaFinanceCopy as finance, localViewingCopy } from "@/content/zh-cn";
+import { chinaFinanceCopy as finance, handoverCopy, localViewingCopy } from "@/content/zh-cn";
 import { getListingContractReview } from "@/lib/local-store/listing-contract-reviews";
 import { getListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
@@ -276,6 +279,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }
 
   const cost = calculateListingRealCost(listing);
+  const handover = getLeaseHandover(listing.id);
   const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
     listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!getListingContractReview(listing.id);
   return <div className="min-w-0 space-y-4">
@@ -289,9 +293,10 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
               <h1 className="hf-title">{listing.title}</h1>
             </div>
 
-            <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">
-              {statusText[listing.status]}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">{statusText[listing.status]}</span>
+              {handover && <span className="hf-signed">{handoverCopy.badge} · {handover.leaseStartDate} — {computeLeaseEndDate(handover.leaseStartDate, handover.leaseMonths)}</span>}
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -371,6 +376,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             }}
           />
         )}
+      <LeaseHandoverPanel key={listing.id + (handover?.updatedAt ?? "")} listing={listing}
+        tagLabel={detailTag?.label} record={handover} active={tab === "overview"} />
       <div id="detail-score"><RentalCostPanel listing={listing} /></div>
       <details className="hf-panel" open={openChecklist}><summary className="min-h-11 cursor-pointer py-3 font-semibold">{localViewingCopy.checklist}</summary>
         <ListingContractChecklist listingId={listing.id} /></details>

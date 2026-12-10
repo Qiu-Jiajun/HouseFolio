@@ -20,6 +20,7 @@ import { decisionLabels, decisionPreferencesCopy as prefsCopy, keytagCopy as cop
 import { filterListings, sortListings, type ListingSortKey, type PortfolioFilters } from "@/lib/algorithm/portfolio";
 import { portfolioSegmentCounts } from "@/lib/keytag/listing-axes";
 import { createVersionedSnapshotStore } from "@/lib/keytag/versioned-snapshot";
+import { getLeaseHandovers } from "@/lib/local-store/lease-handovers";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { getListingViewingRecords } from "@/lib/local-store/listing-viewing-records";
@@ -32,7 +33,8 @@ function readPortfolio() {
     const tags = getListingTagMap(listings);
     const records = new Map(getListingViewingRecords().map(record => [record.listingId, record]));
     const entries = new Map(listings.map(listing => [listing.id, { listing, tag: tags.get(listing.id)!, record: records.get(listing.id) ?? null }]));
-    return { listings, entries, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };
+    const signedIds = new Set(getLeaseHandovers().map(record => record.listingId));
+    return { listings, entries, signedIds, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };
   } catch { return "error" as const; }
 }
 const store = createVersionedSnapshotStore(readPortfolio, subscribeToListingChanges);
@@ -179,7 +181,7 @@ function Workbench() {
         </Modal>
         {!visible.length ? <div className="kt-empty"><h2>{uiCopy.noResults}</h2><p>{uiCopy.noResultsBody}</p><button type="button" className="hf-button" onClick={() => { reset(); setSegment("active"); }}>{uiCopy.resetFilters}</button></div> :
           listView ? <TableView entries={visible.map(l => data.entries.get(l.id)!)} picked={picked} toggle={toggle} sort={tableSort} setSort={column => setTableSort({column, descending: tableSort?.column === column && !tableSort.descending})} /> :
-          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 entry={data.entries.get(l.id)!} cache={cache} picked={picked}
+          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 signed={data.signedIds.has(l.id)} entry={data.entries.get(l.id)!} cache={cache} picked={picked}
             selected={picked.includes(l.id)} disabled={picked.length >= 4 && !picked.includes(l.id)} onPick={toggle} /></div>)}</div>}
         <CompareTray entries={picked.map(id => data.entries.get(id)!)} onRemove={toggle} onClear={() => changeQuery("pick", [])} />
       </>}

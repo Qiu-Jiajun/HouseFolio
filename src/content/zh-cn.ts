@@ -1691,6 +1691,19 @@ export const localViewingCopy = {
 } as const;
 
 export const handoverCopy = {
+  badge: "✓ 已定下", title: "入住交割存证保险箱", open: "已定下这套房？建立入住交割存证与租期日历", collapse: "收起交割表单",
+  hint: "按交割当天的情况填写，保存后标记为已定下。照片上传后会立即存入本机相册，勾选后随存证打印。",
+  start: "起租日期", months: "租期（月）", noticeDays: "提前通知天数", due: "每月交租日（选填）", deposit: "实交押金（元）",
+  water: "水表底数", electricity: "电表底数", gas: "燃气表底数", keys: "钥匙、门禁与遥控器明细", defects: "入住时已有破损",
+  images: "存证照片（按入库时间标注）", meter: "表底", defect: "破损", uploadMeter: "拍/传表底照片", uploadDefect: "拍/传既有破损特写",
+  uploading: "正在处理照片…", photoError: "照片处理失败。请检查本机空间，使用 JPEG、PNG 或 WebP 照片。",
+  missingImages: "部分已选照片在本机相册中缺失或分类已变。请核对原始备份。", unselectMissing: "取消勾选缺失照片",
+  save: "保存交割存证（标记已定下）", saved: "交割存证已保存，这套房已定下。", saveError: "保存失败，请检查填写内容与本机空间。",
+  remove: "撤销已定下 / 删除存证", deleteTitle: "删除这套房的交割存证？", deleteNote: "将撤销已定下标记并删除表底、租期及交割记录。本机相册中的原照片会保留。",
+  removed: "已删除交割存证并撤销已定下标记。", confirm: "确认删除存证", cancel: "取消",
+  calendar: "导出 .ics 租期提醒日历", print: "打印 / 存为《入住交割现状存证 PDF》", saveFirst: "请先保存更改，再打印或导出日历。",
+  documentTitle: "房屋入住交割现状存证单", signedTime: "标记已定下时间", recordTime: "记录更新时间", terms: "租期与押金",
+  monthsValue: (months: number) => months + " 个月", readings: "交割表底", signatures: "甲方确认签字 ______________　　 乙方确认签字 ______________",
   invalid: "交割存证格式有误，请检查日期、金额、字数与照片数量。",
   missing: "房源已不存在，无法保存交割存证。",
   dateError: "请填写有效起租日和 1 至 60 个月的租期。",
