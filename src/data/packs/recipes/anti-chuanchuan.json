@@ -1,0 +1,30 @@
+{
+  "format": "housefolio-recipe",
+  "recipeVersion": 1,
+  "id": "anti-chuanchuan",
+  "name": "绝不妥协防串串房配方",
+  "summary": "关注翻新痕迹、通风和潮湿，留出核实材料与检测记录的时间。",
+  "tags": [
+    "翻新核对",
+    "通风防潮"
+  ],
+  "preferencesPreset": {
+    "excludeSublease": true,
+    "requireCivilUtilities": true
+  },
+  "focusInspectionIds": [
+    "mold_leak",
+    "bathroom_odor",
+    "daylight_view",
+    "appliances"
+  ],
+  "focusSafetyIds": [
+    "windowLocksAndFloor",
+    "counterpartyIdVerified"
+  ],
+  "customChecklistReminders": [
+    "询问装修完工时间、通风时长和家具进场时间。",
+    "核对检测报告对应的房间与日期，谈妥复检和退租安排。"
+  ],
+  "lastVerifiedAt": "2026-12-12"
+}

@@ -10,6 +10,9 @@ import { matchContractRisks } from "@/lib/contract/risk-matcher";
 import { redactForExternalAi } from "@/lib/privacy/ai-out-redact";
 import type { Listing } from "@/types/listing";
 
+export {
+  BUILTIN_RECIPES, parseDecisionRecipeJson, diffRecipeApplication, buildPreferencesPatchFromRecipe, exportRecipeFromPreferences,
+} from "@/lib/packs/decision-recipe";
 export { CITY_PACKS, findCityPack, getCityPack, validateCityPack } from "@/lib/packs/city-pack";
 export { evaluateCashCushion } from "@/lib/algorithm/cash-cushion";
 export { calculateSubleaseVsBreakLease } from "@/lib/algorithm/sublease-stoploss";

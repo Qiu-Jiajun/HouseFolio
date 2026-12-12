@@ -1,0 +1,33 @@
+{
+  "format": "housefolio-recipe",
+  "recipeVersion": 1,
+  "id": "solo-safety-first",
+  "name": "独居安全优先配方",
+  "summary": "沿着回家路线看照明和门禁，再逐项核对门锁、窗户与签约身份。",
+  "tags": [
+    "夜归路线",
+    "门窗安全"
+  ],
+  "preferencesPreset": {
+    "requireElevator": true,
+    "excludeSublease": true,
+    "maxCommuteMinutes": 45
+  },
+  "focusInspectionIds": [
+    "locks_screens",
+    "neighborhood_night",
+    "mobile_signal"
+  ],
+  "focusSafetyIds": [
+    "lockCoreReplacement",
+    "peepholeAndDoorStop",
+    "windowLocksAndFloor",
+    "nightLightingAndAccess",
+    "counterpartyIdVerified"
+  ],
+  "customChecklistReminders": [
+    "傍晚再走一次从车站到楼门的路线，留意照明和门禁。",
+    "当面确认换锁安排和备用钥匙的保管方式。"
+  ],
+  "lastVerifiedAt": "2026-12-12"
+}

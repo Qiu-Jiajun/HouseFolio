@@ -2118,3 +2118,25 @@ export const discreetCopy = {
   enable: "防偷窥", active: "已隐底牌", funds: "• 财务底牌已隐", notes: "• 提醒已收起",
   count: (n: number) => "• " + n + " 项待核",
 } as const;
+
+export const recipeCopy = {
+  invalid: "这份配方的格式或内容不完整，请检查文件、验房项目和提醒长度。",
+  private: "这份配方含有个人信息或不适合分享的内容，已拒绝导入。请只保留找房条件和验房提醒。",
+  name: "我的选房与验房配方",
+  summary: "我整理的找房条件和现场核对重点，套用前可逐项查看。",
+  tag: "个人整理",
+  empty: "未设置",
+  yes: "是",
+  no: "否",
+  minutes: " 分钟",
+  cost: " 元/月",
+  modes: { single_primary: "主要地点", dual_max: "两地取较久", dual_sum: "两地相加" },
+  none: "不抵扣",
+  fields: {
+    maxMonthlyCost: "每月开支上限", maxCommuteMinutes: "通勤上限",
+    requireCivilUtilities: "只看民用水电", requireElevator: "需要电梯", excludeSublease: "排除转租",
+    commuteAggregationMode: "通勤计算", housingFundFullForPublicRental: "保障性租房按全额估算",
+    iitDeductionTier: "租房个税扣除档位", activeRecipeName: "生效配方",
+    focusInspectionIds: "验房重点", focusSafetyIds: "安全重点", customChecklistReminders: "现场提醒",
+  },
+} as const;

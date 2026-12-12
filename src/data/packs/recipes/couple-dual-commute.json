@@ -1,0 +1,30 @@
+{
+  "format": "housefolio-recipe",
+  "recipeVersion": 1,
+  "id": "couple-dual-commute",
+  "name": "情侣双商圈整租配方",
+  "summary": "按两个人里更久的通勤时间筛选，再一起看采光和隔音。",
+  "tags": [
+    "双人通勤",
+    "整租"
+  ],
+  "preferencesPreset": {
+    "maxCommuteMinutes": 45,
+    "commuteAggregationMode": "dual_max",
+    "requireElevator": true,
+    "excludeSublease": true
+  },
+  "focusInspectionIds": [
+    "soundproofing",
+    "daylight_view",
+    "kitchen_gas"
+  ],
+  "focusSafetyIds": [
+    "nightLightingAndAccess"
+  ],
+  "customChecklistReminders": [
+    "两人分别试走一次晚高峰回家路线。",
+    "关门试听隔音，确认卧室和工作区能否互不打扰。"
+  ],
+  "lastVerifiedAt": "2026-12-12"
+}

@@ -1,3 +1,5 @@
+import type { InspectionItemId } from "@/lib/viewing/inspection-checklist";
+import type { SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import type { ContractRiskId, ContractRiskPriority } from "@/lib/contract/types";
 import type { ReconciliationStatus } from "@/lib/contract/promise-reconciliation";
 
@@ -9,6 +11,11 @@ export type ListingContractReviewSummary = {
 };
 
 export type UserDecisionPreferences = {
+  activeRecipeId?: string;
+  activeRecipeName?: string;
+  focusInspectionIds?: InspectionItemId[];
+  focusSafetyIds?: (keyof SoloSafetyChecks)[];
+  customChecklistReminders?: string[];
   selectedCityCode?: string;
   defaultCommuteDepartureTime?: string;
   housingFundMonthlyCap?: number;
