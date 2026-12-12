@@ -109,7 +109,7 @@ function Workbench() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [segment, setSegment] = useState<PortfolioSegment>("active");
-  const [sortKey, setSortKey] = useState<ListingSortKey>("createdAtDesc");
+  const [sortKey, setSortKey] = useState<ListingSortKey>("priorityFirst");
   const [tableSort, setTableSort] = useState<{ column: Column; descending: boolean } | null>(null);
   const [criteria, setCriteria] = useState<PortfolioFilters>({});
   const [matchesOnly, setMatchesOnly] = useState(false);
@@ -161,6 +161,12 @@ function Workbench() {
           <button className="hf-button" type="button" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}><Icon name="filter" />{copy.filter}{filterCount > 0 && " " + filterCount}</button>
           <label className="kt-sort"><span className="sr-only">{zhCN.portfolioList.controls.sortBy}</span>
             <select value={sortKey} onChange={e => { setSortKey(e.target.value as ListingSortKey); setTableSort(null); }}>{Object.entries(sortOptions).map(([v,label]) => <option key={v} value={v}>{label}</option>)}</select></label>
+        </div>
+        <div className="kt-quick-filters" role="group" aria-label={cf.quick}>
+          {([["", cf.allRentals], ["entire", cf.entire], ["shared", cf.shared]] as const).map(([value, label]) =>
+            <button type="button" key={value} aria-pressed={(criteria.rentalType ?? "") === value}
+              onClick={() => update({ rentalType: value || undefined })}>{label}</button>)}
+          <button type="button" aria-pressed={matchesOnly} onClick={() => setMatchesOnly(value => !value)}>{cf.matchesOnly}</button>
         </div>
         <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}</p>
           <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p></div>

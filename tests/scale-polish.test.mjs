@@ -41,3 +41,54 @@ test("anchors and selected pins are above midpoint, intersection and ordinary li
   const { listing, intersection, midpoint, selected, anchor } = MAP_MARKER_ZINDEX;
   assert.deepEqual([listing, intersection, midpoint, selected, anchor], [100, 120, 160, 200, 260]);
 });
+
+const { sortListings } = load("@/lib/algorithm/portfolio");
+const { buildListingTagMap } = load("@/lib/keytag/tag-numbers");
+const { prepareComparePickerListings, shouldCollapseUnscheduledBucket } = load("@/lib/portfolio/scale-helpers");
+
+test("priority groups use effective monthly cost, shorter commute and newest first without changing legacy sorts", () => {
+  const make = (id, rent, commuteMinutes, createdAt, status = "shortlisted") => ({ id, rent, commuteMinutes, createdAt, status });
+  const rows = [
+    make("regular", 1800, 8, "2026-08-01", "watching"),
+    make("older", 4200, 30, "2026-03-01"), make("newer", 4200, 30, "2026-04-01"),
+    { ...make("fees", 4000, 15, "2026-01-01"), serviceFeeMonthly: 300 },
+    make("no-rent", undefined, 5, "2026-06-01"), make("fast", 4200, 20, "2026-02-01"),
+    make("no-time", 4200, undefined, "2026-05-01"),
+  ];
+  const order = sort => sortListings(rows, sort).map(row => row.id);
+  assert.deepEqual(order("priorityFirst"), ["fast", "newer", "older", "no-time", "fees", "no-rent", "regular"]);
+  assert.deepEqual(order("createdAtDesc"), ["regular", "no-rent", "no-time", "newer", "older", "fast", "fees"]);
+  assert.deepEqual(order("rentAsc"), ["regular", "fees", "older", "newer", "fast", "no-time", "no-rent"]);
+  assert.deepEqual(order("rentDesc"), ["older", "newer", "fast", "no-time", "fees", "regular", "no-rent"]);
+  assert.deepEqual(order("commuteAsc"), ["no-rent", "regular", "fees", "fast", "older", "newer", "no-time"]);
+  assert.deepEqual(order("effectiveCostAsc"), ["regular", "older", "newer", "fast", "no-time", "fees", "no-rent"]);
+  assert.equal(rows[0].id, "regular");
+});
+
+test("comparison picker filters rejected listings, searches local labels and sorts priorities by canonical tag number", () => {
+  const rows = [
+    { id: "a", tagNo: 12, status: "shortlisted", title: "Loft", district: "海淀" },
+    { id: "b", tagNo: 1, status: "watching", addressHint: "榆园里" },
+    { id: "c", tagNo: 3, status: "rejected", addressHint: "榆园里" },
+    { id: "d", tagNo: 7, status: "shortlisted", locationRef: { label: "明湖小区" } },
+  ];
+  const tags = buildListingTagMap(rows);
+  const find = (query = "", showRejected = false) =>
+    prepareComparePickerListings(rows, tags, { query, showRejected }).map(row => row.id);
+  assert.deepEqual(find(), ["d", "a", "b"]);
+  assert.deepEqual(find("", true), ["d", "a", "b", "c"]);
+  assert.deepEqual(find(" loft "), ["a"]);
+  assert.deepEqual(find("海淀"), ["a"]);
+  assert.deepEqual(find("榆园"), ["b"]);
+  assert.deepEqual(find("明湖"), ["d"]);
+  assert.deepEqual(find("#07"), ["d"]);
+  assert.deepEqual(find("#1"), ["b"]);
+  assert.deepEqual(find("#03"), []);
+  assert.deepEqual(find("#03", true), ["c"]);
+});
+
+test("only the long unscheduled bucket collapses, starting at six", () => {
+  assert.equal(shouldCollapseUnscheduledBucket(5), false);
+  assert.equal(shouldCollapseUnscheduledBucket(6), true);
+  assert.equal(shouldCollapseUnscheduledBucket(30), true);
+});

@@ -2,6 +2,7 @@
 
 import { KeyTag } from "@/components/ui/key-tag";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
+import { prepareComparePickerListings } from "@/lib/portfolio/scale-helpers";
 import { shareCopy } from "@/content/zh-cn";
 import { useToast } from "./ui/toast";
 import { buildComparisonShareText, renderComparisonShareImage, downloadShareBlob } from "@/lib/compare/share-export";
@@ -163,6 +164,8 @@ export function CompareSelectedListingsPanel({
   const [listings, setListings] = useState<Listing[]>([]);
   const tags = useMemo(() => getListingTagMap(listings), [listings]);
   const [picked, setPicked] = useState(selectedIds);
+  const [showRejected, setShowRejected] = useState(false);
+  const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [mockAiStatus, setMockAiStatus] =
     useState<MockAiExplanationStatus>("idle");
@@ -247,28 +250,58 @@ export function CompareSelectedListingsPanel({
     );
   }
 
+  const copy = compareSelectedListingsCopy;
+  const rejectedCount = listings.filter(listing => listing.status === "rejected").length;
+  const choices = prepareComparePickerListings(listings, tags, { showRejected, query: listings.length >= 10 ? query : "" });
+  const selected = listings.filter(listing => picked.includes(listing.id));
+  const hiddenPicks = selected.filter(listing => !choices.includes(listing));
+  const unpick = (id: string) => setPicked(current => current.filter(item => item !== id));
   const picker = listings.length ? (
-    <form action="/compare" method="get" className="hf-panel mb-4">
+    <form action="/compare" method="get" className="hf-panel hf-compare-picker">
       <fieldset><legend className="font-semibold">{rc2Copy.select}</legend>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {listings.map(listing => <label key={listing.id} className="hf-button gap-2">
+        <div className="hf-picker-tools">
+          {listings.length >= 10 && <input type="search" className="hf-field" placeholder={copy.search}
+            aria-label={copy.search} value={query} onChange={event => setQuery(event.target.value)} />}
+          {rejectedCount > 0 && <label><input type="checkbox" checked={showRejected}
+            onChange={event => setShowRejected(event.target.checked)} />{copy.showRejected(rejectedCount)}</label>}
+        </div>
+        <div className="hf-picker-choices">
+          {choices.map(listing => <label key={listing.id}>
             <input type="checkbox" name="ids" value={listing.id} checked={picked.includes(listing.id)}
-              disabled={!picked.includes(listing.id) && picked.filter(id => listings.some(item => item.id === id)).length >= 4}
-              onChange={event => setPicked(event.target.checked ? [...picked, listing.id] : picked.filter(id => id !== listing.id))} />
-            {listing.title}
+              disabled={!picked.includes(listing.id) && selected.length >= 4}
+              onChange={event => event.target.checked ? setPicked(current => [...current, listing.id]) : unpick(listing.id)} />
+            <strong>#{tags.get(listing.id)!.label}</strong><span>{listing.title}</span>
+            {listing.status === "shortlisted" && <small>{copy.priority}</small>}
           </label>)}
+          {!choices.length && <p className="hf-muted text-sm">{copy.noMatches}</p>}
         </div>
       </fieldset>
-      <button className="hf-button hf-button-primary mt-3" disabled={listings.filter(item => picked.includes(item.id)).length < 2}>
-        {comparisonModels.length >= 2 ? rc2Copy.change : rc2Copy.start}
-      </button>
+      <div className="hf-picker-submit">
+        <button type="submit" className="hf-button hf-button-primary" disabled={selected.length < 2 || selected.length > 4}>
+          {comparisonModels.length >= 2 ? rc2Copy.change : rc2Copy.start}
+        </button>
+        <span role="status">{copy.pickedCount(selected.length)}</span>
+        {hiddenPicks.map(listing => {
+          const tag = tags.get(listing.id)!.label;
+          return <span key={listing.id}>
+            <input type="hidden" name="ids" value={listing.id} />
+            <button type="button" aria-label={copy.removeHidden(tag)} title={listing.title} onClick={() => unpick(listing.id)}>#{tag} ×</button>
+          </span>;
+        })}
+      </div>
     </form>
   ) : <Link className="hf-button" href="/portfolio/new">{uiCopy.emptyTitle}</Link>;
   if (comparisonModels.length < 2 || selectedIds.length > 4) return picker;
 
   return (
     <section className="min-w-0">
-      {picker}
+      <details className="hf-scale-fold hf-picker-fold">
+        <summary>{copy.pickerSummary(comparisonModels.length)}
+          <span className="hf-fold-closed">{copy.changeSelection}</span>
+          <span className="hf-fold-open">{copy.collapsePicker}</span>
+        </summary>
+        {picker}
+      </details>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="hf-muted text-sm" role="status">
           {compareSelectedListingsCopy.foundPrefix}

@@ -14,6 +14,7 @@ import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import { type ViewingGroup, type GroupFilter, type SortKey, type ViewingLogRow, toViewingGroup, sortViewingLogRows, getGroupedRows } from "@/lib/viewing/viewing-log-grouping";
 import { useViewingDrawer } from "@/components/viewing-log/viewing-drawer";
 import { groupViewingAgenda } from "@/lib/keytag/viewing-agenda";
+import { shouldCollapseUnscheduledBucket } from "@/lib/portfolio/scale-helpers";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { AntiDepositPressureCard } from "./china-safety-cards";
 import { ViewingNowCard } from "./viewing-log/viewing-now-card";
@@ -289,10 +290,22 @@ export function ViewingLogWorkbench() {
         <section className="space-y-6 overflow-visible">
           {groupedRows.map(section => section.group === "pending" ? (
             <div key="pending" className="space-y-5"><h2 className="text-xl font-semibold">{fieldCopy.agenda} · {section.rows.length}</h2>
-              {agenda.map(bucket => <section key={bucket.bucket} className="space-y-3">
-                <h2 className="font-semibold">{fieldCopy.bucket[bucket.bucket]} · {bucket.rows.length}</h2>
-                {(sortKey === "planned" ? bucket.rows : sortViewingLogRows(bucket.rows, sortKey)).map(renderRow)}
-              </section>)}
+              {agenda.map(bucket => {
+                const rows = sortKey === "planned" ? bucket.rows : sortViewingLogRows(bucket.rows, sortKey);
+                if (bucket.bucket === "unscheduled" && shouldCollapseUnscheduledBucket(rows.length)) {
+                  return <details key={bucket.bucket} className="hf-scale-fold hf-unscheduled space-y-3">
+                    <summary>{fieldCopy.unscheduledSummary(rows.length)}
+                      <span className="hf-fold-closed">{fieldCopy.expandUnscheduled}</span>
+                      <span className="hf-fold-open">{fieldCopy.collapseUnscheduled}</span>
+                    </summary>
+                    {rows.map(renderRow)}
+                  </details>;
+                }
+                return <section key={bucket.bucket} className="space-y-3">
+                  <h2 className="font-semibold">{fieldCopy.bucket[bucket.bucket]} · {rows.length}</h2>
+                  {rows.map(renderRow)}
+                </section>;
+              })}
             </div>
           ) : <details key={section.group + groupFilter} open={groupFilter !== "all"} className="space-y-3">
             <summary className="min-h-11 cursor-pointer py-3 font-semibold">{copy.groupLabels[section.group]} · {section.rows.length}</summary>

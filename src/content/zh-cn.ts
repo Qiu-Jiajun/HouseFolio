@@ -257,6 +257,7 @@ export const zhCN = {
       "rejected": "已排除"
     },
     "sortOptions": {
+      "priorityFirst": "优先房源置顶",
       "createdAtDesc": "最近添加优先",
       "rentAsc": "租金从低到高",
       "rentDesc": "租金从高到低",
@@ -880,6 +881,7 @@ export const zhCN = {
     }
   },
   portfolioFilters: {
+    quick: "快速筛选", allRentals: "全部", matchesOnly: "仅看符合底线",
     keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "真实月均成本上限（元）",
     district: "区域", rentalType: "出租方式", all: "不限", entire: "整租", shared: "合租",
     civil: "民水民电", elevator: "有电梯", clear: "清空筛选",
@@ -1141,6 +1143,11 @@ export const portfolioCompareSelectionCopy = {
 } as const;
 
 export const compareSelectedListingsCopy = {
+  pickerSummary: (n: number) => "已选 " + n + " 套对比",
+  changeSelection: "更换房源", collapsePicker: "收起选房器",
+  search: "搜索标题、小区、区域或 #编号", showRejected: (n: number) => "显示已排除（" + n + "）",
+  priority: "优先", noMatches: "没有匹配的房源，可更换关键词或调整筛选。",
+  pickedCount: (n: number) => "已选 " + n + " / 4 套", removeHidden: (tag: string) => "取消选择 #" + tag,
   badge: "已选房源预览",
   title: "结构化比较预览",
   description: "已选房源的资料集中在下表，方便逐项比较。",
@@ -1663,6 +1670,8 @@ export const fieldCopy = {
   resetPrompt: "撤销这次已看记录？期待值、看后评分和看房笔记都会保留。", decision: "去留决定", help: "状态说明",
   decisions: { considering: "考虑中", prioritized: "优先", rejected: "已排除" },
   bucket: { overdue: "时间已过", today: "今天", tomorrow: "明天", thisWeek: "本周", later: "之后", unscheduled: "未安排时间" },
+  unscheduledSummary: (n: number) => "待安排 · " + n + " 套",
+  expandUnscheduled: "未定时间，点击展开约看", collapseUnscheduled: "收起未定时间的房源",
   state: { onsite: "到场验房", soon: "即将看房", needsRecord: "待补录", today: "今天待看", tomorrow: "明天待看" },
   actions: { navigate: "查看位置", checklist: "开始验房", photo: "看房照片", record: "记录看房", reschedule: "改期", schedule: "安排时间" },
   triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",

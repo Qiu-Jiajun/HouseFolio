@@ -32,6 +32,7 @@ export function filterListings(listings: Listing[], criteria: PortfolioFilters):
 export type ListingStatusFilter = "all" | ListingStatus;
 
 export type ListingSortKey =
+  | "priorityFirst"
   | "createdAtDesc"
   | "rentAsc"
   | "rentDesc"
@@ -78,6 +79,12 @@ export function sortListings(
 
   return nextListings.sort((a, b) => {
     switch (sortKey) {
+      case "priorityFirst":
+        return Number(b.status === "shortlisted") - Number(a.status === "shortlisted")
+          || compareOptionalNumberAsc(calculateListingRealCost(a)?.effectiveMonthlyCost, calculateListingRealCost(b)?.effectiveMonthlyCost)
+          || compareOptionalNumberAsc(a.commuteMinutes, b.commuteMinutes)
+          || b.createdAt.localeCompare(a.createdAt);
+
       case "rentAsc":
         return compareOptionalNumberAsc(a.rent, b.rent);
 
