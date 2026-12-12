@@ -47,13 +47,37 @@ test("full radar issues seven type searches and four pipe-merged keyword searche
   const body = await response.json();
   assert.deepEqual(queries, [
     ...["150500", "150700", "060200", "060400", "050000", "090100", "110101"].map(type => [type, null]),
-    ...["高架|快速路|立交桥", "铁路|车辆段", "工地|施工围挡", "夜市|烧烤|酒吧|早市"].map(words => [null, words]),
+    ["180200|180300|190302|190306|190307|190308", "高架|快速路|立交桥"],
+    ["150200|150500|190300", "铁路|车辆段"], [null, "工地|施工围挡"],
+    ["050118|050400|080304|060700", "夜市|烧烤|酒吧|早市"],
   ]);
   assert.deepEqual([body.amenities.length, body.nuisances.length], [7, 4]);
   for (const row of [...body.amenities, ...body.nuisances]) {
     assert.deepEqual(row, { category: row.category, count: 1, nearestName: "nearest", nearestMeters: 20 });
   }
   assert.doesNotMatch(JSON.stringify(body), /score|private/i);
+});
+
+test("nuisance radar filters venues before counting and choosing the nearest POI without exposing upstream fields", async t => {
+  setup(t);
+  const unrelated = [["麦当劳小月河餐厅", "050301"], ["北沙滩桥北(公交站)", "150700"]];
+  const fixtures = {
+    "高架|快速路|立交桥": [...unrelated, ["北沙滩桥", "190306"]],
+    "铁路|车辆段": [...unrelated, ["地铁站A口", "150501"], ["车辆段", "150500"]],
+    "工地|施工围挡": [["今朝装饰旗舰店", "170201"], ["在建改造项目", "170201"]],
+    "夜市|烧烤|酒吧|早市": [["胖胖生鲜超市", "060703"], ["特色烧烤", "050118"], ["社区早市", "060703"]],
+  };
+  t.mock.method(globalThis, "fetch", async url => {
+    const rows = fixtures[new URL(url).searchParams.get("keywords")];
+    return Response.json({ status: "1", pois: rows.map(([name, typecode], i) => ({
+      name, typecode, distance: String(10 + i), tel: "private",
+    })) });
+  });
+  const result = await amap.searchNearbyPoi({ center, categories: ["elevated_road", "railway", "construction", "nightlife_market"] });
+  assert.deepEqual(result.categories.map(row => [row.count, row.nearestName, row.nearestMeters]), [
+    [1, "北沙滩桥", 12], [1, "车辆段", 13], [1, "在建改造项目", 11], [2, "特色烧烤", 11],
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /typecode|private|麦当劳|公交站|旗舰店|生鲜超市|地铁站A口/);
 });
 
 test("mixed AMap calls share FIFO slots, start timeouts at dispatch and respect the sliding window and env cap", async t => {

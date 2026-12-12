@@ -383,13 +383,32 @@ function createCommuteSummary(
   return `${anchorText}${modeTextByMode[mode]}约 ${durationMinutes} 分钟，路线距离约 ${(distanceMeters / 1000).toFixed(1)} 公里`;
 }
 
-const nearbyQueries: Record<PoiCategory, { types: string } | { keywords: string }> = {
+const nearbyQueries: Record<PoiCategory, { types: string } | { keywords: string; types?: string }> = {
   subway: { types: "150500" }, bus_stop: { types: "150700" }, convenience_store: { types: "060200" },
   supermarket: { types: "060400" }, hospital: { types: "090100" }, restaurant: { types: "050000" },
   park: { types: "110101" }, school: { types: "141200" },
-  elevated_road: { keywords: "高架|快速路|立交桥" }, railway: { keywords: "铁路|车辆段" },
-  construction: { keywords: "工地|施工围挡" }, nightlife_market: { keywords: "夜市|烧烤|酒吧|早市" },
+  elevated_road: { keywords: "高架|快速路|立交桥", types: "180200|180300|190302|190306|190307|190308" },
+  railway: { keywords: "铁路|车辆段", types: "150200|150500|190300" },
+  construction: { keywords: "工地|施工围挡" },
+  nightlife_market: { keywords: "夜市|烧烤|酒吧|早市", types: "050118|050400|080304|060700" },
 };
+
+function matchesNearbyCategory(category: PoiCategory, typecode: string, name: string): boolean {
+  if (!typecode) return true;
+  switch (category) {
+    case "elevated_road":
+      return /^(1802|1803|1903)/.test(typecode);
+    case "railway":
+      if (/^(05|06|07|1507)/.test(typecode)) return false;
+      return !typecode.startsWith("1505") || /铁路|火车|高铁|动车|车辆段|编组/.test(name);
+    case "construction":
+      return !/^(05|06|07|17)/.test(typecode) || /工地|施工|在建|改造项目/.test(name);
+    case "nightlife_market":
+      return !typecode.startsWith("0607") || /夜市|早市|市集|农贸|菜市场|大排档/.test(name);
+    default:
+      return true;
+  }
+}
 
 async function searchNearbyCategory(center: LbsCoordinate, radius: number, category: PoiCategory): Promise<PoiCategorySummary> {
   const url = new URL("https://restapi.amap.com/v3/place/around");
@@ -397,7 +416,9 @@ async function searchNearbyCategory(center: LbsCoordinate, radius: number, categ
     key: getAmapApiKey(), location: [center.longitude.toFixed(6), center.latitude.toFixed(6)].join(","),
     radius: String(radius), offset: "10", extensions: "base", sortrule: "distance", ...nearbyQueries[category],
   }).toString();
-  const result = await fetchJson<{ status?: string; pois?: { id?: string; location?: string; name?: string; distance?: string }[] }>(url.toString());
+  const result = await fetchJson<{ status?: string; pois?: {
+    id?: string; location?: string; name?: string; distance?: string; typecode?: string;
+  }[] }>(url.toString());
   if (result.status !== "1" || !Array.isArray(result.pois)) throw new AmapProviderError("Nearby POI search failed.");
   const ids = new Set<string>();
   let nearestMeters: number | undefined;
@@ -407,6 +428,7 @@ async function searchNearbyCategory(center: LbsCoordinate, radius: number, categ
     if (distance !== undefined && distance > radius) continue;
     const name = normalizeAmapText(poi.name);
     if (!poi.id && !name) continue;
+    if (!matchesNearbyCategory(category, normalizeAmapText(poi.typecode), name)) continue;
     ids.add(poi.id || [name, poi.location].join(":"));
     if (distance !== undefined && (nearestMeters === undefined || distance < nearestMeters)) {
       nearestMeters = Math.round(distance);

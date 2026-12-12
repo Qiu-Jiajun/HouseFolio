@@ -28,14 +28,14 @@ test("AMap around searches discard raw fields, deduplicate keyword matches and s
     const q = url.searchParams;
     assert.deepEqual(["extensions","offset","radius","sortrule"].map(k => q.get(k)), ["base","10","500","distance"]);
     assert.deepEqual(q.get("location").split(",").map(Number), [121,31]);
-    queries.push(q.get("types") || q.get("keywords"));
+    queries.push([q.get("types"), q.get("keywords")]);
     return Response.json({ status: "1", pois: [
       { id: "p1", distance: "320", name: "sample1", tel: "private-fixture" },
       { id: "p2", distance: "105", name: "sample2" }, { id: "p3", distance: "850", name: "too far" },
     ] });
   });
   const result = await amapLbsProvider.searchNearbyPoi({ center, categories: ["subway", "railway"] });
-  assert.ok(queries.includes("150500") && queries.includes("铁路|车辆段"));
+  assert.deepEqual(queries, [["150500", null], ["150200|150500|190300", "铁路|车辆段"]]);
   for (const row of result.categories) assert.deepEqual(row, { category: row.category, count: 2, score: 2, nearestMeters: 105, nearestName: "sample2" });
   assert.doesNotMatch(JSON.stringify(result), /private-fixture|too far/);
 });
