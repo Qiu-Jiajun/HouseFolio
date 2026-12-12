@@ -1,7 +1,7 @@
 "use client";
 
 import { discreetCopy } from "@/content/zh-cn";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { chinaFinanceCopy as copy, zhCN } from "@/content/zh-cn";
 import { simulateBargaining, type BargainingScenario } from "@/lib/algorithm/china-finance";
 import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
@@ -27,7 +27,8 @@ export function BargainingSandbox({ listing, preferences }: { listing:Listing; p
     <details data-private="" className="mt-4 rounded-xl border p-4" data-bargaining>
     <summary className="min-h-11 cursor-pointer content-center font-semibold">{copy.sandbox}</summary>
     <div className="mt-3 grid gap-4">
-      <label>{copy.cut} <strong>¥{scenario.rentCutYuan ?? 0}</strong><input className="block w-full min-h-11" type="range" min={0} max={maxCut}
+      <label>{copy.cut} <strong>¥{scenario.rentCutYuan ?? 0}</strong><input className="hf-range" type="range" min={0} max={maxCut}
+        style={{ "--amount": ((scenario.rentCutYuan ?? 0) * 100 / Math.max(1, maxCut)) + "%" } as CSSProperties}
         value={scenario.rentCutYuan ?? 0} onChange={e=>update({rentCutYuan:Number(e.target.value)})}/></label>
       <div className="flex flex-wrap gap-2">{[200,300,500].map(cut=><button type="button" className="hf-button min-h-11" key={cut} disabled={cut>maxCut}
         aria-pressed={scenario.rentCutYuan===cut} onClick={()=>update({rentCutYuan:cut})}>−¥{cut}</button>)}

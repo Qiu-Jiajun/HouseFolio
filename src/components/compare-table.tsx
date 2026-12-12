@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveFocusPairOnEnable, resolveFocusPairSwap } from "@/lib/compare/compare-picks";
 import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { CashCushion } from "./humanitarian-aid-panels";
@@ -241,7 +242,7 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [baselineId, setBaselineId] = useState("");
   const [focusPair, setFocusPair] = useState(false);
-  const [pair, setPair] = useState([0, 1]);
+  const [pair, setPair] = useState<[number, number]>([0, 1]);
   const visibleModels =
     focusPair && models.length > 2
       ? pair.map((index) => models[index])
@@ -316,7 +317,9 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
     costRows.splice(1,0,metric(finance.net,"netOutOfPocketMonthly","netOutOfPocketDelta",d.perMonth,true));
   }
   if (visibleModels.some(m=>m.fullInitialCashflow !== undefined)) {
-    addRow(finance.upfront,m=>formatCurrency(m.fullInitialCashflow ?? m.initialCashflow));
+    const upfront = (model: ComparisonInput) => model.fullInitialCashflow ?? model.initialCashflow;
+    const basic = costRows.findIndex(row => row.label === zhCN.rentalTerms.costLabels.initialCashflow);
+    costRows.splice(basic + 1, 0, { label: finance.upfront, value: upfront, render: m => formatCurrency(upfront(m)) });
   }
   if (visibleModels.some(m=>m.formaldehydeRisk || m.registrationSupport)) {
     addRow(finance.verification,m=>[m.formaldehydeRisk && safety.levels[m.formaldehydeRisk],
@@ -391,7 +394,10 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
             type="button"
             aria-pressed={focusPair}
             className="hf-button min-h-11"
-            onClick={() => setFocusPair(!focusPair)}
+            onClick={() => {
+              if (!focusPair) setPair(resolveFocusPairOnEnable(models, pair, baseline.listingId));
+              setFocusPair(!focusPair);
+            }}
           >
             {focusPair ? uiCopy.compareShowAll : uiCopy.compareFocus}
           </button>
@@ -399,19 +405,17 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
       </div>
       {focusPair && models.length > 2 ? (
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          {[0, 1].map((position) => (
+          {([0, 1] as const).map((position) => (
             <label key={position} className="hf-muted text-sm">
               {position === 0 ? uiCopy.compareFirst : uiCopy.compareSecond}
               <select
                 value={pair[position]}
                 className="hf-field mt-2 min-h-11"
-                onChange={(event) =>
-                  setPair(
-                    pair.map((value, index) =>
-                      index === position ? Number(event.target.value) : value,
-                    ),
-                  )
-                }
+                onChange={(event) => {
+                  const next = resolveFocusPairSwap(models, pair, position, Number(event.target.value), baseline.listingId);
+                  setPair(next.pair);
+                  setBaselineId(next.nextBaselineId);
+                }}
               >
                 {models.map((model, index) => (
                   <option
@@ -427,6 +431,8 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
           ))}
         </div>
       ) : null}
+      {focusPair && <p role="status" className="hf-muted mb-2 text-sm">{uiCopy.currentBaseline(baselineLabel)}</p>}
+      {differencesOnly && <p className="hf-muted mb-2 text-sm">{uiCopy.differenceHint}</p>}
       <p className="hf-muted mb-3 text-xs lg:hidden">{uiCopy.compareSwipe}</p>
       <div
         className="hf-compare-scroll"

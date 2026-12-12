@@ -42,11 +42,11 @@ test("confirmed facts close all gaps, but air, shared risks and contract conflic
   assert.deepEqual(gaps({ ...input, evidence: [{ field: "commute", level: "L0" }] }).length, 8);
 });
 
-test("promises need review outside shortlist, private profile alone is not verification, outside clues cover neighborhood", () => {
+test("promises need review outside shortlist, private profile alone is not verification, unrelated outside clues never verify the neighborhood", () => {
   const result = gaps({ listing: { ...listing, status: "watching" },
     viewing: { verbalPromises: "换窗", sharedHousingChecks: { roommateProfile: "虚构" } },
-    research: { precheckAnnotations: [{ ...legacy, source: "external-ai" }] } });
-  assert.deepEqual(result.slice(-2).map(g => g.id), ["shared", "review"]);
+    research: { precheckAnnotations: [{ ...legacy, title: "押金退还", source: "external-ai" }] } });
+  assert.deepEqual(result.slice(-3).map(g => g.id), ["shared", "review", "neighborhood"]);
 });
 
 test("Wave 5 research survives append, collapse, delete and a version 1 encrypted full backup with 60 cards", async t => {

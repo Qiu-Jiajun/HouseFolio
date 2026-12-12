@@ -26,6 +26,7 @@ import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
+import { buildPortfolioPickHref } from "@/lib/compare/compare-picks";
 import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -194,13 +195,25 @@ const detailTabs = ["overview", "viewing", "photos", "commute", "notes"] as cons
 export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const router = useRouter();
   const [hash, setHash] = useState("");
+  const [search, setSearch] = useState("");
+  const pick = buildPortfolioPickHref(search, listingId);
+  const pickHint = pick.status === "already_picked" ? localViewingCopy.inBasket
+    : pick.status === "limit_reached" ? localViewingCopy.fullBasket : undefined;
   const [photoCount, setPhotoCount] = useState(0);
   const tab = detailTabs.find(id => "#detail-" + id === hash) ?? "overview";
   useEffect(() => {
-    const sync = () => setHash(window.location.hash);
+    const sync = () => {
+      setHash(window.location.hash);
+      setSearch(window.location.search);
+    };
     const timer = window.setTimeout(sync, 0);
     window.addEventListener("hashchange", sync);
-    return () => { clearTimeout(timer); window.removeEventListener("hashchange", sync); };
+    window.addEventListener("popstate", sync);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
   }, [listingId]);
   useEffect(() => {
     let active = true;
@@ -294,6 +307,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }
 
   const cost = calculateListingRealCost(listing);
+  const upfront = calculateChinaNetCost(listing)?.fullInitialCashflow ?? cost?.initialCashflow;
   const study = getListingResearch(listing.id);
   const handover = getLeaseHandover(listing.id);
   const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
@@ -344,8 +358,10 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             </div>
           </div>
 
-          {cost && <p className="mt-3 font-medium">{zhCN.rentalTerms.realMonthlyApprox} ¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}
-            {cost.initialCashflow !== undefined && <> · {zhCN.rentalTerms.upfrontApprox} ¥{cost.initialCashflow.toLocaleString("zh-CN")}</>}</p>}
+          {cost && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-medium">
+            <p>{zhCN.rentalTerms.monthlySummary(cost.effectiveMonthlyCost)}</p>
+            <p>{zhCN.rentalTerms.upfrontSummary(upfront)}</p>
+          </div>}
           {listing.sourceUrl ? (
             <a
               href={listing.sourceUrl}
@@ -377,7 +393,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
       <AiDecisionBridge mode="detail" initialIds={[listing.id]} />
       <QuickTempListingModal sourceListing={listing} />
-      <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
+      <Link className="hf-button min-h-11" href={pick.href}>{pickHint ?? localViewingCopy.compare}</Link>
     </div>
     <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
       {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
@@ -409,8 +425,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           <p className="hf-muted mt-2 text-sm leading-7">
             {uiCopy.compareNextBody}
           </p>
-          <Link href={"/portfolio?pick=" + encodeURIComponent(listing.id)} className="hf-button mt-4">
-            {uiCopy.compareNextAction}
+          <Link href={pick.href} className="hf-button mt-4">
+            {pickHint ?? uiCopy.compareNextAction}
           </Link>
         </div>
 

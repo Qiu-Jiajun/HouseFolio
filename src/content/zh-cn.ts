@@ -1,3 +1,4 @@
+import type { RentMapStatusSummary } from "@/lib/rent-map/map-summary";
 import type { PriceAndClaimSnapshot } from "@/types/listing-research";
 import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
 
@@ -29,9 +30,12 @@ export const zhCN = {
     formTitle: "详细费用与居住条件（选填，用于折算真实月成本）",
     unfilled: "未填写",
     floorPlaceholder: "如 6/6层、中楼层",
-    realMonthlyApprox: "真实月均约",
+    realMonthlyApprox: "基础月均约",
     upfrontApprox: "签约首笔约",
-    cardApprox: "真实约",
+    cardApprox: "基础月均约",
+    monthlySummary: (amount: number) => `基础月均约 ¥${amount.toLocaleString("zh-CN")}（预算按此比较）`,
+    upfrontSummary: (amount?: number) => amount === undefined ? "签约首笔待确认"
+      : `首笔估算（含已录杂费）约 ¥${amount.toLocaleString("zh-CN")}`,
     amountUnknown: "签约首笔待确认",
     missingRent: "补充月租后可查看成本折算。",
     invalidLease: "租期请填写 1 到 60 个月的整数。",
@@ -74,8 +78,8 @@ export const zhCN = {
       nominalRentMonthly: "名义月租", agencyFeeOneTime: "一次性中介费", agencyFeeAmortizedMonthly: "中介费折月",
       serviceFeeMonthly: "每月服务费", propertyFeeMonthly: "每月物业费", heatingFeeMonthly: "取暖费折月",
       contractualMonthlyCost: "合同费用月均", utilitySurchargeEstimateMonthly: "每月水电附加额（估算）",
-      effectiveMonthlyCost: "真实月均成本", hiddenMonthlyDelta: "较名义月租每月多出",
-      rentPerSqmMonthly: "每平方米月成本（元/㎡·月）", initialCashflow: "签约首笔现金流",
+      effectiveMonthlyCost: "基础月均（预算依据）", hiddenMonthlyDelta: "较名义月租每月多出",
+      rentPerSqmMonthly: "每平方米月成本（元/㎡·月）", initialCashflow: "基础首笔（未含杂费）",
     },
     flagLabels: {
       commercial_utilities: "水电按商业标准计费", submetered_utilities: "水电按分表计费",
@@ -263,7 +267,7 @@ export const zhCN = {
       "rentAsc": "租金从低到高",
       "rentDesc": "租金从高到低",
       "commuteAsc": "通勤时间最短",
-      "effectiveCostAsc": "真实月均从低到高"
+      "effectiveCostAsc": "基础月均从低到高"
     },
     "empty": {
       "title": "先把你找到的房源放进清单",
@@ -883,8 +887,12 @@ export const zhCN = {
     }
   },
   portfolioFilters: {
-    quick: "快速筛选", allRentals: "全部", matchesOnly: "仅看符合底线",
-    keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "真实月均成本上限（元）",
+    quick: "快速筛选", allRentals: "全部", matchesOnly: "隐藏已知超限",
+    incomplete: "资料不全的房源仍会显示", noRules: "尚未设置找房底线 · 去设置",
+    active: (n: number) => `筛选生效中 · ${n} 项`, cancel: "取消", clearDraft: "清空草稿",
+    apply: (count: number) => `应用（${count} 套）`,
+    priced: (n: number, total: number) => `（${n}/${total} 套有报价）`,
+    keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "基础月均成本上限（元）",
     district: "区域", rentalType: "出租方式", all: "不限", entire: "整租", shared: "合租",
     civil: "民水民电", elevator: "有电梯", clear: "清空筛选",
   },
@@ -1367,7 +1375,8 @@ export const uiCopy = {
   emptyImage: "温馨客厅里的猫咪午睡", emptyTitle: "从第一套心动的房源开始", emptyBody: "记下你在其他渠道找到的房源，再慢慢补充照片、通勤和看房感受。",
   detailSections: { overview: "房源概览", cost: "真实成本与居住条件", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },
   compareNext: "想比较这套房的取舍？", compareNextBody: "回到房源，选择 2–4 套进行横向比较，也可以在比较页主动使用 AI 辅助解释。",
-  compareNextAction: "去选择比较房源",
+  compareNextAction: "去选择比较房源", differenceHint: "下方明细仅显示不同项",
+  currentBaseline: (name: string) => "当前基准 · " + name,
   required: "必填", optional: "选填", formHint: "带“必填”的信息用于建立房源档案，其他内容可以稍后补充。",
   formErrors: "请检查下方标出的信息。", saving: "正在保存…", rentUnit: "元 / 月", areaUnit: "平方米",
   compareSummaries: "逐套查看房源摘要",
@@ -1381,14 +1390,29 @@ export const uiCopy = {
 } as const;
 
 export const mapPivotCopy = {
+  pendingRoute: "待算",
+  summary: (status: RentMapStatusSummary, dual: boolean) => {
+    const { kind, locatedCount, calculatedCount, intersectionCount, partialDualCount, unlocatedCount } = status;
+    const pending = unlocatedCount ? ` · ${unlocatedCount} 套待定位` : "";
+    switch (kind) {
+      case "empty": return "当前条件下没有候选房源";
+      case "unlocated": return `${unlocatedCount} 套待定位 · 暂无房源点`;
+      case "missing_anchor": return "请先确认通勤目的地" + pending;
+      case "uncalculated": return (calculatedCount ? `已算 ${calculatedCount} 套 · ${locatedCount - calculatedCount} 套待算`
+        : `已定位 ${locatedCount} 套 · 还没测通勤`) + pending;
+      case "partial_dual": return `${partialDualCount} 套只算了一方 · 另一方待算` + pending;
+      case "zero_intersection":
+      case "ready": return `已算 ${calculatedCount} 套 · ${dual ? "双方均" : ""}达标 ${intersectionCount} 套` + pending;
+    }
+  },
   back: "‹ 返回房源", filters: "筛选", apply: "查看结果", optional: "不启用 B", select: "选择工作地点",
   configure: "工作地点与通勤条件", headline: "双人通勤交集圈", intro: "从候选房源分别测算上班路线，找到两个人都能接受的位置。",
-  budget: "真实月均上限（元）", allTypes: "全部", only: "只看交集达标", calculate: "测算候选房源通勤", empty: "当前条件下没有候选房源",
+  budget: "基础月均上限（元）", allTypes: "全部", only: "只看交集达标", calculate: "测算候选房源通勤", empty: "当前条件下没有候选房源",
   batch: "每次最多查询 30 条路线，可继续测算其余房源。", add: "添加房源", singlePass: "通勤达标",
   corridor: "双人中点走廊", midpointNote: "两地的几何中点仅作选址起点，实际通勤以逐套路线为准。",
   distance: (km: number) => "两地直线距离 " + km.toFixed(1) + " km", explore: (r: number) => "推荐探查半径 " + r + "m",
   minutes: (n: number) => n + " 分钟", excess: (n: number) => "超出 " + n + " 分钟", balance: (n: number) => "两人相差 " + n + " 分钟",
-  monthly: "真实月均", missingRent: "租金待补", results: "候选房源", candidates: (n: number, k: number) => n + " 套候选 · " + k + " 套达标",
+  monthly: "基础月均", missingRent: "租金待补", results: "候选房源", candidates: (n: number, k: number) => n + " 套候选 · " + k + " 套达标",
   returnList: "返回候选列表", stopped: "已停止，已完成的路线仍可查看。", progress: (n: number, total: number) => "已查 " + n + " / " + total + " 条路线",
   range: "显示公交参考范围", hideRange: "隐藏公交参考范围", rangeError: "暂时无法获取公交参考范围，仍可逐套测算。",
   panelNames: { peek: "收起", half: "半屏", full: "全屏" }, handle: "调整结果面板高度", sheet: "结果面板", collapse: "收回至半屏",
@@ -1396,7 +1420,7 @@ export const mapPivotCopy = {
   shareLocation: "路线与雷达查询会向位置服务发送必要坐标。",
   saveRouteError: "部分路线未能保存在本机，刷新后可能需要重新测算。",
   title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
-  schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
+  schematic: "本机坐标示意图", noKey: "当前显示本机坐标示意图，定位与周边雷达仍可使用。",
   failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",
   statuses: { intersection: "交集达标", single_only: "仅一方达标", outside: "超限", uncalculated: "未测算" },
 } as const;
@@ -1524,7 +1548,7 @@ export const rc2Copy = {
       !life && "生活圈暂无数据，本次暂停该项权重", !sufficient && "成本、面积或通勤仍待补充，缺项暂不计分"].filter(Boolean).join("。") + "。";
   },
   rentalType: { entire: "整租", shared: "合租" },
-  rentFact: (v: number) => `真实月均约 ¥${v}`, areaFact: (v: number) => `面积 ${v} ㎡`,
+  rentFact: (v: number) => `基础月均约 ¥${v}`, areaFact: (v: number) => `面积 ${v} ㎡`,
   commuteFact: (v: number) => `通勤 ${v} 分钟`, rating: (v: number) => `看后评分 ${v}/5`,
 } as const;
 
@@ -1655,9 +1679,9 @@ export const keytagCopy = {
   tray: "比较托盘", clear: "清空", removeHint: "已选房签，点击移除",
   compareCount: (n: number) => "比较 " + n + " 套", filter: "筛选", edit: "编辑", apply: "查看结果",
   cards: "卡片", list: "列表", view: "视图", segment: "按去留筛选", noPrefs: "尚未设置",
-  budgetCap: (n: number) => "真实月均 ≤¥" + n.toLocaleString("zh-CN"),
+  budgetCap: (n: number) => "基础月均 ≤¥" + n.toLocaleString("zh-CN"),
   commuteCap: (n: number) => "通勤 ≤" + n + " 分钟",
-  columns: { tag: "房签", title: "标题", district: "区域", rent: "月租", real: "真实月均", commute: "通勤", progress: "进度", rating: "我的评分", warning: "告警" },
+  columns: { tag: "房签", title: "标题", district: "区域", rent: "月租", real: "基础月均", commute: "通勤", progress: "进度", rating: "我的评分", warning: "告警" },
 } as const;
 
 export const detailDeleteCopy = { more: "更多", backup: "先导出备份" } as const;
@@ -1681,12 +1705,14 @@ export const fieldCopy = {
 } as const;
 
 export const fieldInspectionCopy = {
+  checked: "已查项目进度", autosave: "选择结果后自动保存到本机", retry: "重试保存",
   open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
   save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
   progress: (n: number) => `第 ${n} / 10 项`, savedPhotos: (n: number) => `已保存 ${n} 张瑕疵照片`,
 } as const;
 
 export const localViewingCopy = {
+  inBasket: "已在比较篮", fullBasket: "比较篮已满（4 套）",
   title: "对接人与口头承诺", privacy: "仅存本机 · 永不外发 AI", call: "拨打带看人",
   labels: { contactName: "带看人称呼", contactChannel: "联系电话或微信号", verbalPromises: "口头承诺" },
   overview: "概览", viewing: "看房", photos: "照片", commute: "通勤", notes: "笔记", checklist: "签前核对待办",
@@ -1770,7 +1796,7 @@ export const shareCopy = {
   title: "租房对比清单", png: "导出对比长图（PNG）", text: "复制微信摘要", copied: "微信摘要已复制",
   copyFailed: "请选中下方摘要并复制", imageFailed: "对比长图生成失败，请重试。",
   footer: "HouseFolio 本机生成 · 费用与通勤为估算，请以实际核实结果为准。",
-  rent: "名义月租", real: "真实月均", upfront: "签约首笔", commute: "通勤", layout: "面积户型",
+  rent: "名义月租", real: "基础月均", upfront: "签约首笔", commute: "通勤", layout: "面积户型",
   veto: "命中底线", none: "暂无已知命中", inspection: "现场验房", rating: "看后评分",
 } as const;
 
@@ -1830,7 +1856,7 @@ export const chinaSafetyCopy = {
 };
 
 export const chinaFinanceCopy = {
-  deep:"全口径月均", net:"政策抵扣后月净支出", upfront:"首笔全口径现金", basic:"查看基础口径（12 个月、不含政策抵扣）",
+  deep:"全口径月均", net:"月净支出估算（按当前设置）", upfront:"首笔估算（含已录杂费）", basic:"查看基础口径（12 个月、不含政策抵扣）",
   utility:"面积缩放水电附加", heating:"自采暖年化", agency:"按租期摊销中介费", discount:"免租期月均减免", fund:"公积金提取", tax:"估算节税",
   days:(n:number)=>`${n} 天`, months:(n:number)=>`${n} 个月`, perMonth:"元/月", fullFund:"保租房按实提取",
   note:"水电与燃气为相对基础账单的估算。壁挂炉按每年 4 个供暖月折算。政策测算不代表正式税务或账单结论。",
@@ -1867,6 +1893,7 @@ export const researchCopy = {
   channels: "同户型价差", severity: { info: "留意", warn: "待确认", risk: "重点核实" },
   hint: "根据通勤路线、看房记录和合同核对结果自动更新。点选可修正，合同内容请以原文为准。",
   failed: "调整未保存，请检查本机可用空间后再试。", choose: (level: string) => "改为" + level,
+  compact: (recorded: number, verified: number) => "已录 " + recorded + "/8 · " + (verified ? "核实 " + verified + "/8" : "待核对"),
   progress: (n: number) => "已核实 " + n + "/8 · " + (8 - n) + " 项待核",
   mode: { transit: "公共交通", walking: "步行", cycling: "骑行", driving: "驾车" },
   invalid: "房源核实记录的格式有误，请检查后重试。",
@@ -1899,11 +1926,37 @@ export const bundleCopy = {
 } as const;
 
 export const evidenceCopy = {
-  title: "核实进度", missing: "待补充", auto: "恢复自动判定", manual: "已手动调整",
+  title: "核实进度", missing: "待补充", auto: "恢复自动判断", manual: "已手动调整",
+  progress: (r: number, v: number) => `已记录 ${r} / 8 项 · 已有依据 ${v} / 8 项`,
+  pending: (g: number, high: number) => `仍有 ${g} 项待核对` + (high ? `（其中 P0 高危 ${high} 项）` : ""),
+  missingFact: "等级已标、资料值仍缺",
+  unmatched: "本轮合同未发现冲突，仍建议核对原句",
+  nearbyClue: "已有外部周边线索，仍需本人实地夜看核对。",
+  fees: (listing: Listing) => {
+    const items = [[listing.serviceFeeMonthly, "服务费"], [listing.propertyFeeMonthly, "物业费"],
+      [listing.heatingFeeAnnual, "供暖费"], [listing.agencyFeeMonths, "中介费"], [listing.miscUpfrontFees, "一次性杂费"]];
+    const recorded = items.filter(([value]) => value !== undefined).map(([, name]) => name);
+    const missing = items.filter(([value]) => value === undefined).map(([, name]) => name);
+    return [recorded.length && "已录" + recorded.join("、"), missing.length && missing.join("、") + "待问"].filter(Boolean).join("，");
+  },
   levels: { L0: "宣称待核", L1: "工具核验", L2: "实地亲测", L3: "合同落纸" },
   fields: {
     utilityType: "水电性质", totalMonthlyFees: "实际杂费", area: "实测面积", ownershipType: "权属与转租权",
     commute: "通勤与步行", renovationAir: "装修与通风", hasElevator: "楼层与电梯", registrationSupport: "备案与抵扣",
+  },
+} as const;
+
+export const quoteCopy = {
+  reversal: "月租降低，实际月支出反而增加", change: "合并后的费用变化", net: "月净支出", base: "基础月均",
+  upfront: "首笔", estimate: "按当前设置估算", notComparable: "暂无法比较",
+  budget: ({ maxMonthlyCost, effectiveMonthlyCost, netOutOfPocketMonthly, baseExceeds }: {
+    maxMonthlyCost: number; effectiveMonthlyCost: number; netOutOfPocketMonthly: number; baseExceeds: boolean;
+  }) => {
+    const cap = "¥" + maxMonthlyCost.toLocaleString("zh-CN");
+    const base = "基础月均 ¥" + effectiveMonthlyCost.toLocaleString("zh-CN");
+    const net = "月净支出估算 ¥" + netOutOfPocketMonthly.toLocaleString("zh-CN");
+    return (baseExceeds ? `${base} 超过预算 ${cap}，但${net} 在预算内。`
+      : `${base} 在预算 ${cap} 内，但${net} 超过预算。`) + "系统预算筛选按基础月均比较。";
   },
 } as const;
 
@@ -1920,7 +1973,7 @@ export const batchCopy = {
   actions: { merge: "合并补缺并留价变快照", new: "新建独立房签", skip: "跳过" },
   match: "与已有房源匹配", suspect: "疑似同楼盘其他房间，默认不自动合并",
   unlimited: "不限制导入全部照片（默认每套最多 12 张，防止浏览器存储过满）",
-  action: "处理方式", cost: "月净支出", cash: "首笔支出", unknown: "待补充", rent: "月租",
+  action: "处理方式", cost: "月净支出估算", cash: "首笔估算（含杂费）", unknown: "待补充", rent: "报价",
   veto: "触及底线", failed: "没能完成导入，请检查可用存储空间后重试。",
   reading: "正在读取清单…", done: "房源已保存到本机", confirm: (n: number) => "确认导入 " + n + " 套",
   selected: (n: number, total: number, photos: number) => "已选 " + n + " / " + total + " 套 · " + photos + " 张照片",
@@ -1962,7 +2015,7 @@ export const gapCopy = {
   commute: ["高峰通勤要多久", "通勤时间还没有交叉核实。", "在上班时段实际走一遍，计入步行、候车和换乘。", "比较换乘、步行及延误风险，提出备选路线。"],
   shared: ["合租规则是否清楚", "合租核验还没做，或有未解决的共用问题。", "确认卫生间共用人数、空调电表、分摊和保洁规则及签约对象。", "拟一份共用空间和费用分摊的追问清单。"],
   review: ["承诺写进合同了吗", "这套房还没做合同审读与承诺对账。", "先在本机审读合同，把重要承诺逐项对照。", "把承诺整理成签约前需要书面确认的问题。"],
-  neighborhood: ["晚上安静吗，物业管事吗", "还缺少夜间环境和物业口碑线索。", "晚上再走一趟，问问住户噪音、停水和报修响应情况。", "区分邻里口碑和可核实的事实，建议复访时段和问题。"],
+  neighborhood: ["晚上安静吗，物业管事吗", "夜间环境和物业情况还需现场核对。", "晚上再走一趟，问问住户噪音、停水和报修响应情况。", "区分邻里口碑和可核实的事实，建议复访时段和问题。"],
 } as const;
 
 export const aiBriefCopy = {
@@ -1987,6 +2040,7 @@ export const aiPatchCopy = {
 } as const;
 
 export const aiBridgeCopy = {
+  discreet: "防偷窥已开启：屏幕临时遮挡不影响导出内容，请在下方核对实际外发字段",
   entry: { detail: "请我的 AI 再帮查一遍", compare: "请我的 AI 综合帮查", portfolio: "帮查决赛圈" },
   close: "关闭", outbound: "准备发给 AI", inbound: "带回 AI 排查结论",
   local: "在本机整理。你决定是否复制，应用不会自动发送。",

@@ -56,7 +56,7 @@ test("external and estimated commute stay within the original comparison contrac
   }
 });
 
-test("eight fields distinguish missing, claimed, measured, on-site and conflict-free contract evidence", () => {
+test("eight fields distinguish missing, claimed, measured, on-site and matched contract evidence", () => {
   const listing = { ...base, utilityType: "civil", area: 43, hasElevator: "yes", registrationSupport: "yes",
     serviceFeeMonthly: 0, ownershipType: "landlord_direct" };
   const viewing = { listingId: base.id, updatedAt: "2026-12-13T08:00:00Z", viewedWithoutTime: true,
@@ -66,12 +66,15 @@ test("eight fields distinguish missing, claimed, measured, on-site and conflict-
   const levels = (...args) => deriveFieldEvidence(listing, ...args).map(field => field.level);
   assert.equal(CORE_EVIDENCE_FIELDS.length, 8);
   assert.deepEqual(levels(), ["L0","L0","L0","L0","L0",undefined,"L0","L0"]);
-  assert.deepEqual(levels(record, viewing), ["L2","L2","L2","L0","L1","L2","L2","L0"]);
-  assert.equal(levels(record, { ...viewing, viewedWithoutTime: undefined })[2], "L0");
-  assert.equal(levels(record, { ...viewing, updatedAt: "2025-01-01" })[2], "L0");
-  assert.deepEqual(levels(record, viewing, review), ["L3","L3","L2","L3","L1","L2","L2","L3"]);
+  assert.deepEqual(levels(record, viewing), ["L2","L0","L0","L0","L1","L2","L0","L0"]);
+  assert.equal(levels(record, { ...viewing, viewedWithoutTime: undefined })[0], "L0");
+  assert.equal(levels(record, { ...viewing, updatedAt: "2025-01-01" })[0], "L0");
+  assert.deepEqual(levels(record, viewing, review), levels(record, viewing));
+  const matched = ["水电", "物业费", "转租", "备案"].map(topic => ({ topic, status: "matched" }));
+  assert.deepEqual(levels(record, viewing, { ...review, reconciliationSummary: matched }),
+    ["L3","L3","L0","L3","L1","L2","L0","L3"]);
   const blocked = { ...review, missingClauseIds: ["utility_rates"], findings: [{ riskId: "sublease_authority" }],
-    reconciliationSummary: [{ topic: "物业费", status: "conflict" }, { topic: "备案", status: "unmentioned" }] };
+    reconciliationSummary: [...matched, { topic: "物业费", status: "conflict" }, { topic: "备案", status: "unmentioned" }] };
   assert.deepEqual(levels(record, viewing, blocked), levels(record, viewing));
   assert.equal(verifiedCount(deriveFieldEvidence(base)), 0);
   assert.equal(verifiedCount(deriveFieldEvidence({ ...base, commuteSource: "cachedTransit" })), 1);
