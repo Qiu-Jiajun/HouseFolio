@@ -2140,3 +2140,26 @@ export const recipeCopy = {
     focusInspectionIds: "验房重点", focusSafetyIds: "安全重点", customChecklistReminders: "现场提醒",
   },
 } as const;
+
+export const packCopy = {
+  city: "城市租房政策参考包",
+  cityDetails: (city: string) => `查看当前城市租房政策参考（${city}）`,
+  fund: "公积金租房提取", publicFund: "全额提取核实", central: "集中供暖", electric: "空调与自采暖",
+  registration: "网签备案与居住证", local: "看房时多核对", checked: "核对日期",
+  jump: "选房配方", recipes: "选房与验房配方",
+  intro: "先挑一个接近你需求的起点，套用后仍可单独调整找房条件。",
+  active: "当前生效", preview: "预览并套用", changes: "套用前后对照", conditions: "项目", before: "套用前", after: "套用后",
+  reassurance: "不会修改你的可用备用金、工作地点或已有房源",
+  reviewHint: "下方只列出会改变的项目，请在表格下方确认。",
+  apply: "确认套用此配方", cancel: "取消", same: "这份配方和当前设置一致。",
+  done: "已套用，可在房源详情和看房记录中查看重点。",
+  clear: "清除配方重点提示", cleared: "已清除配方重点和提醒，其他找房条件保持不变。",
+  focus: "配方重点", reminders: "现场提醒",
+  share: "分享与导入", export: "导出我的纯规则配方", import: "导入配方文件",
+  privacy: "仅含找房条件与验房重点，绝不含房源、照片、现金或密钥。",
+  downloaded: "已生成配方文件。分享前请再核对找房条件和提醒内容。",
+  saveError: "这次没能保存，请检查本机可用空间后重试。",
+  updated: "你的找房条件刚刚变了，请重新核对下方变化。",
+  ruleCount: (total: number, count: number) => `${total} 条本地规则 · 含 ${count} 条社区共建规则`,
+  legal: "仅用于核对条款，不替代执业律师的专业意见。点开命中项可查看依据和签前追问。",
+} as const;

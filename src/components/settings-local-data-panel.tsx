@@ -1,4 +1,5 @@
 "use client";
+import { CityPolicyReferenceCard } from "./settings-packs-panel";
 import { chinaSafetyCopy } from "@/content/zh-cn";
 import { applyFullHouseFolioArchive, downloadFullHouseFolioArchive, parseFullHouseFolioArchive } from "@/lib/privacy/full-archive";
 import { isZipBytes } from "@/lib/privacy/zip-archive";
@@ -187,6 +188,7 @@ export function SettingsLocalDataPanel() {
             {zhCN.cityPreferences.reset}
           </button>
         </div>
+        <CityPolicyReferenceCard cityCode={city} />
       </section>
 
       <section id="backup" className="hf-panel scroll-mt-20">

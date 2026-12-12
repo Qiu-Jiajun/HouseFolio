@@ -1,4 +1,6 @@
 "use client";
+import { packCopy } from "@/content/zh-cn";
+import { COMMUNITY_CONTRACT_RULE_PACKS } from "@/lib/packs/contract-rule-pack";
 
 import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -375,7 +377,11 @@ export function ContractReviewPanel() {
       {hasText && <details><summary>{desk.segments(segments.length)}</summary>
         {segments.map(segment => <p className="whitespace-pre-wrap py-2" key={segment.id}><strong>{segment.title}</strong><br/>{segment.text}</p>)}</details>}
     </section>
-    <section className="contract-stage"><h2>{desk.local}</h2><p className="hf-muted">{desk.ruleCount(contractRiskRules.length)}</p>
+    <section className="contract-stage"><h2>{desk.local}</h2><div className="hf-community-count">
+      <strong>{packCopy.ruleCount(contractRiskRules.length, COMMUNITY_CONTRACT_RULE_PACKS.length)}</strong>
+      <span>{packCopy.checked} {COMMUNITY_CONTRACT_RULE_PACKS.map(r => r.lastVerifiedAt).sort()[0]}</span>
+      <p className="hf-muted">{packCopy.legal}</p>
+    </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label={desk.filter}>
         {(["all", ...levels] as const).map(l => <button key={l} className="hf-button" data-risk={l} aria-pressed={level === l}
           onClick={() => setLevel(l)}>{l === "all" ? desk.all : desk.icons[l] + " " + riskLevelLabels[l]} {l === "all" ? findings.length : counts[l]}</button>)}
@@ -385,7 +391,7 @@ export function ContractReviewPanel() {
         <details className="contract-risk" data-risk={f.priority} key={f.clauseId + f.riskId}>
           <summary><span className="contract-badge" data-risk={f.priority}>{desk.icons[f.priority]} {riskLevelLabels[f.priority]}</span>
             <strong>{getContractRuleMeta(f.riskId).title}
-              {getContractRuleMeta(f.riskId).source === "community" && <span className="contract-badge">{desk.community}</span>}
+              {getContractRuleMeta(f.riskId).source === "community" && <span className="contract-badge hf-community">{desk.community}</span>}
             </strong><small>{desk.clause(f.clauseIndex + 1)}</small></summary>
           <p>{f.ruleReason}</p><p>{contractReviewCopy.localRisk.legalBasisLabel} · {legalBases.map(b => b.title).join(" / ") || contractReviewCopy.localRisk.noLegalBasis}</p>
           <p>{contractReviewCopy.localRisk.matchedPhrasesLabel} · {f.matchedPhrases.join(" / ")}</p><p>{getContractRuleMeta(f.riskId).suggestedQuestion}</p>

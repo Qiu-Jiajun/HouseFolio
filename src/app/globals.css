@@ -1037,3 +1037,68 @@ html[data-discreet="true"] .hf-batch-alerts strong:not(:first-child),
 html[data-discreet="true"] .hf-batch-row:not([data-match="suspected_duplicate"]) .hf-batch-alerts strong {
   display: none !important;
 }
+
+/* City policy reference and decision recipes */
+.hf-recipes, .hf-city-pack, .hf-recipe-reminders, .hf-community-count { min-width: 0; overflow-wrap: anywhere; }
+.hf-recipes, .hf-recipe-output, .hf-recipe-preview { scroll-margin-block-start: 5.5rem; }
+.hf-recipes h3, .hf-city-pack h3 { font-weight: 650; font-size: 1.125rem; }
+.hf-city-pack, .hf-recipe-preview, .hf-recipe-reminders {
+  margin-top: 1rem; border-radius: 14px; padding: 1.125rem; background: #f0f3e9;
+  color: #35452e; font-size: .9rem; line-height: 1.7;
+}
+.hf-city-pack header, .hf-recipe-notice, .hf-community-count {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem;
+}
+.hf-city-pack header { justify-content: space-between; border-bottom: 1px solid #d4ddca; padding-bottom: .7rem; }
+.hf-city-pack header span, .hf-community-count > span { color: #58664e; font-size: .8125rem; }
+.hf-city-pack dl, .hf-recipe-options {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0;
+}
+.hf-city-pack dt, .hf-city-pack h4 { font-weight: 700; margin-bottom: .2rem; }
+.hf-city-pack h4 { padding-top: .8rem; border-top: 1px solid #d4ddca; }
+.hf-city-pack ul, .hf-recipe-reminders ul { list-style: disc; padding-inline-start: 1.25rem; }
+.hf-city-pack p { margin-top: .75rem; font-size: .82rem; }
+.hf-city-details { margin-top: 1rem; }
+.hf-city-details summary { min-height: 44px; padding-block: .7rem; cursor: pointer; font-weight: 600; }
+.hf-city-pack[data-compact=true] { margin-top: .25rem; }
+.hf-recipe-options article {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1.15rem;
+  background: #fffdf8; border: 1px solid var(--hf-border); border-radius: 14px;
+}
+.hf-recipe-options article[data-active=true] { border-color: #677e50; background: #f6f8ef; }
+.hf-recipe-options article p, .hf-recipe-share p { font-size: .9rem; line-height: 1.65; color: #5e5e53; }
+.hf-recipe-options article p { flex: 1; margin-bottom: .25rem; }
+.hf-recipe-tag, .hf-recipe-focus, .contract-desk .hf-community {
+  display: inline-block; padding: .2rem .6rem; border-radius: 30px;
+  font-size: .78rem; font-weight: 600; line-height: 1.45; vertical-align: middle;
+}
+.hf-recipe-tag { color: #6d502d; background: #f6eddb; }
+.hf-recipe-focus, .contract-desk .hf-community { background: #e0ebd3; color: #304d24; margin-left: .45rem; }
+.hf-recipe-notice { margin: 1rem 0; }
+.hf-recipe-notice p { flex-basis: 100%; color: #3b5630; }
+.hf-recipe-notice [role=alert] { padding: .75rem; border-radius: .6rem; background: #fff0e7; color: #87381f; }
+.hf-recipe-preview > p { margin-top: .3rem; }
+.hf-recipe-safe { font-weight: 650; text-wrap: balance; }
+.hf-recipe-reminders .hf-recipe-focus { margin: 0 .2rem 0 0; }
+.hf-recipe-reminders ul { margin-top: .35rem; }
+.hf-recipe-preview table {
+  width: 100%; table-layout: fixed; margin: 1rem 0; font-size: .875rem; border-collapse: collapse; text-align: left;
+}
+.hf-recipe-preview :is(th,td) { vertical-align: top; text-align: left; padding: .65rem; border-bottom: 1px solid #cfdac3; }
+.hf-recipe-preview th:first-child { width: 22%; }
+.hf-recipe-preview thead { background: #dee7d3; }
+.hf-recipe-preview tbody td:last-child { color: #254b29; background: #fafbf6; }
+.hf-recipe-share { border-top: 1px solid var(--hf-border); padding-top: 1rem; margin-top: 1.25rem; }
+.hf-recipe-share p { margin-top: .4rem; }
+.hf-community-count p { flex-basis: 100%; font-size: .9rem; }
+.contract-stage { grid-template-columns: minmax(0, 1fr); }
+.contract-stage :is(select,input,textarea,.hf-button) { min-width: 0; max-width: 100%; }
+.contract-risk summary { overflow-wrap: anywhere; line-height: 1.85; }
+@media (max-width: 640px) {
+  .hf-recipes.hf-panel { padding: 1rem; }
+  .hf-city-pack, .hf-recipe-reminders, .hf-recipe-preview, .hf-recipe-options article { padding: .85rem; }
+  .hf-city-pack dl, .hf-recipe-options { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+  .hf-recipe-preview :is(th,td) { padding: .55rem .3rem; }
+  .hf-recipe-preview th:first-child { width: 24%; }
+  .hf-recipe-options .hf-button, .hf-recipe-share .hf-button { width: 100%; }
+}

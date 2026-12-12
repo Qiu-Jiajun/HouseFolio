@@ -1,4 +1,5 @@
 "use client";
+import { useRecipePreferences } from "@/components/settings-packs-panel";
 import { SoloSafetyChecklist } from "@/components/humanitarian-aid-panels";
 import { normalizeSoloSafetyChecks, type SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { DiscreetToggle } from "../app-nav";
@@ -44,6 +45,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   const [selectedRatings, setSelectedRatings] =
     useState<ListingSubjectiveRatings | null>(null);
   const [drawerStatus, setDrawerStatus] = useState<ListingStatus>("watching");
+  const recipe = useRecipePreferences();
   const [solo, setSolo] = useState<SoloSafetyChecks>({});
   const [air,setAir] = useState<FormaldehydeChecks>({});
   const [shared,setShared] = useState<SharedHousingChecks>({});
@@ -253,12 +255,13 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
                 editor.reset(getViewingDrawerVersion(selectedListing.id));
               }} />
 
-            <SoloSafetyChecklist value={solo} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
+            <SoloSafetyChecklist value={solo} focusIds={recipe.focusSafetyIds} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
             <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
             <SharedHousingCard defaultOpen={selectedListing.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
             <AntiDepositPressureCard compact />
             <ViewingContactFields value={contacts} onChange={setContacts} />
-            <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
+            <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks}
+              focusIds={recipe.focusInspectionIds} recipeName={recipe.activeRecipeName} customReminders={recipe.customChecklistReminders} />
 
             <div className="grid gap-5 md:grid-cols-2">
               <RatingSelect

@@ -1,4 +1,5 @@
 "use client";
+import { packCopy } from "@/content/zh-cn";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -30,7 +31,8 @@ export function CashCushion({ initialCashflow, monthlyNetCost, availableCash, co
   </div>;
 }
 
-export function SoloSafetyChecklist({ value, onChange }: {
+export function SoloSafetyChecklist({ value, onChange, focusIds }: {
+  focusIds?: readonly (keyof SoloSafetyChecks)[];
   value: SoloSafetyChecks; onChange: (checks: SoloSafetyChecks) => void;
 }) {
   const pending = evaluateSoloSafetyRisks(value);
@@ -39,7 +41,7 @@ export function SoloSafetyChecklist({ value, onChange }: {
     <p className="hf-muted text-sm">{c.checkHelp}</p>
     {(Object.keys(soloSafetyChoices) as (keyof SoloSafetyChecks)[]).map(field =>
       <fieldset key={field}>
-        <legend>{c.safety[field]}</legend>
+        <legend>{c.safety[field]}{focusIds?.includes(field) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</legend>
         <div>{soloSafetyChoices[field].map(answer => <button type="button" key={answer}
           aria-pressed={(value[field] ?? "unknown") === answer}
           onClick={() => onChange({ ...value, [field]: answer })}>{c.answers[answer]}</button>)}</div>
