@@ -1863,3 +1863,29 @@ export const quickDraftCopy = {
 export const researchCopy = {
   invalid: "房源核实记录的格式有误，请检查后重试。",
 } as const;
+
+export const bundleCopy = {
+  zip: "压缩包无法打开。请取消密码，用常规格式重新压缩后再试。",
+  size: "文件总大小不能超过 150 MB，请分成几批导入。",
+  path: "文件路径不安全或重名，请检查文件夹结构。",
+  encoding: "文件名无法识别，请用通用中文编码重新压缩。",
+  missing: "请在文件夹或压缩包中放入 listings.json 和对应的照片。",
+  invalid: "没能读出房源清单。请检查整理格式，或粘贴带表头的表格。",
+  row: "请检查房源名称、价格、通勤或照片路径。",
+  columns: {
+    title: "房源名称", externalId: "来源编号", rent: "月租", area: "面积", layout: "户型",
+    addressHint: "小区或地址", district: "区域", commuteMinutes: "通勤时间", rentalType: "出租方式",
+    sourceUrl: "房源链接", sourcePlatform: "渠道", contactName: "联系人", contactPhoneOrWechat: "联系方式",
+    verbalPromises: "口头承诺", surroundingNotes: "周边", notes: "笔记", photos: "照片路径",
+    ...zhCN.rentalTerms.fields,
+  },
+  format: [
+    "仅将我提供的资料整理成一份清单，不补造未知信息。只输出可直接保存为 listings.json 的内容，采用以下格式。",
+    '{"format":"housefolio-import-bundle","bundleVersion":1,"listings":[{"title":"房源名称","rent":2500,"addressHint":"小区名","photos":[{"path":"photos/01.jpg","category":"living"}]}]}',
+    "每套填写 title，其余未知字段省略。用 externalId 保留稳定编号。可填 sourcePlatform、sourceUrl、district、addressHint、layout、area（平方米）、rentalType（entire 或 shared）、floorInfo、orientation、hasElevator、ownershipType、moveInDate、registrationSupport。",
+    "金额均填数字。rent 为月租，agencyFeeMonths 为中介费月数，可填 serviceFeeMonthly、propertyFeeMonthly、heatingFeeAnnual、miscUpfrontFees、freeRentDays、leaseMonths。paymentCycle 如 deposit1_pay3，utilityType 可用 civil、commercial、mixed、submetered，heatingType 可填供暖方式。",
+    "可附 notes、surroundingNotes、verbalPromises。仅在我明确同意时提供 contactName 和 contactPhoneOrWechat。",
+    "externalCommute 为实测路线数组，最多 10 条，按优先顺序填写 summary、durationMinutes 以及可选的 anchorName、walkingDistanceMeters、transferCount、transitCostYuan、mode、sourceNote、measuredAt。",
+    "precheckAnnotations 为线索数组，每条给出 title、detail、severity（info、warn 或 risk）。照片仅填本地相对路径，按封面优先排序，category 可用 living、bedroom、bathroom、kitchen、view、meter、defect、other。",
+  ].join("\n"),
+} as const;
