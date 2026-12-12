@@ -985,3 +985,32 @@ body:has(.contract-confirm) { overflow: hidden; }
   .hf-connect summary { gap: 10px; }
   .hf-connect-inbox .hf-connect-head { margin-bottom: 10px; }
 }
+
+/* Keep fields mounted so a quick privacy toggle never discards a draft. */
+.hf-discreet {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 44px;
+  padding-inline: 10px; border-radius: 16px; background: var(--sunken); color: var(--brand);
+  font-size: 14px; font-weight: 650; white-space: nowrap; cursor: pointer;
+}
+.hf-discreet[aria-pressed="true"] { background: #354b3d; color: #fff; }
+.hf-covered { display: none !important; }
+html[data-discreet="true"] :is([data-private], .kt-veto, .kt-table-warning, .contract-archive) { display: none !important; }
+html[data-discreet="true"] .hf-covered {
+  display: inline-flex !important; align-items: center; min-height: 32px; width: fit-content;
+  color: #585c50; font-size: 14px; line-height: 1.5; font-weight: 500;
+}
+@media (min-width: 1024px) and (max-width: 1170px) {
+  .kt-search :is(span,kbd) { display: none; }
+  .kt-search { padding-inline: 0; }
+}
+@media (max-width: 480px) {
+  .kt-bar-inner { padding-inline: 10px; gap: 3px; }
+  .kt-bar .kt-actions { gap: 1px; }
+  .kt-contract { padding-inline: 2px; }
+  .kt-contract .kt-short { display: none; }
+  .kt-brand { font-size: 17px; gap: 5px; }
+  .kt-bar .hf-discreet { padding-inline: 7px; min-width: 72px; }
+}
+@media (max-width: 365px) {
+  .kt-bar .kt-brand { font-size: 0; min-width: 44px; gap: 0; justify-content: center; }
+}

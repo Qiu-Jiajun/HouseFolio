@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
@@ -114,7 +115,7 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
         </dl>
         <p className="hf-muted mt-3 text-sm">{finance.note} {finance.cashNote}</p>
         {!deep.hasPolicyOffsets && <Link href="/settings#search" className="hf-button min-h-11 mt-2">{finance.setup}</Link>}
-        {deep.policyFlags.length > 0 && <ul className="mt-3 grid gap-2">{deep.policyFlags.map(flag=><li key={flag}
+        {deep.policyFlags.length > 0 && <ul data-private="" className="mt-3 grid gap-2">{deep.policyFlags.map(flag=><li key={flag}
           className={flag==="public_rental_full_fund" ? "rounded-xl bg-emerald-50 p-3 text-emerald-900" : "border-l-2 border-amber-600 pl-3 text-sm"}>
           {flag==="public_rental_full_fund" && <strong>{finance.fullFund} · </strong>}{finance.flags[flag]}</li>)}</ul>}
         <BargainingSandbox key={listing.id} listing={listing} preferences={preferences}/>
@@ -166,7 +167,7 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
             <p className="hf-muted mt-1 text-xs leading-5">{copy.estimateNote}</p>
           )}
           {costFacts.length > 0 && (
-            <ul className="mt-4 space-y-1 border-l-2 border-[#a29c70] pl-3 text-sm text-[#625c3d]">
+            <ul data-private="" className="mt-4 space-y-1 border-l-2 border-[#a29c70] pl-3 text-sm text-[#625c3d]">
               {costFacts.map(flag => <li key={flag}>{copy.flagLabels[flag]}</li>)}
             </ul>
           )}
@@ -358,7 +359,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             })
           }
         />
-    <ListingDecisionSummary listing={listing} />
+    <div data-private=""><ListingDecisionSummary listing={listing} /></div>
+    {!!listing.vetoReasons?.length && <p className="hf-covered">{discreetCopy.count(listing.vetoReasons.length)}</p>}
     <div className="flex gap-2 flex-wrap">
       <button className="hf-button min-h-11" type="button" aria-expanded={editing} onClick={() => {
         window.location.hash = "detail-overview"; setEditing(!editing);

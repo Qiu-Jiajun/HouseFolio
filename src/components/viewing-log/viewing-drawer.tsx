@@ -1,4 +1,5 @@
 "use client";
+import { DiscreetToggle } from "../app-nav";
 import { contactDraft, ViewingContactFields } from "../listing-viewing-record-panel";
 import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
 import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
@@ -179,13 +180,12 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
                 {[selectedListing.district, selectedListing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => requestLeave("close")}
-              className="hf-button"
-            >
-              {copy.drawer.close}
-            </button>
+            <div className="grid shrink-0 gap-2">
+              <DiscreetToggle />
+              <button type="button" onClick={() => requestLeave("close")} className="hf-button">
+                {copy.drawer.close}
+              </button>
+            </div>
           </div>
 
           <p role="status" className="hf-feedback mb-4">

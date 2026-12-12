@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -237,6 +238,7 @@ export function ViewingLogWorkbench() {
       </section>
 
       <AntiDepositPressureCard compact />
+      <span className="hf-covered">{discreetCopy.notes}</span>
       <ViewingNowCard rows={pendingRows} now={now} tags={tags} openDrawer={openDrawer} />
       <section className="hf-viewing-summary">
         {copy.groups.map((group) => (

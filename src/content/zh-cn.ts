@@ -2085,3 +2085,8 @@ export const aidCopy = {
     thanks: "如果有理解不准确的地方，也请您帮忙更正。确认后我们再一起核对合同，谢谢！",
   },
 } as const;
+
+export const discreetCopy = {
+  enable: "防偷窥", active: "已隐底牌", funds: "• 财务底牌已隐", notes: "• 提醒已收起",
+  count: (n: number) => "• " + n + " 项待核",
+} as const;

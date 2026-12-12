@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { useState } from "react";
 import { chinaSafetyCopy as copy } from "@/content/zh-cn";
 import { evaluateFormaldehydeRisk, evaluateSharedHousingRisks, formaldehydeChoices, sharedHousingChoices,
@@ -27,10 +28,11 @@ export function FormaldehydeCheckCard({value,onChange}:CardProps<FormaldehydeChe
       const field=key as keyof FormaldehydeChecks;
       return <QuestionGroup key={field} field={field} choices={choices} value={value[field]} onChange={choice=>onChange({...value,[field]:choice})}/>;
     })}
-    <div className="china-safety-result" data-level={level} role="status"><strong>{copy.levels[level]}</strong>
+    <span className="hf-covered">{discreetCopy.notes}</span>
+    <div data-private="" className="china-safety-result" data-level={level} role="status"><strong>{copy.levels[level]}</strong>
       {reasons.length>0 && <p>{reasons.join(" · ")}</p>}
       {(level==="high" || level==="watch") && <p>{copy.highAdvice}</p>}</div>
-    <p className="hf-muted text-sm">{copy.note}</p>
+    <p data-private="" className="hf-muted text-sm">{copy.note}</p>
   </section>;
 }
 
@@ -42,9 +44,9 @@ export function SharedHousingCard({value,onChange,defaultOpen}:CardProps<SharedH
       const field=key as keyof typeof sharedHousingChoices;
       return <QuestionGroup key={field} field={field} choices={choices} value={value[field]} onChange={choice=>onChange({...value,[field]:choice})}/>;
     })}
-    <label className="grid gap-1 font-medium">{copy.profile}<textarea className="hf-field min-h-11" name="roommateProfile" rows={2}
+    <label data-private="" className="grid gap-1 font-medium">{copy.profile}<textarea className="hf-field min-h-11" name="roommateProfile" rows={2}
       maxLength={ROOMMATE_PROFILE_MAX_CHARS} value={value.roommateProfile ?? ""} onChange={e=>onChange({...value,roommateProfile:e.target.value})}/></label>
-    {!!risks.length && <ul className="list-disc pl-5 text-amber-900">{risks.map(reason=><li key={reason}>{reason}</li>)}</ul>}
+    {!!risks.length && <ul data-private="" className="list-disc pl-5 text-amber-900">{risks.map(reason=><li key={reason}>{reason}</li>)}</ul>}
     </div>
   </details>;
 }
@@ -63,8 +65,8 @@ export function AntiDepositPressureCard({compact=false, expanded=false}:{compact
     <button type="button" className="hf-button min-h-11 justify-self-start" onClick={copyReceipt}>{guard.copy}</button>
     {manual && <label>{guard.manual}<textarea readOnly rows={3} className="hf-field w-full" value={guard.text} onFocus={e=>e.currentTarget.select()}/></label>}
   </div>;
-  if(expanded) return <section className="china-safety-card">{body}</section>;
-  return <details className={compact?"china-safety-card china-guard-compact":"china-safety-card"} data-safety="deposit">
+  if(expanded) return <section data-private="" className="china-safety-card">{body}</section>;
+  return <details data-private="" className={compact?"china-safety-card china-guard-compact":"china-safety-card"} data-safety="deposit">
     <summary className="min-h-11 cursor-pointer content-center font-semibold">{guard.title}</summary>{body}
   </details>;
 }
