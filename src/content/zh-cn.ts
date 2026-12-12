@@ -1384,6 +1384,7 @@ export const mapPivotCopy = {
   panelNames: { peek: "收起", half: "半屏", full: "全屏" }, handle: "调整结果面板高度", sheet: "结果面板", collapse: "收回至半屏",
   locateAnchor: "在地图确认位置", locateNew: "新增工作地点", missingLocation: "该地点尚未确认坐标。", missingAnchor: "请先确认选中工作地点的坐标。",
   shareLocation: "路线与雷达查询会向位置服务发送必要坐标。",
+  saveRouteError: "部分路线未能保存在本机，刷新后可能需要重新测算。",
   title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
   schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
   failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",

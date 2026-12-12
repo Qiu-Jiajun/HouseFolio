@@ -4,6 +4,7 @@ import type { MapLocationRef } from "@/types/map-location";
 import type { LbsCoordinate } from "@/lib/lbs/provider";
 import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import type { IntersectionStatus } from "./commute-intersection";
+import { MAP_MARKER_ZINDEX as layers } from "./commute-hydration";
 import { mapPivotCopy as copy } from "@/content/zh-cn";
 
 export type MapPin = { id: string; title: string; location: LbsCoordinate; tag: ListingTag; status: IntersectionStatus };
@@ -26,7 +27,7 @@ export async function createRentMapView(container: HTMLDivElement,
   const observer = new ResizeObserver(() => map.resize());
   observer.observe(container);
 
-  function marker(location: LbsCoordinate, text: string, title: string, className: string, activate?: () => void, color?: number) {
+  function marker(location: LbsCoordinate, text: string, title: string, className: string, zIndex: number, activate?: () => void, color?: number) {
     const label = document.createElement(activate ? "button" : "span");
     label.className = "hf-map-pin " + className;
     label.textContent = text;
@@ -36,7 +37,7 @@ export async function createRentMapView(container: HTMLDivElement,
       label.setAttribute("aria-label", title);
       label.addEventListener("click", activate);
     }
-    map.add(new api.Marker({ position: [location.longitude, location.latitude], content: label, title, anchor: "center" }));
+    map.add(new api.Marker({ position: [location.longitude, location.latitude], content: label, title, anchor: "center", zIndex }));
   }
   return {
     render(state) {
@@ -44,14 +45,18 @@ export async function createRentMapView(container: HTMLDivElement,
       for (const [range, color] of [[state.rangeA, "#4569a0"], [state.rangeB, "#ae5d2c"]] as const) {
         for (const path of range ?? []) map.add(new api.Polygon({ path, fillColor: color, fillOpacity: 0.12, strokeColor: color, strokeWeight: 2 }));
       }
-      if (state.anchorA) marker(state.anchorA, "A", copy.anchorA, "anchor-a");
-      if (state.anchorB) marker(state.anchorB, "B", copy.anchorB, "anchor-b");
-      if (state.midpoint) marker(state.midpoint, copy.midpoint, copy.midpoint, "midpoint", onMidpoint);
-      for (const point of state.points) {
+      const selected = state.points.find(point => point.id === state.selectedId);
+      function listingMarker(point: MapPin) {
         const label = "#" + point.tag.label;
+        const layer = point === selected ? layers.selected : point.status === "intersection" ? layers.intersection : layers.listing;
         marker(point.location, label, [label, point.title, copy.statuses[point.status]].join(" · "),
-          point.status + (state.selectedId === point.id ? " selected" : ""), () => onPoint(point.id), point.tag.color);
+          point.status + (point === selected ? " selected" : ""), layer, () => onPoint(point.id), point.tag.color);
       }
+      for (const point of state.points) if (point !== selected) listingMarker(point);
+      if (selected) listingMarker(selected);
+      if (state.midpoint) marker(state.midpoint, copy.midpoint, copy.midpoint, "midpoint", layers.midpoint, onMidpoint);
+      if (state.anchorA) marker(state.anchorA, "A", copy.anchorA, "anchor-a", layers.anchor);
+      if (state.anchorB) marker(state.anchorB, "B", copy.anchorB, "anchor-b", layers.anchor);
     },
     setInteractive(on) {
       map.setStatus?.({ dragEnable: on, zoomEnable: on, touchZoom: on, doubleClickZoom: on, keyboardEnable: on });

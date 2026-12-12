@@ -25,6 +25,7 @@ export interface AmapMap {
 }
 
 export interface AmapMarkerOptions {
+  zIndex?: number;
   content?: HTMLElement | string;
   title?: string;
   anchor?:

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { mapPivotCopy as c, rentMapCopy as old } from "@/content/zh-cn";
 import { useSelectedCityCode } from "./use-selected-city";
 import { LocationMapPicker } from "./location-map-picker";
@@ -10,14 +10,17 @@ import { PoiRadarPanel } from "./poi-radar-panel";
 import { KeyTag } from "./ui/key-tag";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
-import { getDefaultCommuteDepartureTime } from "@/lib/local-store/user-preferences";
-import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { getUserPreferences } from "@/lib/local-store/user-preferences";
+import { loadCommuteResults, upsertCommuteResult } from "@/lib/local-store/commute-results";
+import { batchListingNotifications, subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { addWorkLocation, loadWorkLocations, updateWorkLocationPosition } from "@/lib/local-store/work-locations";
 import { updateListingLocation } from "@/lib/local-store/listings";
 import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { calculateMapCommute, RentMapRequestError } from "@/lib/rent-map/client";
 import { computeDualAnchorCorridor, evaluateDualCommuteIntersection } from "@/lib/rent-map/commute-intersection";
+import { buildMapRouteKey, hydrateMapRoutesFromStore, resolveDefaultAnchorLimit, resolveMapLimitOptions } from "@/lib/rent-map/commute-hydration";
+import type { CalculateCommuteResult } from "@/lib/lbs/provider";
 import { getTransitReferenceRange } from "@/lib/rent-map/map-view";
 import type { AmapPolygonPath } from "@/lib/lbs/amap-js-api-loader";
 import type { SheetSnap } from "@/lib/rent-map/sheet-state";
@@ -29,8 +32,9 @@ import type { WorkLocation } from "@/types/work-location";
 type Side = "A" | "B";
 const sides: Side[] = ["A", "B"];
 type Anchor = { id: string; mode: MapTravelMode; limit: number; time: string };
-const initial: Anchor = { id: "", mode: "transit", limit: 45, time: DEFAULT_COMMUTE_DEPARTURE_TIME };
-type RouteJob = { key: string; origin: MapLocationRef; destination: MapLocationRef; anchor: Anchor };
+const initial: Anchor = { id: "", mode: "transit", limit: resolveDefaultAnchorLimit(), time: DEFAULT_COMMUTE_DEPARTURE_TIME };
+type RouteJob = { key: string; origin: MapLocationRef; destination: MapLocationRef; anchor: Anchor;
+  targets: { listingId: string; anchorId: string; anchorName: string }[] };
 type Picker = { side: Side; existingId?: string } | { listing: Listing };
 
 export function RentMapWorkbench({ initialListingId = "" }: { initialListingId?: string }) {
@@ -54,7 +58,10 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
   const [layout, setLayout] = useState("");
   const [only, setOnly] = useState(false);
   const [picker, setPicker] = useState<Picker>();
-  const [routes, setRoutes] = useState<Record<string, MapCommute>>({});
+  const [storedResults, setStoredResults] = useState<ReturnType<typeof loadCommuteResults>>([]);
+  const [defaults, setDefaults] = useState({ limit: initial.limit, time: initial.time });
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [calculated, setCalculated] = useState<Record<string, MapCommute>>({});
   const [ranges, setRanges] = useState<Record<string, AmapPolygonPath[]>>({});
   const [rangeBusy, setRangeBusy] = useState(false);
   const [running, setRunning] = useState(false);
@@ -63,16 +70,24 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
 
   useEffect(() => {
     let previousTime = "";
+    let previousLimit: number | undefined;
     function refresh() {
       const all = getAllClientListings(), locations = loadWorkLocations();
       setTags(getListingTagMap(all)); setListings(all.filter(item => item.status !== "rejected")); setWork(locations);
-      const defaultTime = getDefaultCommuteDepartureTime();
+      const preferences = getUserPreferences();
+      const defaultTime = preferences.defaultCommuteDepartureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME;
+      const limit = resolveDefaultAnchorLimit(preferences.maxCommuteMinutes);
+      setDefaults({ time: defaultTime, limit });
+      setStoredResults(loadCommuteResults());
+      const applyLimit = limit !== previousLimit;
+      previousLimit = limit;
       const applyTime = defaultTime !== previousTime;
       previousTime = defaultTime;
       setAnchors(prev => ({
         A: { ...prev.A, id: locations.some(l => l.id === prev.A.id) ? prev.A.id : locations.find(l => isMapLocationRef(l.locationRef))?.id ?? "",
-          time: applyTime ? defaultTime : prev.A.time },
-        B: { ...prev.B, id: locations.some(l => l.id === prev.B.id) ? prev.B.id : "", time: applyTime ? defaultTime : prev.B.time },
+          time: applyTime ? defaultTime : prev.A.time, limit: applyLimit ? limit : prev.A.limit },
+        B: { ...prev.B, id: locations.some(l => l.id === prev.B.id) ? prev.B.id : "",
+          time: applyTime ? defaultTime : prev.B.time, limit: applyLimit ? limit : prev.B.limit },
       }));
     }
     const timer = setTimeout(refresh, 0);
@@ -80,16 +95,23 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
     return () => { clearTimeout(timer); off(); controller.current?.abort(); };
   }, []);
 
+  // Stored records have no departure time. Manual time changes need a separate route.
+  const routes = useMemo(() => ({
+    ...hydrateMapRoutesFromStore({ city, listings, workLocations: work, storedResults, anchors: {
+      A: { ...anchors.A, time: defaults.time }, B: { ...anchors.B, time: defaults.time },
+    } }),
+    ...calculated,
+  }), [city, listings, work, anchors, defaults.time, storedResults, calculated]);
   const selectedWork = (side: Side) => work.find(l => l.id === anchors[side].id);
   const locations = { A: selectedWork("A")?.locationRef, B: selectedWork("B")?.locationRef };
   const hasB = Boolean(anchors.B.id);
   const corridor = locations.A && locations.B && computeDualAnchorCorridor(locations.A, locations.B);
   function job(listing: Listing, side: Side): RouteJob | undefined {
-    const origin = listing.locationRef, destination = locations[side], anchor = anchors[side];
-    if (!isMapLocationRef(origin) || !isMapLocationRef(destination)) return;
-    const key = [city, origin.longitude, origin.latitude, destination.longitude, destination.latitude, anchor.mode,
-      anchor.mode === "transit" ? anchor.time : ""].join("|");
-    return { key, origin, destination, anchor };
+    const origin = listing.locationRef, target = selectedWork(side), anchor = anchors[side];
+    const destination = target?.locationRef;
+    if (!target || !isMapLocationRef(origin) || !isMapLocationRef(destination)) return;
+    const key = buildMapRouteKey(city, origin, destination, anchor.mode, anchor.time);
+    return { key, origin, destination, anchor, targets: [{ listingId: listing.id, anchorId: target.id, anchorName: target.name }] };
   }
   function result(listing: Listing, side: Side) {
     const route = job(listing, side);
@@ -125,26 +147,35 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
     for (const { listing } of filtered) {
       for (const side of sides) {
         const next = job(listing, side);
-        if (next && routes[next.key]?.state !== "ready") jobs.set(next.key, next);
+        if (!next || routes[next.key]?.state === "ready") continue;
+        const existing = jobs.get(next.key);
+        if (existing) existing.targets.push(...next.targets);
+        else jobs.set(next.key, next);
       }
     }
     const batch = Array.from(jobs.values()).slice(0, 30);
     if (!batch.length) { setMessage(old.noTargets); return; }
     const abort = new AbortController(); controller.current = abort;
-    setRunning(true); setMessage(c.progress(0,batch.length));
+    setRunning(true); setSaveFailed(false); setMessage(c.progress(0,batch.length));
     try {
       for (const [i, next] of batch.entries()) {
         if (abort.signal.aborted) break;
         let value: MapCommute;
         try {
-          const reply = await calculateMapCommute(next.origin, next.destination, next.anchor.mode, next.anchor.time, abort.signal);
+          const reply: CalculateCommuteResult = await calculateMapCommute(next.origin, next.destination, next.anchor.mode, next.anchor.time, abort.signal);
+          if (abort.signal.aborted) break;
           value = { state: "ready", durationMinutes: reply.durationMinutes, isMock: reply.isMock };
+          try {
+            batchListingNotifications(() => {
+              for (const target of next.targets) upsertCommuteResult({ ...reply, ...target, mode: next.anchor.mode });
+            });
+          } catch { setSaveFailed(true); }
         } catch (e) {
           if (abort.signal.aborted) break;
           if (e instanceof RentMapRequestError && e.status === 429) { setMessage(old.rateLimited); break; }
           value = { state: "error", message: e instanceof Error ? e.message : old.failed };
         }
-        setRoutes(prev => ({ ...prev, [next.key]: value })); setMessage(c.progress(i + 1, batch.length));
+        setCalculated(prev => ({ ...prev, [next.key]: value })); setMessage(c.progress(i + 1, batch.length));
       }
     } finally { if (abort.signal.aborted) setMessage(c.stopped); controller.current = null; setRunning(false); }
   }
@@ -212,7 +243,7 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
               {anchor.id && !locations[side] && <p>{c.missingLocation}</p>}
               {(side === "A" || anchor.id) && <>
                 <div className="hf-map-pair"><label>{old.limit}<select value={anchor.limit} onChange={e => update(side, { limit: Number(e.target.value) })}>
-                  {[30,45,60,90].map(n => <option value={n} key={n}>{c.minutes(n)}</option>)}</select></label>
+                  {resolveMapLimitOptions(defaults.limit).map(n => <option value={n} key={n}>{c.minutes(n)}</option>)}</select></label>
                   <label>{old.mode}<select value={anchor.mode} onChange={e => update(side, { mode: e.target.value as MapTravelMode })}>
                     <option value="transit">{old.transit}</option><option value="driving">{old.driving}</option></select></label></div>
                 {anchor.mode === "transit" && <label>{old.time}<input type="time" value={anchor.time} onChange={e => {
@@ -247,7 +278,8 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
         </>}
         <div className="hf-map-run"><button type="button" className="hf-button hf-button-primary" disabled={isBusy}
           onClick={() => void calculate()}>{c.calculate}</button>{running && <button type="button" onClick={() => controller.current?.abort()}>{old.stop}</button>}
-          <small>{c.batch}</small><span role="status">{message}</span></div>
+          <small>{c.batch}</small><span role="status">{message}</span>
+          {saveFailed && <small role="alert">{c.saveRouteError}</small>}</div>
         {!selected && !midOnly && !filterOpen && <>
           <label className="hf-map-check"><input type="checkbox" checked={only} onChange={e => setOnly(e.target.checked)}/>{c.only}</label>
           {(["intersection","single_only","outside","uncalculated"] as const).map(status => {
