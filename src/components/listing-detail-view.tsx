@@ -1,4 +1,7 @@
 "use client";
+import { packCopy } from "@/content/zh-cn";
+import { getCityPack } from "@/lib/packs/city-pack";
+import { CityPolicyReferenceCard } from "./settings-packs-panel";
 
 import { CashCushion, ConfirmationLetter } from "./humanitarian-aid-panels";
 import { discreetCopy } from "@/content/zh-cn";
@@ -123,6 +126,10 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
           monthlyNetCost={deep.netOutOfPocketMonthly} />
         <BargainingSandbox key={listing.id} listing={listing} preferences={preferences}/>
       </>}
+      <details className="hf-city-details">
+        <summary>{packCopy.cityDetails(getCityPack(preferences.selectedCityCode).name)}</summary>
+        <CityPolicyReferenceCard cityCode={preferences.selectedCityCode} compact />
+      </details>
       {cost ? (
         <details className="mt-4"><summary className="min-h-11 content-center cursor-pointer">{finance.basic}</summary>
           <dl className="mt-4 grid gap-4 rounded-xl bg-[#eef1e4] p-4 sm:grid-cols-2">

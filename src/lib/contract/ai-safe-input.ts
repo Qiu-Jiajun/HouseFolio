@@ -1,4 +1,4 @@
-import { contractUpgradeCopy } from "@/content/zh-cn";
+import { contractRiskRules, getContractRuleMeta } from "@/lib/contract/risk-rules";
 import type { LegalBasisEntry } from "@/lib/contract/legal-basis";
 import type { ContractReviewModel } from "@/lib/contract/review-model";
 import type {
@@ -118,9 +118,10 @@ type ContractReviewAiRiskMetadata = {
 };
 
 export const contractReviewAiRiskMetadata = Object.fromEntries(
-  Object.entries(contractUpgradeCopy.rules).map(([id, [title, , reason]]) => [
-    id, { ruleTitleZh: title, whyItMattersZh: reason },
-  ]),
+  contractRiskRules.map(({ id }) => {
+    const { title, ruleReason } = getContractRuleMeta(id);
+    return [id, { ruleTitleZh: title, whyItMattersZh: ruleReason }];
+  }),
 ) as Readonly<Record<ContractRiskId, ContractReviewAiRiskMetadata>>;
 
 function normalizeWhitespace(value: string) {

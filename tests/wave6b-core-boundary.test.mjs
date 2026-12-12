@@ -16,6 +16,10 @@ test("the entire core graph, including types and re-exports, stays independent o
     seen.add(file);
     const relative = path.relative(src, file).replaceAll("\\", "/");
     assert.doesNotMatch(relative, /^(?:\.\.\/|components\/|lib\/(?:storage|local-store)\/)/);
+    if (file.endsWith(".json")) {
+      assert.match(relative, /^data\/packs\//);
+      return;
+    }
     const tree = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
     function examine(node) {
       if (ts.isIdentifier(node)) assert.doesNotMatch(node.text, /^(?:window|document|localStorage|indexedDB|IndexedDB|HTMLElement|DataTransfer)$/);
@@ -29,7 +33,7 @@ test("the entire core graph, including types and re-exports, stays independent o
         const name = spec.text;
         assert.match(name, /^(?:@\/|\.{1,2}\/)/, relative + " -> " + name);
         const resolved = ts.resolveModuleName(name, file, {
-          moduleResolution: ts.ModuleResolutionKind.Bundler, baseUrl: src.replaceAll("\\", "/"), paths: { "@/*": ["*"] },
+          moduleResolution: ts.ModuleResolutionKind.Bundler, resolveJsonModule: true, baseUrl: src.replaceAll("\\", "/"), paths: { "@/*": ["*"] },
         }, ts.sys).resolvedModule;
         assert.ok(resolved, relative + " -> " + name);
         visit(resolved.resolvedFileName);

@@ -32,7 +32,7 @@ test("十九类条款信号逐条对应，尾附协商不覆盖已命中分句�
     fee_splitting_trap: "名义租金之外另收高额管理费。",
     handover_inventory: "双方无需另附家电清单。",
   };
-  assert.equal(contractRiskRules.length, 19);
+  assert.ok(contractRiskRules.length >= 19);
   const clauses = segmentContractClauses(Object.values(cases).join("\n\n"));
   const findings = matchContractRisks(clauses);
   Object.keys(cases).forEach((id, index) => assert.ok(findings.some(f => f.riskId === id && f.clauseIndex === index), id));

@@ -5,7 +5,7 @@ import type { ContractRiskFinding, ContractRiskPriority } from "./types";
 const priorityRank: Record<ContractRiskPriority, number> = { high: 0, medium: 1, low: 2 };
 
 function matchedPhrase(sentence: string, pattern: RegExp, id: string) {
-  for (const match of sentence.matchAll(new RegExp(pattern, "g"))) {
+  for (const match of sentence.matchAll(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g"))) {
     const prefix = sentence.slice(0, match.index).split(/[，,]/).at(-1) ?? "";
     if (id === "landlord_entry_without_notice" && /(?:火情|紧急情况|紧急抢修)/.test(prefix)) continue;
     if (id !== "assignment_limits" && /(?:不得|不能|不可|禁止)(?:随时|擅自|单方|自行|没收|断水|断电)/.test(match[0])) continue;

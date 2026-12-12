@@ -2,7 +2,11 @@ import type { ContractClauseSegment } from "@/lib/contract/clause-segmentation";
 
 import type { contractUpgradeCopy } from "@/content/zh-cn";
 
-export type ContractRiskId = keyof typeof contractUpgradeCopy.rules;
+import type { COMMUNITY_CONTRACT_RULE_IDS } from "@/data/packs/contract-rules";
+
+export type CoreContractRiskId = keyof typeof contractUpgradeCopy.rules;
+export type CommunityContractRiskId = (typeof COMMUNITY_CONTRACT_RULE_IDS)[number];
+export type ContractRiskId = CoreContractRiskId | CommunityContractRiskId;
 
 export type ContractRiskCategory =
   | "stability"
@@ -22,6 +26,7 @@ export type ContractRiskMatchStrategy = {
 
 export type ContractRiskRule = ContractRiskMatchStrategy & {
   id: ContractRiskId;
+  readonly source?: "core" | "community";
   category: ContractRiskCategory;
   priority: ContractRiskPriority;
   pattern: RegExp;

@@ -1,4 +1,5 @@
 "use client";
+import { getContractRuleMeta } from "@/lib/contract/risk-rules";
 import { useState } from "react";
 import { contractDeskCopy as desk, contractUpgradeCopy as copy } from "@/content/zh-cn";
 import { checklistMarkdown, findMissingClauses, ownershipChecks, type ChecklistCandidate } from "@/lib/contract/missing-clauses";
@@ -16,7 +17,7 @@ export function ContractChecklistBuilder({ text, findings, ai, listings, selecte
   const [selected, setSelected] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const ruleQuestions: ChecklistCandidate[] = [...new Set(findings.map(f => f.riskId))].map(id =>
-    ({ id, text: copy.rules[id][1], category: "rule", source: "rule" }));
+    ({ id, text: getContractRuleMeta(id).suggestedQuestion, category: "rule", source: "rule" }));
   const aiTexts = ai ? [...ai.ruleSignalExplanations, ...ai.supplementalAttentionItems].flatMap(item => item.preSigningQuestionsZh) : [];
   const aiQuestions: ChecklistCandidate[] = [...new Set(aiTexts.map(safeQuestion).filter(Boolean))].map((question, i) =>
     ({ id: "ai-" + i, text: question, category: "ai", source: "ai" }));

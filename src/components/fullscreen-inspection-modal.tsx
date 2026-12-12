@@ -1,4 +1,6 @@
 "use client";
+import { packCopy } from "@/content/zh-cn";
+import { useRecipePreferences } from "@/components/settings-packs-panel";
 import { useEffect, useId, useRef, useState } from "react";
 import { AntiDepositPressureCard } from "./china-safety-cards";
 import { chinaSafetyCopy, fieldCopy, fieldInspectionCopy as copy, inspectionCopy, uiCopy } from "@/content/zh-cn";
@@ -20,6 +22,7 @@ export function InspectionLauncher({ listingId, title, label = copy.open }: { li
 }
 
 function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: string; title: string; onClose: () => void }) {
+  const { focusInspectionIds: focus } = useRecipePreferences();
   const titleId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const read = () => getListingViewingRecord(listingId)?.inspectionChecks ?? {};
@@ -76,9 +79,12 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
     <p className="mt-4">{copy.progress(index + 1)} · {inspectionCopy.summary(summary.checked, summary.issueIds.length)}</p>
     <progress className="my-2 w-full" max={inspectionItemIds.length} value={index + 1} />
     <button type="button" className="hf-button self-start" onClick={() => setOverview(!overview)}>{overview ? copy.back : copy.overview}</button>
-    <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : inspectionCopy.items[id].title}</h2>
+    <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : inspectionCopy.items[id].title}
+      {!overview && focus?.includes(id) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</h2>
     {overview ? <div className="mt-4 grid gap-2">{inspectionItemIds.map((item, i) => <button type="button" className="hf-button justify-between" key={item}
-      onClick={() => { setIndex(i); setOverview(false); }}>{inspectionCopy.items[item].title} · {inspectionCopy.states[checks[item] ?? "na"]}</button>)}</div>
+      onClick={() => { setIndex(i); setOverview(false); }}><span>{inspectionCopy.items[item].title}
+          {focus?.includes(item) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</span>
+        <span>{inspectionCopy.states[checks[item] ?? "na"]}</span></button>)}</div>
       : <p className="mt-3 leading-7">{inspectionCopy.items[id].hint}</p>}</main>
     {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => persist(checks, true)} />}
     {error && <p role="alert">{error}</p>}

@@ -17,7 +17,7 @@ import {
   contractLegalBasisEntries,
   type LegalBasisEntry,
 } from "@/lib/contract/legal-basis";
-import { contractRiskRules } from "@/lib/contract/risk-rules";
+import { contractRiskRules, isKnownContractRiskId } from "@/lib/contract/risk-rules";
 import type {
   ContractRiskId,
   ContractRiskRule,
@@ -339,12 +339,12 @@ function sanitizeFullRedactedClauseText(value: unknown): string {
 function parseRiskId(value: unknown): ContractRiskId {
   if (
     typeof value !== "string" ||
-    !riskRuleById.has(value)
+    !isKnownContractRiskId(value)
   ) {
     return invalidRequest();
   }
 
-  return value as ContractRiskId;
+  return value;
 }
 
 function parseLegalBasisInput(

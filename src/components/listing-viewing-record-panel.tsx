@@ -1,4 +1,5 @@
 "use client";
+import { useRecipePreferences } from "@/components/settings-packs-panel";
 import { SoloSafetyChecklist } from "@/components/humanitarian-aid-panels";
 import { type SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
@@ -91,6 +92,7 @@ export function ViewingContactFields({ value, onChange }: {
 export function ListingViewingRecordPanel({
   listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const recipe = useRecipePreferences();
   const [solo, setSolo] = useState<SoloSafetyChecks>({});
   const [air,setAir] = useState<FormaldehydeChecks>({});
   const [shared,setShared] = useState<SharedHousingChecks>({});
@@ -247,13 +249,14 @@ export function ListingViewingRecordPanel({
           />
         </label>
 
-        <SoloSafetyChecklist value={solo} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
+        <SoloSafetyChecklist value={solo} focusIds={recipe.focusSafetyIds} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
         <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
             <SharedHousingCard defaultOpen={findClientListingById(listingId)?.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
             <AntiDepositPressureCard />
             <ViewingContactFields value={contacts} onChange={setContacts} />
         <InspectionLauncher listingId={listingId} title={findClientListingById(listingId)?.title ?? ""} />
-        <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
+        <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks}
+          focusIds={recipe.focusInspectionIds} recipeName={recipe.activeRecipeName} customReminders={recipe.customChecklistReminders} />
 
         <button
           type="submit"

@@ -10,6 +10,7 @@
 | 文档 | 定位与覆盖内容 |
 | :--- | :--- |
 | [README.md](../README.md) | 项目开源门面：纯公益非商业定位、人机双面工作台愿景、已交付能力与开发说明 |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | 城市政策、合同规则与选房配方的单文件贡献指南、内容边界和验证命令 |
 | [LICENSE](../LICENSE) | MIT 开源许可 |
 | [PUBLIC_INTEREST_PLEDGE.md](../PUBLIC_INTEREST_PLEDGE.md) | 非商业纯公益独立性承诺 |
 | [PRODUCT_DESIGN_AND_PHILOSOPHY.md](product/PRODUCT_DESIGN_AND_PHILOSOPHY.md) | **唯一权威产品设计思路与设计哲学**：五大核心哲学、旧版 vs. V2.0 范式替代对照、五层架构、行为宪法与视觉/人道主义调性总则 |
@@ -21,6 +22,7 @@
 
 | 文档 | 作用范围 |
 | :--- | :--- |
+| [Wave 8 双视口验收](ux-eval/wave8-delivery/README.md) | V2.0 收官版本的合成样本验证记录、实测指标与成对截图 |
 | [AGENTS.md](../AGENTS.md) | 项目开发与 AI Coding 硬约束（单一数据源 `listingId`、分层存储访问、Phase 10 OCR 资产隔离、构建诚实验证规则） |
 | [2026-06-06-phase-11-viewing-log-harness-v1.0.md](architecture/2026-06-06-phase-11-viewing-log-harness-v1.0.md) | `/viewing-log` 看房投影层与统一房源数据模型的工程硬规范 |
 | [2026-12-02-ui-ux-v2-keytag-direction.md](ux-eval/2026-12-02-ui-ux-v2-keytag-direction.md) | 「钥匙牌（Key-Tag）」视觉识别与色彩语义规范（仅视觉规范部分继续沿用） |

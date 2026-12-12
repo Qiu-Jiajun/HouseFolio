@@ -1,0 +1,30 @@
+{
+  "format": "housefolio-recipe",
+  "recipeVersion": 1,
+  "id": "fresh-grad-budget",
+  "name": "应届生极限省钱配方",
+  "summary": "先看每月总开支，再核对水电单价和通勤时间。",
+  "tags": [
+    "控制月支出",
+    "民用水电"
+  ],
+  "preferencesPreset": {
+    "maxMonthlyCost": 2500,
+    "maxCommuteMinutes": 60,
+    "requireCivilUtilities": true,
+    "excludeSublease": true
+  },
+  "focusInspectionIds": [
+    "appliances",
+    "water_pressure",
+    "mobile_signal"
+  ],
+  "focusSafetyIds": [
+    "counterpartyIdVerified"
+  ],
+  "customChecklistReminders": [
+    "问清首期要付的押金、租金和服务费。",
+    "对照水电表读数和上期账单，估算每月开销。"
+  ],
+  "lastVerifiedAt": "2026-12-12"
+}

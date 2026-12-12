@@ -4,6 +4,7 @@ import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/
 import { DEFAULT_CITY_CODE, findCityConfig } from "@/lib/lbs/city-config";
 import { zhCN } from "@/content/zh-cn";
 import { notifyListingChange } from "./change-events";
+import { normalizeRecipeFocus } from "@/lib/packs/decision-recipe";
 import { isTagNo } from "@/lib/keytag/tag-numbers";
 
 export const USER_PREFERENCES_KEY = "housefolio:user-preferences";
@@ -15,7 +16,7 @@ export function normalizeUserPreferences(input: unknown): UserDecisionPreference
     throw new Error(zhCN.cityPreferences.invalid);
   }
   const row = input as Record<string, unknown>;
-  const result: UserDecisionPreferences = {};
+  const result: UserDecisionPreferences = normalizeRecipeFocus(row);
   const invalid = () => { throw new Error(zhCN.cityPreferences.invalid); };
   if (row.defaultCommuteDepartureTime !== undefined) {
     if (!isValidDepartureTime(row.defaultCommuteDepartureTime)) return invalid();

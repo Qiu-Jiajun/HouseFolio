@@ -1,4 +1,5 @@
-import { aiBriefCopy as copy, contractUpgradeCopy, inspectionCopy, reconciliationCopy } from "@/content/zh-cn";
+import { getContractRuleMeta } from "@/lib/contract/risk-rules";
+import { aiBriefCopy as copy, inspectionCopy, reconciliationCopy } from "@/content/zh-cn";
 import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { deriveFieldEvidence } from "@/lib/evidence/field-evidence";
@@ -102,7 +103,7 @@ export async function buildAiDecisionBrief(listingIds: readonly string[],
         surroundingNotes: research?.surroundingNotes && clean(research.surroundingNotes),
         contractReview: review ? {
           clauseCount: review.clauseCount, highCount: review.highCount, mediumCount: review.mediumCount, lowCount: review.lowCount,
-          highRiskTitles: [...new Set(review.findings.filter(f => f.priority === "high").map(f => contractUpgradeCopy.rules[f.riskId][0]))],
+          highRiskTitles: [...new Set(review.findings.filter(f => f.priority === "high").map(f => getContractRuleMeta(f.riskId).title))],
           // Only known topic labels may leave the device. Never use a matched phrase or clause excerpt.
           conflicts: review.reconciliationSummary.filter(i => i.status === "conflict").map(i =>
             Object.values(reconciliationCopy).some(label => label === i.topic) ? i.topic : reconciliationCopy.other),
