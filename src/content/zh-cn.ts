@@ -1984,3 +1984,27 @@ export const aiPatchCopy = {
   status: { ready: "可以添加", unmatched: "房签未匹配，已跳过", invalid: "缺少标题，已跳过", duplicate: "已有相同线索", full: "这套房已有 60 条线索" },
   kind: { risk: "风险提示", question: "门店追问", bargain: "议价建议", tradeoff: "多套权衡", clue: "排查线索" },
 } as const;
+
+export const aiBridgeCopy = {
+  entry: { detail: "请我的 AI 再帮查一遍", compare: "请我的 AI 综合帮查", portfolio: "帮查决赛圈" },
+  close: "关闭", outbound: "准备发给 AI", inbound: "带回 AI 排查结论",
+  local: "在本机整理。你决定是否复制，应用不会自动发送。",
+  pick: "选择房源", choose: "勾选想一起比较的房源，每次最多 10 套。", priority: "优先考虑",
+  selected: (n: number) => "已选 " + n + " / 10 套", limit: "已选满 10 套，取消一套就能换选。",
+  omitted: (n: number) => "另有 " + n + " 套未放入这次预览。",
+  withNotes: "带上处理后的笔记和看房感受", preparing: "正在本机整理…",
+  included: "外发内容清单", blocked: "已自动屏蔽", hits: (n: number) => "已替换 " + n + " 处敏感信息",
+  category: { local: "本机隐私", link: "链接或图片", contact: "联系账号", phone: "电话", email: "邮箱",
+    identity: "证件", bank: "银行账号", door: "门牌", contract: "合同信息", source: "来源字样" },
+  preview: "查看实际复制内容", audit: "请再看一眼预览，确认没有其他能认出你或他人的细节。",
+  copy: "复制发给我的 AI", copied: "已复制。把内容粘贴给你的 AI，收到回复后可以在这里带回结论。",
+  copyFallback: "浏览器未允许复制，请在预览里手动复制。", download: "保存资料文件", downloaded: "已准备好处理后的资料文件。",
+  failed: "操作未完成，请检查本机存储和浏览器权限，再试一次。",
+  safe: "只会给匹配的房签添加排查线索。原报价、费用账本、笔记、评分和核实进度都会保留。",
+  paste: "粘贴助手回复末尾的内容", hint: "在这里粘贴，也可以拖入助手给你的文字文件。", file: "选择文件",
+  review: "先预览", change: "重新粘贴", row: (n: number) => "第 " + n + " 条",
+  count: (n: number, skipped: number) => "可添加 " + n + " 条 · 跳过 " + skipped + " 条",
+  confirm: (n: number) => "确认添加 " + n + " 条线索",
+  saved: (n: number, skipped: number) => "已添加 " + n + " 条，跳过 " + skipped + " 条。可在对应房源的待查盲区下方查看。",
+  done: "完成", verify: "请核对房签和每条建议，线索还需要你亲自核实。", missing: "这次没有可发送的房源。",
+} as const;

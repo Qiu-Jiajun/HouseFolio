@@ -893,3 +893,53 @@ body:has(.contract-confirm) { overflow: hidden; }
   .hf-batch-drop { padding: 20px 12px; }
   .kt-intake .hf-button span { display: none; }
 }
+
+.hf-button.hf-ask { background: var(--brand-soft); color: var(--brand-hover); border-color: #c7d0a5; }
+.hf-ask::before { content: ""; width: 10px; height: 14px; border: 1.5px solid currentColor; border-radius: 7px 7px 1px 1px; transform: rotate(24deg); }
+.hf-modal:has(.hf-bridge) .hf-modal-panel { max-width: 720px; min-width: 0; padding: clamp(16px, 3vw, 28px); overscroll-behavior: contain; }
+.hf-bridge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; text-align: left; color: var(--ink); }
+.hf-bridge h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; }
+.hf-bridge h3 { font-size: 16px; font-weight: 650; }
+.hf-bridge :is(button,summary) { min-width: 44px; min-height: 44px; cursor: pointer; }
+.hf-bridge button:disabled { cursor: not-allowed; }
+.hf-bridge textarea.hf-field { min-width: 0; max-width: 100%; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 400; }
+.hf-bridge-line,.hf-bridge-actions { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.hf-bridge-actions { justify-content: flex-start; }
+.hf-bridge-close { background: var(--canvas); color: var(--muted); font-size: 24px; border-radius: 50%; }
+.hf-bridge-tabs,.hf-bridge-summary,.hf-bridge-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hf-bridge-tabs { padding: 4px; background: var(--canvas); border-radius: 14px; }
+.hf-bridge-tabs button { border-radius: 10px; color: var(--muted); padding: 4px; }
+.hf-bridge-tabs [aria-pressed=true] { background: var(--surface); box-shadow: var(--shadow-card); color: var(--brand-hover); font-weight: 650; }
+.hf-bridge-choices,.hf-bridge-results { max-height: min(30dvh, 270px); overflow-y: auto; padding: 4px; margin-top: 4px; }
+.hf-bridge [role=checkbox] { display: flex; align-items: center; gap: 8px; text-align: left; }
+.hf-bridge-choices button { background: var(--canvas); border-radius: 10px; padding: 8px 10px; }
+.hf-bridge-choices button[aria-checked=true] { background: var(--brand-soft); }
+.hf-bridge-choices button:disabled { color: var(--muted); background: var(--surface); }
+.hf-bridge-choices small { flex: none; color: var(--brand-hover); margin-left: auto; }
+.hf-bridge [role=checkbox] > span:first-child { flex: none; width: 19px; height: 19px; border-radius: 5px; line-height: 17px; border: 1px solid var(--line-strong); background: var(--surface); text-align: center; }
+.hf-bridge [role=checkbox][aria-checked=true] > span:first-child { background: var(--brand); color: white; border-color: var(--brand); }
+.hf-bridge-summary section,.hf-bridge-message { padding: 16px; border-radius: 14px; background: var(--canvas); }
+.hf-bridge-summary section + section,.hf-bridge-message { background: #eff2e3; color: var(--brand-hover); }
+.hf-bridge-summary b { display: block; margin: 4px 0 8px; color: var(--brand-hover); font-variant-numeric: tabular-nums; }
+.hf-bridge-summary li { margin: 5px 0; padding-left: 12px; position: relative; }
+.hf-bridge-summary li::before { content: ""; width: 5px; height: 5px; background: currentColor; opacity: .55; border-radius: 100%; position: absolute; left: 0; top: 9px; }
+.hf-bridge-summary .hf-muted { font-size: 12px; }
+.hf-bridge-preview summary { padding-block: 11px; color: var(--brand); font-weight: 600; }
+.hf-bridge-results { max-height: 42dvh; }
+.hf-bridge-results li { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.hf-bridge-results .hf-bridge-line span,.hf-bridge [role=status] { color: var(--brand-hover); font-size: 13px; }
+@media (max-width: 600px) {
+  .hf-modal:has(.hf-bridge) { padding: 8px; }
+  .hf-modal:has(.hf-bridge) .hf-modal-panel { border-radius: 18px; }
+  .hf-bridge { gap: 8px; }
+  .hf-bridge h2 { font-size: 18px; }
+  .hf-bridge .hf-field { font-size: 16px; }
+  .hf-bridge-summary,.hf-bridge-choices { grid-template-columns: minmax(0, 1fr); }
+  .hf-bridge-summary section { padding: 10px 12px; }
+  .hf-bridge-summary li { display: inline; padding: 0; margin: 0; font-size: 13px; }
+  .hf-bridge-summary li::before { display: none; }
+  .hf-bridge-summary li + li::before { display: inline; content: " · "; position: static; background: none; }
+  .hf-bridge-summary b { margin: 0 0 3px; }
+  .hf-bridge-actions .hf-button { padding-inline: 12px; flex: 1 0 auto; }
+  .kt-info .hf-ask { padding-inline: 12px; }
+}

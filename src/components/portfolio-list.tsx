@@ -1,5 +1,7 @@
 "use client";
 
+import { AiDecisionBridge } from "./ai-decision-bridge-modal";
+
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -182,7 +184,9 @@ function Workbench() {
           <button type="button" aria-pressed={matchesOnly} onClick={() => setMatchesOnly(value => !value)}>{cf.matchesOnly}</button>
         </div>
         <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}</p>
-          <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p></div>
+          <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p>
+          <AiDecisionBridge mode="portfolio" initialIds={picked} />
+        </div>
         <Modal open={filterOpen} titleId="kt-filter-title" onClose={() => setFilterOpen(false)}>
           <section className="kt-filter"><h2 id="kt-filter-title">{copy.filter}</h2>
             <label>{cf.keyword}<input data-modal-autofocus className="hf-field" type="text" inputMode="search" role="searchbox" value={criteria.keyword ?? ""} placeholder={cf.keywordHint} onChange={e => update({keyword:e.target.value})} /></label>
