@@ -2008,3 +2008,11 @@ export const aiBridgeCopy = {
   saved: (n: number, skipped: number) => "已添加 " + n + " 条，跳过 " + skipped + " 条。可在对应房源的待查盲区下方查看。",
   done: "完成", verify: "请核对房签和每条建议，线索还需要你亲自核实。", missing: "这次没有可发送的房源。",
 } as const;
+
+export const aiSurfaceCopy = {
+  gaps: "待查盲区", priority: { P0: "高危待查", P1: "重要待查" }, items: (n: number) => n + " 项",
+  clear: "暂时没有发现待查项。签约前仍请对照原件确认。", empty: "暂无排查线索",
+  hint: "这些建议仅作线索。请核实后再决定，需要追问的内容可以放进签前待办。",
+  fold: "折叠", expand: "展开", adopt: "采纳为签前待办", adopted: "已加入签前待办", sources: "查看参考依据",
+  remove: "删除", confirm: "确认删除", cancel: "取消", removeHint: "只删除这条线索，已采纳的待办会保留。",
+} as const;
