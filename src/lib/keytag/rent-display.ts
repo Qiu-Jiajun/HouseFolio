@@ -18,6 +18,6 @@ export function rentDisplay(listing: Partial<Listing>): RentDisplay {
     kind: "rent",
     rent,
     realMonthly: real !== undefined && real !== Math.round(rent) ? real : undefined,
-    firstPayment: cost?.initialCashflow !== undefined ? Math.round(cost.initialCashflow) : undefined,
+    firstPayment: cost?.initialCashflow !== undefined ? Math.round(cost.initialCashflow + (listing.miscUpfrontFees ?? 0)) : undefined,
   };
 }

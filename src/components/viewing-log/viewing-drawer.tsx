@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { type FormEvent, useId, useState } from "react";
 import { ListingCardCoverPhoto } from "@/components/listing-card-cover-photo";
 import { getRentalTermTags, fieldCopy, zhCN, uiCopy } from "@/content/zh-cn";
+import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { getAllClientListings, getViewingDrawerVersion } from "@/lib/local-store/listing-lookup";
 import { loadListingRatings } from "@/lib/local-store/listing-notes";
@@ -146,6 +147,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
     : null;
   const drawerListing = selectedListing && listings.find(item => item.id === selectedListing.id);
   const drawerCost = drawerListing ? calculateListingRealCost(drawerListing) : undefined;
+  const upfront = drawerListing ? calculateChinaNetCost(drawerListing)?.fullInitialCashflow ?? drawerCost?.initialCashflow : undefined;
   const drawerTerms = drawerListing ? getRentalTermTags(drawerListing, "all") : [];
 
   const isDirty =
@@ -220,11 +222,11 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
             </p>
             {drawerCost && (
               <p className="mt-2 text-sm font-medium text-[#526037]">
-                {zhCN.rentalTerms.realMonthlyApprox} ¥{drawerCost.effectiveMonthlyCost.toLocaleString("zh-CN")}
+                {zhCN.rentalTerms.monthlySummary(drawerCost.effectiveMonthlyCost)}
               </p>
             )}
-            {drawerCost?.initialCashflow !== undefined && (
-              <p className="mt-1 text-sm">{zhCN.rentalTerms.upfrontApprox} ¥{drawerCost.initialCashflow.toLocaleString("zh-CN")}</p>
+            {drawerCost && (
+              <p className="mt-1 text-sm">{zhCN.rentalTerms.upfrontSummary(upfront)}</p>
             )}
             {drawerTerms.length > 0 && (
               <ul className="mt-2 flex flex-wrap gap-1.5">

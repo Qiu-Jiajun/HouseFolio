@@ -294,6 +294,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }
 
   const cost = calculateListingRealCost(listing);
+  const upfront = calculateChinaNetCost(listing)?.fullInitialCashflow ?? cost?.initialCashflow;
   const study = getListingResearch(listing.id);
   const handover = getLeaseHandover(listing.id);
   const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
@@ -344,8 +345,10 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             </div>
           </div>
 
-          {cost && <p className="mt-3 font-medium">{zhCN.rentalTerms.realMonthlyApprox} ¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}
-            {cost.initialCashflow !== undefined && <> · {zhCN.rentalTerms.upfrontApprox} ¥{cost.initialCashflow.toLocaleString("zh-CN")}</>}</p>}
+          {cost && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-medium">
+            <p>{zhCN.rentalTerms.monthlySummary(cost.effectiveMonthlyCost)}</p>
+            <p>{zhCN.rentalTerms.upfrontSummary(upfront)}</p>
+          </div>}
           {listing.sourceUrl ? (
             <a
               href={listing.sourceUrl}

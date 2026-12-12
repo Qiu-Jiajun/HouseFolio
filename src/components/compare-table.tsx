@@ -316,7 +316,9 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
     costRows.splice(1,0,metric(finance.net,"netOutOfPocketMonthly","netOutOfPocketDelta",d.perMonth,true));
   }
   if (visibleModels.some(m=>m.fullInitialCashflow !== undefined)) {
-    addRow(finance.upfront,m=>formatCurrency(m.fullInitialCashflow ?? m.initialCashflow));
+    const upfront = (model: ComparisonInput) => model.fullInitialCashflow ?? model.initialCashflow;
+    const basic = costRows.findIndex(row => row.label === zhCN.rentalTerms.costLabels.initialCashflow);
+    costRows.splice(basic + 1, 0, { label: finance.upfront, value: upfront, render: m => formatCurrency(upfront(m)) });
   }
   if (visibleModels.some(m=>m.formaldehydeRisk || m.registrationSupport)) {
     addRow(finance.verification,m=>[m.formaldehydeRisk && safety.levels[m.formaldehydeRisk],

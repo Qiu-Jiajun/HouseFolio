@@ -14,6 +14,7 @@ import {
 } from "@/lib/intake/bundle-merge";
 import type { ImportBundleV1, ImportTable } from "@/types/import-bundle";
 import { Icon } from "./ui/icon";
+import { QuoteImpact } from "./quote-impact";
 
 type Actions = Partial<Record<number, MergeAction>>;
 type Source = { thumbs: (string | undefined)[]; tables: ImportTable[]; files: Map<string, File>; bundle?: ImportBundleV1 };
@@ -43,10 +44,11 @@ function PreviewRow({ row, index, thumbnail, change, preferences }: {
         {match && <p className="text-sm font-medium text-[var(--brand)]">{match.target.tagNo ? copy.link + " #" + match.target.tagNo : copy.matchInside} · {match.target.title}</p>}
       </div>
     </div>
-    <dl className="grid grid-cols-3 gap-1 text-sm tabular-nums">
+    <dl className="grid grid-cols-[0.75fr_1fr_1.25fr] items-end gap-1 text-sm tabular-nums">
       {([[copy.rent, listing.rent], [copy.cost, cost?.netOutOfPocketMonthly], [copy.cash, cost?.fullInitialCashflow]] as const).map(([key, value]) =>
         <div key={key}><dt className="hf-muted text-xs">{key}</dt><dd className="font-semibold mt-1">{amount(value)}</dd></div>)}
     </dl>
+    <QuoteImpact row={row} preferences={preferences} />
     <select className="hf-field" aria-label={listing.title + " " + copy.action} value={action} onChange={e => change(e.target.value as MergeAction)}>
       {match && <option value="merge">{copy.actions.merge}</option>}
       <option value="new">{copy.actions.new}</option><option value="skip">{copy.actions.skip}</option>
