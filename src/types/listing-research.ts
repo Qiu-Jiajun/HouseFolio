@@ -21,7 +21,13 @@ export type ExternalCommuteRoute = {
   measuredAt?: string;
 };
 
+export const PRECHECK_KINDS = ["risk", "question", "bargain", "tradeoff", "clue"] as const;
 export type PrecheckAnnotation = {
+  modelLabel?: string;
+  kind?: typeof PRECHECK_KINDS[number];
+  suggestedQuestion?: string;
+  references?: string[];
+  collapsed?: boolean;
   id: string;
   source: "import" | "external-ai" | "user";
   severity: "info" | "warn" | "risk";
