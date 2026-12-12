@@ -10,7 +10,7 @@ import type { ComparisonInput } from "@/lib/algorithm/comparison";
 import { computeBaselineComparison, formatSignedDelta } from "@/lib/compare/decision-deltas";
 import { isLongCommuteWalk } from "@/lib/algorithm/cost";
 import type { comparisonResearch } from "./listing-research-panel";
-import { evidenceCopy, researchCopy, chinaFinanceCopy as finance, chinaSafetyCopy as safety, dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import { aiPatchCopy, aiSurfaceCopy, evidenceCopy, researchCopy, chinaFinanceCopy as finance, chinaSafetyCopy as safety, dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
@@ -268,6 +268,19 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
       <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span> },
   );
   addRow(evidenceCopy.title, m => research.get(m.listingId)?.progress);
+  addRow(aiSurfaceCopy.priority.P0, m => aiSurfaceCopy.items(research.get(m.listingId)?.highCount ?? 0));
+  if (visibleModels.some(m => research.get(m.listingId)?.aiCount)) {
+    costRows.push({
+      label: aiPatchCopy.external, value: m => [research.get(m.listingId)?.aiCount, research.get(m.listingId)?.latest],
+      render: m => {
+        const study = research.get(m.listingId);
+        return study?.aiCount ? <Link className="inline-flex min-h-11 min-w-11 items-center underline [overflow-wrap:anywhere]"
+          href={"/portfolio/" + encodeURIComponent(m.listingId) + "#detail-ai"}>
+          {aiSurfaceCopy.items(study.aiCount)} · {study.latest}
+        </Link> : aiSurfaceCopy.empty;
+      },
+    });
+  }
   if (visibleModels.some(m => research.get(m.listingId)?.change)) {
     addRow(researchCopy.history, m => research.get(m.listingId)?.change);
   }

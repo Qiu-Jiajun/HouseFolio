@@ -1,6 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { aiPatchCopy as patch, aiSurfaceCopy as ui } from "@/content/zh-cn";
+import { adoptAiQuestion } from "@/lib/ai/review-patch-import";
+import { detectUnverifiedGaps, type UnverifiedGap } from "@/lib/evidence/unverified-gaps";
+import { getListingContractChecklist, safeQuestion } from "@/lib/local-store/listing-contract-checklists";
+import { deletePrecheckAnnotation, togglePrecheckAnnotationCollapsed } from "@/lib/local-store/listing-research";
+import type { PrecheckAnnotation } from "@/types/listing-research";
 import { batchCopy, describeClaimChange, evidenceCopy as copy, researchCopy as research } from "@/content/zh-cn";
 import { deriveFieldEvidence, verifiedCount } from "@/lib/evidence/field-evidence";
 import { computeCommunityChannelSpreads, type ChannelSpread } from "@/lib/intake/bundle-merge";
@@ -11,8 +17,12 @@ import { loadLocalListings } from "@/lib/local-store/listings";
 import type { Listing } from "@/types/listing";
 import { CORE_EVIDENCE_FIELDS, EVIDENCE_LEVELS, type CoreEvidenceField, type ListingResearchRecord } from "@/types/listing-research";
 
-function evidence(listing: Listing, record?: ListingResearchRecord | null) {
-  return deriveFieldEvidence(listing, record, getListingViewingRecord(listing.id), getListingContractReview(listing.id));
+function study(listing: Listing, record?: ListingResearchRecord | null) {
+  const viewing = getListingViewingRecord(listing.id);
+  const review = getListingContractReview(listing.id);
+  const fields = deriveFieldEvidence(listing, record, viewing, review);
+  const gaps = detectUnverifiedGaps({ listing, research: record, viewing, review, evidence: fields });
+  return { fields, gaps };
 }
 
 function spreadText(range: ChannelSpread) {
@@ -26,8 +36,13 @@ export function comparisonResearch(all: Listing[], selected: Listing[]) {
     const record = records.find(item => item.listingId === listing.id);
     const change = record?.priceAndClaimHistory?.at(-1);
     const spread = spreads.get(listing.id);
+    const { fields, gaps } = study(listing, record);
+    const ai = record?.precheckAnnotations?.filter(n => n.source === "external-ai");
     return [listing.id, {
-      progress: research.progress(verifiedCount(evidence(listing, record))),
+      progress: research.progress(verifiedCount(fields)),
+      highCount: gaps.filter(g => g.severity === "P0").length,
+      aiCount: ai?.length ?? 0,
+      latest: ai?.at(-1)?.title,
       change: change ? describeClaimChange(change).join(" · ") : undefined,
       spread: spread && spreadText(spread),
     }];
@@ -36,11 +51,13 @@ export function comparisonResearch(all: Listing[], selected: Listing[]) {
 
 export function ListingResearchPanel({ listing, record }: { listing: Listing; record: ListingResearchRecord | null }) {
   const [error, setError] = useState(false);
-  const fields = evidence(listing, record);
+  const { fields, gaps } = study(listing, record);
   const count = verifiedCount(fields);
   const spread = computeCommunityChannelSpreads(loadLocalListings()).get(listing.id);
   const changes = record?.priceAndClaimHistory?.slice().reverse();
-  const clues = record?.precheckAnnotations;
+  const clues = record?.precheckAnnotations?.filter(n => n.source !== "external-ai");
+  const cards = record?.precheckAnnotations?.filter(n => n.source === "external-ai");
+  const questions = new Set(getListingContractChecklist(listing.id).map(item => item.text));
   function adjust(field: CoreEvidenceField, value: string) {
     const current = getListingResearch(listing.id);
     const fieldEvidence = { ...current?.fieldEvidence };
@@ -63,6 +80,13 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
         <span key={key} className={"h-1.5 flex-1 rounded-full " + (i < count ? "bg-emerald-700" : "bg-stone-200")} />)}</div>
       <p className="hf-muted mt-3 text-sm leading-6">{research.hint}</p>
     </div>
+    <GapList gaps={gaps} />
+    {!!cards?.length && <section id="detail-ai" className="space-y-3">
+      <h3 className="text-lg font-semibold">{patch.external} · {cards.length}</h3>
+      <p className="hf-muted text-sm">{ui.hint}</p>
+      {cards.map(card => <AiCard key={card.id} listingId={listing.id} card={card}
+        adopted={questions.has(safeQuestion(card.suggestedQuestion || card.title))} />)}
+    </section>}
     {error && <p role="alert" className="text-red-800">{research.failed}</p>}
     <div className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
       {fields.map(({ field, manual, level, automatic }) => <div key={field}
@@ -97,4 +121,73 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
       </div>)}
     </div>}
   </section>;
+}
+
+function GapList({ gaps }: { gaps: UnverifiedGap[] }) {
+  return <section id="detail-gaps" className="space-y-3">
+    <h3 className="text-lg font-semibold">{ui.gaps}</h3>
+    {!gaps.length && <p className="hf-muted text-sm">{ui.clear}</p>}
+    <div className="grid gap-4 lg:grid-cols-2">
+      {(["P0", "P1"] as const).map(priority => {
+        const group = gaps.filter(gap => gap.severity === priority);
+        if (!group.length) return null;
+        return <section key={priority} className="rounded-xl bg-stone-50 px-4 py-3" data-priority={priority}>
+          <h4 className={"mb-1 text-sm font-semibold " + (priority === "P0" ? "text-red-800" : "text-amber-800")}>
+            {ui.priority[priority]} · {ui.items(group.length)}
+          </h4>
+          {group.map(gap => <details className="border-t border-stone-200 text-sm leading-6" key={gap.id}>
+            <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{gap.title}</summary>
+            <p className="hf-muted">{gap.reason}</p>
+            <p className="mt-1 pb-3">{gap.suggestedAction}</p>
+          </details>)}
+        </section>;
+      })}
+    </div>
+  </section>;
+}
+
+function AiCard({ listingId, card, adopted }: { listingId: string; card: PrecheckAnnotation; adopted: boolean }) {
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+  function perform(action: () => void) {
+    try { action(); setFailed(false); }
+    catch { setFailed(true); }
+  }
+  return <article className="rounded-xl border border-stone-200 p-4 text-sm leading-6">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <strong className={card.severity === "risk" ? "text-red-800" : "text-emerald-800"}>
+          {patch.kind[card.kind ?? "clue"]}
+        </strong>
+        <span className="hf-muted">{card.modelLabel || patch.external}</span>
+        <time className="hf-muted" dateTime={card.createdAt}>{card.createdAt.slice(0, 10)}</time>
+      </div>
+      <button type="button" className="min-h-11 min-w-11 font-medium underline" aria-expanded={!card.collapsed}
+        onClick={() => perform(() => togglePrecheckAnnotationCollapsed(listingId, card.id, !card.collapsed))}>
+        {card.collapsed ? ui.expand : ui.fold}
+      </button>
+    </div>
+    <h4 className="font-semibold">{card.title}</h4>
+    {!card.collapsed && <>
+      <p className="whitespace-pre-line">{card.detail}</p>
+      {card.suggestedQuestion && <p className="my-2 border-l-2 border-lime-700 pl-3">{card.suggestedQuestion}</p>}
+      {!!card.references?.length && <details className="hf-muted">
+        <summary className="min-h-11 cursor-pointer py-2.5">{ui.sources}</summary>
+        <ul>{card.references.map((ref, index) => <li key={index}>{ref}</li>)}</ul>
+      </details>}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" className="hf-button min-h-11" disabled={adopted}
+          onClick={() => perform(() => adoptAiQuestion(listingId, card.id))}>{adopted ? ui.adopted : ui.adopt}</button>
+        {!confirming && <button type="button" className="min-h-11 min-w-11 text-red-800"
+          onClick={() => setConfirming(true)}>{ui.remove}</button>}
+      </div>
+      {confirming && <div className="mt-2 flex flex-wrap items-center gap-2">
+        <p>{ui.removeHint}</p>
+        <button type="button" className="hf-button" onClick={() => setConfirming(false)}>{ui.cancel}</button>
+        <button type="button" className="hf-button hf-button-danger"
+          onClick={() => perform(() => deletePrecheckAnnotation(listingId, card.id))}>{ui.confirm}</button>
+      </div>}
+    </>}
+    {failed && <p className="hf-error" role="alert">{research.failed}</p>}
+  </article>;
 }

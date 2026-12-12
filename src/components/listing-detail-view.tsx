@@ -1,5 +1,7 @@
 "use client";
 
+import { AiDecisionBridge } from "./ai-decision-bridge-modal";
+
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { getLeaseHandover } from "@/lib/local-store/lease-handovers";
 import { computeLeaseEndDate } from "@/lib/handover/lease-calendar";
@@ -361,6 +363,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       <button className="hf-button min-h-11" type="button" aria-expanded={editing} onClick={() => {
         window.location.hash = "detail-overview"; setEditing(!editing);
       }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
+      <AiDecisionBridge mode="detail" initialIds={[listing.id]} />
       <QuickTempListingModal sourceListing={listing} />
       <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
     </div>

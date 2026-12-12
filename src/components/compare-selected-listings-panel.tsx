@@ -1,5 +1,7 @@
 "use client";
 
+import { AiDecisionBridge } from "./ai-decision-bridge-modal";
+
 import { KeyTag } from "@/components/ui/key-tag";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { prepareComparePickerListings } from "@/lib/portfolio/scale-helpers";
@@ -285,7 +287,8 @@ export function CompareSelectedListingsPanel({
       </div>
     </form>
   ) : <Link className="hf-button" href="/portfolio/new">{uiCopy.emptyTitle}</Link>;
-  if (comparisonModels.length < 2 || selectedIds.length > 4) return picker;
+  const ask = listings.length > 0 && <AiDecisionBridge mode="compare" initialIds={picked} />;
+  if (comparisonModels.length < 2 || selectedIds.length > 4) return <>{picker}<div className="mt-4">{ask}</div></>;
 
   return (
     <section className="min-w-0">
@@ -315,6 +318,7 @@ export function CompareSelectedListingsPanel({
       </div>
 
       <div className="my-4 flex flex-wrap gap-2">
+        {ask}
         <button type="button" className="hf-button min-h-11" disabled={rendering} onClick={async () => {
           setRendering(true);
           try { downloadShareBlob(await renderComparisonShareImage(comparisonModels, tags), "housefolio-compare.png"); }
