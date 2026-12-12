@@ -7,8 +7,8 @@ export type ListingNote = {
 
 export type ListingSubjectiveRatings = {
   listingId: string;
-  light: number;
-  quiet: number;
-  decoration: number;
+  light?: number;
+  quiet?: number;
+  decoration?: number;
   updatedAt: string;
 };

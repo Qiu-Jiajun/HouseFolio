@@ -1,14 +1,26 @@
 "use client";
+import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
+import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { FormEvent, useEffect, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { ListingInspectionChecklist } from "./listing-inspection-checklist";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import type { InspectionChecks } from "@/lib/viewing/inspection-checklist";
+import { localViewingCopy, localEditCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
-  getListingViewingRecord,
-  saveListingViewingRecord,
+  getListingViewingRecord, contactLimits, extractTelHref,
+
 } from "@/lib/local-store/listing-viewing-records";
+
+import { isListingViewed, updateViewingState } from "@/lib/local-store/viewing-state";
+import { findClientListingById } from "@/lib/local-store/listing-lookup";
+import type { ListingStatus } from "@/types/listing";
 
 type ListingViewingRecordPanelProps = {
   listingId: string;
+  status: ListingStatus;
 };
 
 const copy = zhCN.listingViewingRecordPanel;
@@ -56,9 +68,31 @@ function RatingSelect({
   );
 }
 
+export function contactDraft(record: ReturnType<typeof getListingViewingRecord>) {
+  return { contactName: record?.contactName ?? "", contactChannel: record?.contactChannel ?? "", verbalPromises: record?.verbalPromises ?? "" };
+}
+export function ViewingContactFields({ value, onChange }: {
+  value: ReturnType<typeof contactDraft>; onChange: (next: ReturnType<typeof contactDraft>) => void;
+}) {
+  const phone = extractTelHref(value.contactChannel);
+  return <fieldset className="space-y-3 rounded-2xl border p-4"><legend>{localViewingCopy.title}</legend>
+    <p className="font-semibold">{localViewingCopy.privacy}</p>
+    {(Object.keys(contactLimits) as (keyof typeof contactLimits)[]).map(key => {
+      const props = { value: value[key], maxLength: contactLimits[key], className: "hf-field",
+        onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ ...value, [key]: e.target.value }) };
+      return <label key={key} className="block">{localViewingCopy.labels[key]}
+        {key === "verbalPromises" ? <textarea rows={3} {...props} /> : <input {...props} />}</label>;
+    })}
+    {phone && <a href={phone} className="hf-button min-h-11">{localViewingCopy.call}</a>}
+  </fieldset>;
+}
 export function ListingViewingRecordPanel({
-  listingId,
+  listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const [air,setAir] = useState<FormaldehydeChecks>({});
+  const [shared,setShared] = useState<SharedHousingChecks>({});
+  const [contacts, setContacts] = useState(() => contactDraft(null));
+  const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
   const [preVisitMemo, setPreVisitMemo] = useState("");
@@ -66,49 +100,88 @@ export function ListingViewingRecordPanel({
   const [plannedViewingAt, setPlannedViewingAt] = useState("");
   const [viewedAt, setViewedAt] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
+  function version() {
+    return JSON.stringify([findClientListingById(listingId)?.status, getListingViewingRecord(listingId)]);
+  }
+  function hydrate() {
+      const record = getListingViewingRecord(listingId);
+
+      setAir(record?.formaldehydeChecks ?? {}); setShared(record?.sharedHousingChecks ?? {});
+      setContacts(contactDraft(record));
+      setInspectionChecks(record?.inspectionChecks ?? {});
+      setExpectedRating(record?.expectedRating?.toString() ?? "");
+      setOverallRating(record?.overallRating?.toString() ?? "");
+      setPreVisitMemo(record?.preVisitMemo ?? "");
+      setPostVisitImpression(record?.postVisitImpression ?? "");
+      setPlannedViewingAt(record?.plannedViewingAt ?? "");
+      setViewedAt(record?.viewedAt ?? "");
+      setSavedMessage("");
+  }
+  const editor = useLocalEditor(version, hydrate);
+  const { reset } = editor;
   useEffect(() => {
-    const record = getListingViewingRecord(listingId);
+    const timer = window.setTimeout(() => { hydrate(); reset(version()); }, 0);
+    return () => window.clearTimeout(timer);
+    // Reload on navigation. Same-listing changes use the editor subscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, reset]);
 
-    setExpectedRating(record?.expectedRating?.toString() ?? "");
-    setOverallRating(record?.overallRating?.toString() ?? "");
-    setPreVisitMemo(record?.preVisitMemo ?? "");
-    setPostVisitImpression(record?.postVisitImpression ?? "");
-    setPlannedViewingAt(record?.plannedViewingAt ?? "");
-    setViewedAt(record?.viewedAt ?? "");
-    setSavedMessage("");
-  }, [listingId]);
+  function save(force = false) {
+    if (!editor.canSave(force)) return;
 
-  function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    saveListingViewingRecord({
-      listingId,
-      expectedRating: toOptionalRating(expectedRating),
-      overallRating: toOptionalRating(overallRating),
-      preVisitMemo: preVisitMemo.trim() || undefined,
-      postVisitImpression: postVisitImpression.trim() || undefined,
-      plannedViewingAt: plannedViewingAt || undefined,
-      viewedAt: viewedAt || undefined,
-    });
-
-    setSavedMessage(copy.savedMessage);
+    setSaveError("");
+    try {
+      const previous = getListingViewingRecord(listingId);
+      updateViewingState({ id: listingId, status }, status, {
+        ...contacts, inspectionChecks, formaldehydeChecks: air, sharedHousingChecks: shared,
+        expectedRating: toOptionalRating(expectedRating),
+        overallRating: toOptionalRating(overallRating),
+        preVisitMemo: preVisitMemo.trim() || undefined,
+        postVisitImpression: postVisitImpression.trim() || undefined,
+        plannedViewingAt: plannedViewingAt || undefined,
+        viewedAt: viewedAt || undefined,
+      }, Boolean(previous?.viewedAt && !viewedAt));
+      editor.reset(version());
+      setSavedMessage(copy.savedMessage);
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <h2 className="text-2xl font-semibold text-white">{copy.title}</h2>
+    <section
+      className="hf-panel"
+      onChange={() => {
+        editor.markDirty();
+        setSavedMessage("");
+        setSaveError("");
+      }}
+    >
+      <h2 className="text-xl font-semibold text-[#28291e]">{copy.title}</h2>
       <p className="mt-2 text-sm leading-6 text-slate-400">
         {copy.description}
       </p>
 
+      {saveError ? (
+        <p role="alert" className="hf-error mt-4">
+          {saveError}
+        </p>
+      ) : null}
       {savedMessage ? (
-        <div className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {savedMessage}
         </div>
       ) : null}
 
-      <form onSubmit={handleSave} className="mt-6 space-y-5">
+      {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => save(true)} />}
+      {!viewedAt && isListingViewed(status, getListingViewingRecord(listingId)) && <p>{localEditCopy.unknownVisit}</p>}
+      <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); save(); }} className="mt-6 space-y-5">
         <div className="grid gap-5 md:grid-cols-2">
           <RatingSelect
             label={copy.fields.expectedRating}
@@ -135,9 +208,7 @@ export function ListingViewingRecordPanel({
         </label>
 
         <label className="block">
-          <span className="text-sm text-slate-300">
-            {copy.fields.viewedAt}
-          </span>
+          <span className="text-sm text-slate-300">{copy.fields.viewedAt}</span>
           <input
             type="datetime-local"
             value={viewedAt}
@@ -171,6 +242,13 @@ export function ListingViewingRecordPanel({
             className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm leading-6 text-white outline-none focus:border-slate-400"
           />
         </label>
+
+        <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
+            <SharedHousingCard defaultOpen={findClientListingById(listingId)?.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
+            <AntiDepositPressureCard />
+            <ViewingContactFields value={contacts} onChange={setContacts} />
+        <InspectionLauncher listingId={listingId} title={findClientListingById(listingId)?.title ?? ""} />
+        <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
         <button
           type="submit"

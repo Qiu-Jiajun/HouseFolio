@@ -24,21 +24,16 @@ export function CompareExplanationPanel({
   const hasRiskFlags = hasAnyRiskFlags(models);
 
   return (
-    <section className="mt-6 rounded-[2rem] border border-neutral-200 bg-neutral-50 p-6 shadow-sm">
-      <div className="max-w-3xl">
-        <p className="text-sm font-medium text-neutral-500">
-          {compareExplanationCopy.badge}
-        </p>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-neutral-950">
-          {compareExplanationCopy.title}
-        </h2>
-        <p className="mt-3 text-base leading-7 text-neutral-600">
-          {compareExplanationCopy.description}
-        </p>
-      </div>
+    <details className="hf-panel mt-6">
+      <summary className="cursor-pointer text-lg font-semibold">
+        {compareExplanationCopy.title}
+      </summary>
+      <p className="hf-muted mt-3 text-sm leading-7">
+        {compareExplanationCopy.description}
+      </p>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <article className="rounded-3xl border border-neutral-200 bg-white p-5">
+        <article className="py-3">
           <h3 className="text-base font-semibold text-neutral-950">
             {compareExplanationCopy.sections.tradeoff.title}
           </h3>
@@ -47,7 +42,7 @@ export function CompareExplanationPanel({
           </p>
         </article>
 
-        <article className="rounded-3xl border border-neutral-200 bg-white p-5">
+        <article className="py-3">
           <h3 className="text-base font-semibold text-neutral-950">
             {compareExplanationCopy.sections.commute.title}
           </h3>
@@ -56,7 +51,7 @@ export function CompareExplanationPanel({
           </p>
         </article>
 
-        <article className="rounded-3xl border border-neutral-200 bg-white p-5">
+        <article className="py-3">
           <h3 className="text-base font-semibold text-neutral-950">
             {compareExplanationCopy.sections.confidence.title}
           </h3>
@@ -67,7 +62,7 @@ export function CompareExplanationPanel({
           </p>
         </article>
 
-        <article className="rounded-3xl border border-neutral-200 bg-white p-5">
+        <article className="py-3">
           <h3 className="text-base font-semibold text-neutral-950">
             {compareExplanationCopy.sections.checklist.title}
           </h3>
@@ -87,6 +82,6 @@ export function CompareExplanationPanel({
       <p className="mt-5 rounded-2xl bg-white px-4 py-3 text-sm leading-6 text-neutral-500">
         {compareExplanationCopy.disclaimer}
       </p>
-    </section>
+    </details>
   );
 }

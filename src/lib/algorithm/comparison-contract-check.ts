@@ -57,6 +57,11 @@ type ForbiddenComparisonModelKeys =
   | "unitNumber";
 
 type AllowedComparisonModelKeys =
+  | "netOutOfPocketMonthly" | "fullInitialCashflow" | "formaldehydeRisk" | "registrationSupport"
+  | "commuteWalkingMeters" | "monthlyTransitFare" | "allInMonthlyCost"
+  | "inspectionSummary"
+  | "vetoReasons" | "anchorSummary" | "commuteBasis"
+  | "effectiveMonthlyCost" | "initialCashflow" | "rentPerSqm" | "conditions" | "overallRating" | "postVisitImpression"
   | "listingId"
   | "title"
   | "rentMonthly"
@@ -64,6 +69,7 @@ type AllowedComparisonModelKeys =
   | "layout"
   | "district"
   | "areaLabel"
+  | "localAddressHint"
   | "status"
   | "sourcePlatform"
   | "sourceUrl"
@@ -151,6 +157,7 @@ const allRiskFlags = [
   "highRent",
   "lowArea",
   "longCommute",
+  "commercialUtilities",
 ] as const satisfies readonly ComparisonRiskFlag[];
 
 type RiskFlagCoverage = AssertTrue<

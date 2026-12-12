@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { zhCN } from "@/content/zh-cn";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { archiveCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
   clearAllListingPhotos,
   getListingPhotoStorageSummary,
@@ -32,11 +33,10 @@ export function SettingsPhotoDataPanel() {
   const [errorMessage, setErrorMessage] = useState("");
 
   async function refreshPhotoSummary() {
-    setErrorMessage("");
-
     try {
       const nextSummary = await getListingPhotoStorageSummary();
       setSummary(nextSummary);
+      setErrorMessage("");
     } catch {
       setErrorMessage(zhCN.settingsPhotoDataPanel.states.loadFailed);
       setSummary(null);
@@ -46,7 +46,9 @@ export function SettingsPhotoDataPanel() {
   }
 
   useEffect(() => {
-    void refreshPhotoSummary();
+    const hydration = window.setTimeout(() => void refreshPhotoSummary(), 0);
+    const off = subscribeToListingChanges(() => { void refreshPhotoSummary(); });
+    return () => { window.clearTimeout(hydration); off(); };
   }, []);
 
   async function confirmClearAllPhotos() {
@@ -67,7 +69,7 @@ export function SettingsPhotoDataPanel() {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <section id="photos" className="hf-panel scroll-mt-20">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">
@@ -90,17 +92,6 @@ export function SettingsPhotoDataPanel() {
             className="rounded-full border border-slate-700 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-slate-800"
           >
             {zhCN.settingsPhotoDataPanel.actions.refresh}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsClearDialogOpen(true)}
-            disabled={isClearing}
-            className="rounded-full border border-red-900 px-5 py-3 text-sm font-medium text-red-200 hover:bg-red-950 disabled:cursor-not-allowed disabled:text-red-900"
-          >
-            {isClearing
-              ? zhCN.settingsPhotoDataPanel.actions.clearing
-              : zhCN.settingsPhotoDataPanel.actions.clearAll}
           </button>
         </div>
       </div>
@@ -129,7 +120,7 @@ export function SettingsPhotoDataPanel() {
             {zhCN.settingsPhotoDataPanel.metrics.photoCount}
           </p>
           <p className="mt-2 text-2xl font-semibold text-white">
-            {isLoaded && summary ? summary.photoCount : zhCN.common.pending}
+            {isLoaded && summary ? summary.photoCount : uiCopy.loading}
           </p>
         </div>
 
@@ -140,7 +131,7 @@ export function SettingsPhotoDataPanel() {
           <p className="mt-2 text-2xl font-semibold text-white">
             {isLoaded && summary
               ? formatBytes(summary.totalSizeBytes)
-              : zhCN.common.pending}
+              : uiCopy.loading}
           </p>
         </div>
 
@@ -160,11 +151,24 @@ export function SettingsPhotoDataPanel() {
           <li>{zhCN.settingsPhotoDataPanel.notices.noCloudSync}</li>
           <li>{zhCN.settingsPhotoDataPanel.notices.noAi}</li>
           <li>{zhCN.settingsPhotoDataPanel.notices.browserDataWarning}</li>
-          <li>{zhCN.settingsPhotoDataPanel.notices.backupLater}</li>
+          <li><a className="inline-flex min-h-11 items-center underline" href="#backup">{archiveCopy.zipLink}</a></li>
           <li>{zhCN.settingsPhotoDataPanel.notices.clearScope}</li>
         </ul>
       </div>
 
+      <div className="mt-6 border-t border-[#d7b7ae] pt-5">
+        <p className="hf-muted mb-3 text-sm">{uiCopy.dangerBody}</p>
+        <button
+          type="button"
+          onClick={() => setIsClearDialogOpen(true)}
+          disabled={isClearing}
+          className="rounded-full border border-red-900 px-5 py-3 text-sm font-medium text-red-200 hover:bg-red-950 disabled:cursor-not-allowed disabled:text-red-900"
+        >
+          {isClearing
+            ? zhCN.settingsPhotoDataPanel.actions.clearing
+            : zhCN.settingsPhotoDataPanel.actions.clearAll}
+        </button>
+      </div>
       <ConfirmDialog
         isOpen={isClearDialogOpen}
         isPending={isClearing}

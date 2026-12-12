@@ -1,0 +1,25 @@
+{
+  "loading": "Production HTML has busy skeleton before hydration",
+  "cards": {
+    "count": 15,
+    "fullCardHit": "/portfolio/m1-l16",
+    "maxWarnings": 1,
+    "more": true,
+    "maxTerms": 3,
+    "nested": false,
+    "scoreTitle": true,
+    "equalCost": "签约首笔约 ¥27,200",
+    "multi": "最长一方通勤 · 公司 22分钟 / 学校 41分钟",
+    "commuteTitle": "本地通勤结果",
+    "commuteIcons": 0
+  },
+  "observedPerformance": {
+    "lcpMs": 96,
+    "cls": 0
+  },
+  "viewing": {
+    "systemScore": false,
+    "userRatings": true
+  },
+  "missing": "户型待补充\n待约看\n待补全\n999\n资料待补的测试房源\n\n位置待补充\n\n租金待补充\n\n通勤参考 · 通勤待补充\n\n面积待补充\n户型待补充\n参考分 待补充\n\n期待值 待补充\n比较"
+}

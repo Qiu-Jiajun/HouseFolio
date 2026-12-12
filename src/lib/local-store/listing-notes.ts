@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type {
   ListingNote,
   ListingSubjectiveRatings,
@@ -31,6 +32,7 @@ function saveAllNotes(notes: ListingNote[]) {
   }
 
   window.localStorage.setItem(LOCAL_NOTES_KEY, JSON.stringify(notes));
+  notifyListingChange();
 }
 
 export function loadListingNotes(listingId: string): ListingNote[] {
@@ -77,6 +79,7 @@ function saveAllRatings(ratings: ListingSubjectiveRatings[]) {
   }
 
   window.localStorage.setItem(LOCAL_RATINGS_KEY, JSON.stringify(ratings));
+  notifyListingChange();
 }
 
 export function loadListingRatings(

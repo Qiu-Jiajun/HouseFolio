@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { LocationMapPicker } from "@/components/location-map-picker";
 import {
@@ -12,6 +13,7 @@ import {
   locationMapPickerCopy,
   locationMapPrivacyCopy,
   zhCN,
+  uiCopy,
 } from "@/content/zh-cn";
 import {
   addWorkLocation,
@@ -28,16 +30,17 @@ export function WorkLocationSettingsPanel() {
   const [workLocations, setWorkLocations] = useState<WorkLocation[]>([]);
   const [name, setName] = useState("");
   const [addressHint, setAddressHint] = useState("");
+  const [locationRef, setLocationRef] = useState<WorkLocation["locationRef"]>();
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [locationPendingDeletion, setLocationPendingDeletion] =
     useState<WorkLocation | null>(null);
-  const [isLocationMapPickerOpen, setIsLocationMapPickerOpen] =
-    useState(false);
+  const [isLocationMapPickerOpen, setIsLocationMapPickerOpen] = useState(false);
   const locationMapTriggerRef = useRef<HTMLButtonElement>(null);
 
-  function handleLocationSelect(suggestion: LocationSelection) {
+  function handleLocationSelect(suggestion: LocationSelection & Pick<WorkLocation, "locationRef">) {
+    setLocationRef(suggestion.locationRef);
     setAddressHint(formatSuggestionValue(suggestion));
   }
 
@@ -53,9 +56,12 @@ export function WorkLocationSettingsPanel() {
   }
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(refreshWorkLocations, 0);
-
-    return () => window.clearTimeout(timeoutId);
+    const hydration = window.setTimeout(refreshWorkLocations, 0);
+    const unsubscribe = subscribeToListingChanges(refreshWorkLocations);
+    return () => {
+      window.clearTimeout(hydration);
+      unsubscribe();
+    };
   }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -73,17 +79,23 @@ export function WorkLocationSettingsPanel() {
       return;
     }
 
-    addWorkLocation({
-      name: name.trim(),
-      addressHint: addressHint.trim(),
-      note: note.trim() || undefined,
-    });
+    try {
+      addWorkLocation({
+        name: name.trim(),
+        addressHint: addressHint.trim(),
+        locationRef,
+        note: note.trim() || undefined,
+      });
 
-    setName("");
-    setAddressHint("");
-    setNote("");
-    refreshWorkLocations();
-    setMessage(zhCN.workLocationSettingsPanel.savedMessage);
+      setLocationRef(undefined);
+      setName("");
+      setAddressHint("");
+      setNote("");
+
+      setMessage(zhCN.workLocationSettingsPanel.savedMessage);
+    } catch {
+      setError(uiCopy.saveError);
+    }
   }
 
   function confirmDelete() {
@@ -93,11 +105,11 @@ export function WorkLocationSettingsPanel() {
 
     deleteWorkLocation(locationPendingDeletion.id);
     setLocationPendingDeletion(null);
-    refreshWorkLocations();
+
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <section id="anchors" className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900 p-6">
       <div className="mb-6">
         <h2 className="text-2xl font-semibold text-white">
           {zhCN.workLocationSettingsPanel.title}
@@ -117,7 +129,10 @@ export function WorkLocationSettingsPanel() {
       </div>
 
       {message ? (
-        <div className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mb-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {message}
         </div>
       ) : null}
@@ -131,7 +146,11 @@ export function WorkLocationSettingsPanel() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
+      <form
+        onSubmit={handleSubmit}
+        onChange={() => setMessage("")}
+        className="grid gap-5 md:grid-cols-2"
+      >
         <label className="block">
           <span className="text-sm text-slate-300">
             {zhCN.workLocationSettingsPanel.form.name.label}
@@ -154,7 +173,7 @@ export function WorkLocationSettingsPanel() {
           <LocationSuggestionInput
             id="work-location-address-hint"
             value={addressHint}
-            onValueChange={setAddressHint}
+            onValueChange={value => { setAddressHint(value); setLocationRef(undefined); }}
             onSuggestionSelect={handleLocationSelect}
             placeholder={
               zhCN.workLocationSettingsPanel.form.addressHint.placeholder
@@ -232,7 +251,7 @@ export function WorkLocationSettingsPanel() {
                   <button
                     type="button"
                     onClick={() => setLocationPendingDeletion(workLocation)}
-                    className="rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
+                    className="min-h-11 rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
                   >
                     {zhCN.workLocationSettingsPanel.cards.delete}
                   </button>
@@ -251,7 +270,7 @@ export function WorkLocationSettingsPanel() {
 
                 <p className="mt-4 text-xs text-slate-600">
                   {zhCN.workLocationSettingsPanel.cards.createdAt}:{" "}
-                  {new Date(workLocation.createdAt).toLocaleString("zh-CN")}
+                  {workLocation.createdAt ? new Date(workLocation.createdAt).toLocaleString("zh-CN") : "未记录时间"}
                 </p>
               </article>
             ))}

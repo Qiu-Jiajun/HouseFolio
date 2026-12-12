@@ -1,3 +1,12 @@
+import { aggregateCommute, getAggregatedTransitDetails } from "@/lib/algorithm/commute-aggregation";
+import { evaluateListingVeto } from "@/lib/algorithm/veto";
+import { sortVetoReasons } from "@/lib/keytag/veto-order";
+import { decisionLabels, zhCN } from "@/content/zh-cn";
+import { getUserPreferences } from "./user-preferences";
+import { loadWorkLocations } from "./work-locations";
+import { calculateListingRealCost } from "@/lib/algorithm/cost";
+import { attachComparisonSignals, buildComparisonInput } from "@/lib/algorithm/comparison";
+import { getListingPhotos } from "@/lib/storage/photos";
 import type { Listing } from "@/types/listing";
 import type { ListingSubjectiveRatings } from "@/types/listing-note";
 import type { ScoreBreakdown, ScoreInput } from "@/lib/algorithm/score";
@@ -5,8 +14,9 @@ import {
   calculatePortfolioScores,
   getScoreByListingId,
 } from "@/lib/algorithm/score";
+import { getListingViewingRecord } from "./listing-viewing-records";
 import { loadLocalListings } from "@/lib/local-store/listings";
-import { loadListingRatings } from "@/lib/local-store/listing-notes";
+import { loadListingNotes, loadListingRatings } from "@/lib/local-store/listing-notes";
 import { applyListingStatusOverrides } from "@/lib/local-store/listing-status";
 import { getCommuteResultsForListing } from "@/lib/local-store/commute-results";
 
@@ -14,53 +24,40 @@ function getBaseClientListings(): Listing[] {
   return applyListingStatusOverrides(loadLocalListings());
 }
 
-function getSubjectiveAverageScore(
-  ratings: ListingSubjectiveRatings | null
+export function getSubjectiveAverageScore(
+  ratings: Pick<ListingSubjectiveRatings, "light" | "quiet" | "decoration"> | null
 ): number | null {
   if (!ratings) {
     return null;
   }
 
-  return (ratings.light + ratings.quiet + ratings.decoration) / 3;
-}
-
-function getCachedTransitCommuteMinutes(listingId: string): number | null {
-  const transitResults = getCommuteResultsForListing(listingId).filter(
-    (result) =>
-      result.mode === "transit" &&
-      typeof result.durationMinutes === "number" &&
-      !Number.isNaN(result.durationMinutes)
-  );
-
-  if (transitResults.length === 0) {
-    return null;
-  }
-
-  const shortestTransitMinutes = Math.min(
-    ...transitResults.map((result) => result.durationMinutes)
-  );
-
-  return Math.round(shortestTransitMinutes);
+  const values = [ratings.light, ratings.quiet, ratings.decoration]
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
-  return listings.map((listing) => {
-    const cachedTransitCommuteMinutes = getCachedTransitCommuteMinutes(
-      listing.id
-    );
-
-    if (cachedTransitCommuteMinutes === null) {
-      return {
-        ...listing,
-        commuteSource:
-          typeof listing.commuteMinutes === "number" ? "listing" : undefined,
-      };
-    }
-
+  const preferences = getUserPreferences();
+  const workLocations = loadWorkLocations();
+  return listings.map(listing => {
+    const aggregate = aggregateCommute(getCommuteResultsForListing(listing.id), workLocations, preferences);
+    const fallback = aggregate.mode === "single_primary" ? listing.commuteMinutes : undefined;
+    const minutes = aggregate.minutes ?? fallback;
+    const parts = aggregate.anchors.map(a => `${a.anchorName} ${a.durationMinutes} ${zhCN.common.minute}`);
+    const anchorSummary = aggregate.mode === "dual_sum" && aggregate.minutes !== undefined
+      ? decisionLabels.dualSum(parts[0], parts[1], aggregate.minutes)
+      : parts.length >= 2 ? parts.join(" / ") : undefined;
+    const veto = evaluateListingVeto(listing, preferences, { ...aggregate, minutes });
     return {
-      ...listing,
-      commuteMinutes: cachedTransitCommuteMinutes,
-      commuteSource: "cachedTransit",
+      ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? fallback,
+      commuteSource: aggregate.minutes !== undefined ? "cachedTransit" : fallback !== undefined ? "listing" : undefined,
+      transitDetails: getAggregatedTransitDetails(aggregate),
+      anchorSummary,
+      commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
+      // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
+      vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
+      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "commute" && aggregate.mode === "dual_sum"
+        ? decisionLabels.dualSumCommute(r.excess ?? 0) : r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });
 }
@@ -75,15 +72,16 @@ function toScoreInput(listing: Listing): ScoreInput {
   return {
     id: listing.id,
     rent: listing.rent,
+    effectiveMonthlyCost: calculateListingRealCost(listing)?.effectiveMonthlyCost,
     area: listing.area,
-    commuteMinutes: listing.commuteMinutes ?? null,
+    commuteMinutes: listing.scoreCommuteMinutes ?? null,
     lifeCircleScore: listing.lifeCircleScore ?? null,
     subjectiveAverageScore: getSubjectiveAverageScore(ratings),
   };
 }
 
 function getPortfolioScoreBreakdowns(listings: Listing[]): ScoreBreakdown[] {
-  const scoreInputs = listings.map(toScoreInput);
+  const scoreInputs = listings.filter(item => item.rent !== undefined || item.area !== undefined || item.commuteMinutes !== undefined).map(toScoreInput);
   return calculatePortfolioScores(scoreInputs);
 }
 
@@ -95,9 +93,14 @@ function attachReferenceScores(listings: Listing[]): Listing[] {
 
     return {
       ...listing,
-      compositeScore: score?.totalScore ?? listing.compositeScore,
+      compositeScore: score?.totalScore,
     };
   });
+}
+
+export function getViewingDrawerVersion(id: string): string {
+  const listing = getBaseClientListings().find(item => item.id === id);
+  return JSON.stringify([listing?.status, getListingViewingRecord(id)]);
 }
 
 export function getAllClientListings(): Listing[] {
@@ -115,4 +118,23 @@ export function findClientListingScoreById(
   const scores = getPortfolioScoreBreakdowns(listings);
 
   return getScoreByListingId(scores, id);
+}
+
+export async function getComparisonModels(listings: Listing[]) {
+  const preferences = getUserPreferences();
+  const scores = getPortfolioScoreBreakdowns(getClientListingsForScoring());
+  return attachComparisonSignals(await Promise.all(listings.map(async (listing) => {
+    const photos = await getListingPhotos(listing.id).catch(() => undefined);
+    return {
+      ...buildComparisonInput({
+        listing, preferences, viewing: getListingViewingRecord(listing.id) ?? undefined,
+        scoreBreakdown: getScoreByListingId(scores, listing.id),
+        commuteResults: getCommuteResultsForListing(listing.id),
+        subjectiveRatings: loadListingRatings(listing.id) ?? undefined,
+      }),
+      hasNotes: loadListingNotes(listing.id).length > 0,
+      hasPhotos: photos ? photos.length > 0 : undefined,
+      photoCount: photos?.length,
+    };
+  })));
 }

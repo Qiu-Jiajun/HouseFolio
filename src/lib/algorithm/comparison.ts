@@ -1,3 +1,10 @@
+import { calculateChinaNetCost } from "./china-finance";
+import { evaluateFormaldehydeRisk } from "@/lib/viewing/china-safety";
+import { summarizeInspection } from "@/lib/viewing/inspection-checklist";
+import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
+import { getRentalTermTags, rc2Copy } from "@/content/zh-cn";
+import { calculateAllInMonthlyCost, calculateMonthlyTransitFare, calculateListingRealCost } from "./cost";
+import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import type { StoredCommuteResult } from "@/types/commute-result";
 import type { Listing } from "@/types/listing";
@@ -24,6 +31,8 @@ export type ComparisonInput = ComparisonModel;
 
 export type BuildComparisonInputOptions = {
   listing: Listing;
+  preferences?: UserDecisionPreferences;
+  viewing?: ListingViewingRecord;
   scoreBreakdown?: ScoreBreakdown;
   commuteResults?: StoredCommuteResult[];
   subjectiveRatings?: ListingSubjectiveRatings;
@@ -36,11 +45,12 @@ function buildSubjectiveSummary(
     return undefined;
   }
 
-  return {
-    light: subjectiveRatings.light,
-    quiet: subjectiveRatings.quiet,
-    decoration: subjectiveRatings.decoration,
-  };
+  const summary: ComparisonSubjectiveSummary = {};
+  for (const key of ["light", "quiet", "decoration"] as const) {
+    const value = subjectiveRatings[key];
+    if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) summary[key] = value;
+  }
+  return Object.keys(summary).length ? summary : undefined;
 }
 
 function buildCommuteSummaries(
@@ -51,18 +61,20 @@ function buildCommuteSummaries(
     mode: result.mode,
     durationMinutes: result.durationMinutes,
     distanceMeters: result.distanceMeters,
-    summary: result.summary,
+    summary: result.summary, walkingDistanceMeters: result.walkingDistanceMeters, transferCount: result.transferCount, transitCostYuan: result.transitCostYuan,
   }));
 }
 
 function buildMissingFields({
   listing,
+  trimmedAddress,
   commuteResults,
-  subjectiveRatings,
+  hasAnySubjectiveRating,
 }: {
   listing: Listing;
+  trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
-  subjectiveRatings?: ListingSubjectiveRatings;
+  hasAnySubjectiveRating: boolean;
 }): ComparisonMissingField[] {
   const missingFields: ComparisonMissingField[] = [];
 
@@ -82,7 +94,7 @@ function buildMissingFields({
     missingFields.push("district");
   }
 
-  if (!listing.addressHint) {
+  if (!trimmedAddress) {
     missingFields.push("areaLabel");
   }
 
@@ -90,11 +102,11 @@ function buildMissingFields({
     missingFields.push("commuteMinutes");
   }
 
-  if (!listing.compositeScore) {
+  if (listing.compositeScore === undefined) {
     missingFields.push("referenceScore");
   }
 
-  if (!subjectiveRatings) {
+  if (!hasAnySubjectiveRating) {
     missingFields.push("subjectiveSummary");
   }
 
@@ -102,17 +114,32 @@ function buildMissingFields({
 }
 
 function buildRiskFlags({
+  preferences,
+  effectiveCost,
   listing,
+  trimmedAddress,
   commuteResults,
-  subjectiveRatings,
+  hasAnySubjectiveRating,
 }: {
   listing: Listing;
+  trimmedAddress: string;
   commuteResults: StoredCommuteResult[];
-  subjectiveRatings?: ListingSubjectiveRatings;
+  hasAnySubjectiveRating: boolean;
+  preferences?: BuildComparisonInputOptions["preferences"];
+  effectiveCost?: number;
 }): ComparisonRiskFlag[] {
   const riskFlags: ComparisonRiskFlag[] = [];
 
-  if (!listing.addressHint) {
+  if (listing.utilityType === "commercial") riskFlags.push("commercialUtilities");
+  if (preferences?.maxMonthlyCost !== undefined && effectiveCost !== undefined && effectiveCost > preferences.maxMonthlyCost) {
+    riskFlags.push("highRent");
+  }
+  if (listing.area !== undefined && listing.area < 20) riskFlags.push("lowArea");
+  const commute = listing.commuteMinutes ?? 0;
+  if (preferences?.maxCommuteMinutes !== undefined ? commute > preferences.maxCommuteMinutes : commute >= 60) {
+    riskFlags.push("longCommute");
+  }
+  if (!trimmedAddress) {
     riskFlags.push("missingLocation");
   }
 
@@ -120,7 +147,7 @@ function buildRiskFlags({
     riskFlags.push("missingCommute");
   }
 
-  if (!subjectiveRatings) {
+  if (!hasAnySubjectiveRating) {
     riskFlags.push("missingSubjectiveRating");
   }
 
@@ -135,11 +162,30 @@ function toComparisonScoreBreakdown(
 
 export function buildComparisonInput({
   listing,
-  scoreBreakdown,
+  scoreBreakdown, viewing, preferences,
   commuteResults = [],
   subjectiveRatings,
 }: BuildComparisonInputOptions): ComparisonInput {
+  const subjectiveSummary = buildSubjectiveSummary(subjectiveRatings);
+  const trimmedAddress = listing.addressHint?.trim() ?? "";
+  const cost = calculateListingRealCost(listing);
+  const commuteWalkingMeters = listing.transitDetails?.walkingDistanceMeters;
+  const monthlyTransitFare = calculateMonthlyTransitFare(listing.transitDetails?.transitCostYuan);
+  const deepCost = calculateChinaNetCost(listing, preferences, {monthlyTransitFare});
+  const health = evaluateFormaldehydeRisk(viewing?.formaldehydeChecks);
+  const conditions = getRentalTermTags(listing, "conditions");
+  if (listing.rentalType && listing.rentalType !== "unknown") conditions.push(rc2Copy.rentalType[listing.rentalType]);
   return {
+    netOutOfPocketMonthly: deepCost?.hasPolicyOffsets ? deepCost.netOutOfPocketMonthly : undefined,
+    fullInitialCashflow: deepCost?.fullInitialCashflow !== cost?.initialCashflow ? deepCost?.fullInitialCashflow : undefined,
+    formaldehydeRisk: health.level === "unchecked" ? undefined : health.level,
+    registrationSupport: listing.registrationSupport,
+    commuteWalkingMeters, monthlyTransitFare,
+    allInMonthlyCost: calculateAllInMonthlyCost(cost?.effectiveMonthlyCost, monthlyTransitFare),
+    inspectionSummary: summarizeInspection(viewing?.inspectionChecks),
+    vetoReasons: listing.vetoReasons, anchorSummary: listing.anchorSummary, commuteBasis: listing.commuteBasis,
+    effectiveMonthlyCost: cost?.effectiveMonthlyCost, initialCashflow: cost?.initialCashflow, rentPerSqm: cost?.rentPerSqmMonthly,
+    overallRating: viewing?.overallRating, postVisitImpression: viewing?.postVisitImpression, conditions,
     listingId: listing.id,
     title: listing.title,
 
@@ -147,7 +193,8 @@ export function buildComparisonInput({
     areaSqm: listing.area,
     layout: listing.layout,
     district: listing.district,
-    areaLabel: listing.addressHint ? "已填写地址线索" : undefined,
+    localAddressHint: trimmedAddress || undefined,
+    areaLabel: trimmedAddress ? rc2Copy.addressProvided : undefined,
     status: listing.status,
     sourcePlatform: listing.sourcePlatform,
     sourceUrl: listing.sourceUrl,
@@ -160,20 +207,20 @@ export function buildComparisonInput({
     referenceScore: listing.compositeScore,
     scoreBreakdown: toComparisonScoreBreakdown(scoreBreakdown),
 
-    subjectiveSummary: buildSubjectiveSummary(subjectiveRatings),
+    subjectiveSummary,
 
     strengths: [],
     weaknesses: [],
-    neutralFacts: [],
+    neutralFacts: cost ? [{code: "effectiveCost", level: "info", label: rc2Copy.rentFact(cost.effectiveMonthlyCost)}] : [],
     missingFields: buildMissingFields({
-      listing,
+      listing, trimmedAddress,
       commuteResults,
-      subjectiveRatings,
+      hasAnySubjectiveRating: subjectiveSummary !== undefined,
     }),
     riskFlags: buildRiskFlags({
-      listing,
+      listing, trimmedAddress, preferences, effectiveCost: cost?.effectiveMonthlyCost,
       commuteResults,
-      subjectiveRatings,
+      hasAnySubjectiveRating: subjectiveSummary !== undefined,
     }),
   };
 }
@@ -181,5 +228,21 @@ export function buildComparisonInput({
 export function buildComparisonInputs(
   options: BuildComparisonInputOptions[]
 ): ComparisonInput[] {
-  return options.map((item) => buildComparisonInput(item));
+  return attachComparisonSignals(options.map((item) => buildComparisonInput(item)));
+}
+export function attachComparisonSignals(models: ComparisonInput[]): ComparisonInput[] {
+  return models.map(model => {
+    const strengths = [...model.strengths], weaknesses = [...model.weaknesses];
+    for (const [key, lowerBetter, label] of [
+      ["effectiveMonthlyCost", true, rc2Copy.rentFact], ["areaSqm", false, rc2Copy.areaFact],
+      ["commuteMinutes", true, rc2Copy.commuteFact],
+    ] as const) {
+      const value = model[key];
+      const peers = models.flatMap(item => item[key] === undefined ? [] : [item[key]]);
+      if (value === undefined || Math.min(...peers) === Math.max(...peers)) continue;
+      if (value === (lowerBetter ? Math.min(...peers) : Math.max(...peers))) strengths.push({code:key, label:label(value), level:"positive"});
+      if (value === (lowerBetter ? Math.max(...peers) : Math.min(...peers))) weaknesses.push({code:key, label:label(value), level:"warning"});
+    }
+    return { ...model, strengths, weaknesses };
+  });
 }

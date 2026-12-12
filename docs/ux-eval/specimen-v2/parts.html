@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组件 · HouseFolio 设计样张</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+</svg>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="portfolio.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-word">HouseFolio</span></a>
+    <nav class="nav" aria-label="主导航"><a href="portfolio.html">房源</a><a href="today.html">看房</a><a href="#" aria-current="page">比较</a><a href="#">地图</a></nav>
+    <div class="search"><svg class="icon icon-sm"><use href="icons.svg#search"/></svg>搜索房源、#编号或命令<span class="kbd">Ctrl K</span></div>
+  </div>
+</header>
+<span class="specimen-note">设计样张 · 示例数据</span>
+
+<main class="page">
+  <div class="sheet">
+    <section class="panel span-12" aria-label="比较表">
+      <h3>比较 · 列头是房签，每行最优标出，差额用条形</h3>
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th class="dim"></th>
+            <th><div class="cmp-head"><span class="tag tag-sm t2">02</span><div><b>五道口 · 华清嘉园一居</b><small>优先 · 已看</small></div></div></th>
+            <th><div class="cmp-head"><span class="tag tag-sm t4">04</span><div><b>双井 · 富力城精装两居</b><small>考虑中 · 已看</small></div></div></th>
+            <th><div class="cmp-head"><span class="tag tag-sm t1">01</span><div><b>望京 · 花家地北里两居</b><small>考虑中 · 今晚约看</small></div></div></th>
+          </tr>
+        </thead>
+        <tbody class="num">
+          <tr class="cmp-group"><td colspan="4">我的看房结论</td></tr>
+          <tr><td class="dim">评分</td>
+            <td><span class="rating star"><svg class="icon"><use href="icons.svg#star"/></svg>看后 4/5</span><span class="best">最高</span></td>
+            <td><span class="rating star"><svg class="icon"><use href="icons.svg#star"/></svg>看后 3/5</span></td>
+            <td><span class="rating heart"><svg class="icon"><use href="icons.svg#heart"/></svg>期待 3/5</span> <span class="muted">（未看）</span></td></tr>
+          <tr><td class="dim">一句话</td><td>采光好，厨房小</td><td>装修新但临街吵</td><td class="muted">—</td></tr>
+          <tr class="cmp-group"><td colspan="4">钱与空间</td></tr>
+          <tr><td class="dim">月租</td>
+            <td>¥7,800 <span class="muted">+1,300</span><div class="bar" style="--c:var(--tag-2);--w:78%"></div></td>
+            <td>¥9,200 <span class="muted">+2,700</span><div class="bar" style="--c:var(--tag-4);--w:92%"></div></td>
+            <td>¥6,500<span class="best">最低</span><div class="bar" style="--c:var(--tag-1);--w:65%"></div></td></tr>
+          <tr><td class="dim">签约首笔</td><td>¥31,200</td><td>¥46,000</td><td>¥26,000<span class="best">最低</span></td></tr>
+          <tr><td class="dim">面积</td>
+            <td>48㎡<div class="bar" style="--c:var(--tag-2);--w:56%"></div></td>
+            <td>85㎡<span class="best">最大</span><div class="bar" style="--c:var(--tag-4);--w:100%"></div></td>
+            <td>72㎡<div class="bar" style="--c:var(--tag-1);--w:85%"></div></td></tr>
+          <tr><td class="dim">通勤</td>
+            <td>28 分钟</td><td>22 分钟<span class="best">最短</span></td><td>35 分钟</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel span-5" aria-label="快速筛选">
+      <h3>快速筛一遍 · 一次只决定一套</h3>
+      <div class="triage">
+        <div class="triage-card back2"><div class="cover" style="--c:var(--tag-8)"></div><div style="height:120px"></div></div>
+        <div class="triage-card back1"><div class="cover" style="--c:var(--tag-7)"></div><div style="height:120px"></div></div>
+        <div class="triage-card front">
+          <div class="cover" style="--c:var(--tag-3)"><svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg><div class="cover-type">合租主卧<small>18㎡</small></div></div>
+          <div class="card-body" style="padding-top:16px">
+            <div class="card-tag-wrap" style="top:-40px"><span class="tag t3">03</span></div>
+            <p class="card-title">梨园 · 九棵树合租主卧</p>
+            <p class="card-sub">通州 · 通勤待算</p>
+            <div class="card-rent num"><strong>¥2,600</strong><span>/月 · 低于预算 ¥3,400</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="triage-actions">
+        <button class="round" aria-label="排除"><svg class="icon"><use href="icons.svg#x"/></svg></button>
+        <button class="round" aria-label="先放着"><svg class="icon"><use href="icons.svg#pause"/></svg></button>
+        <button class="round big" aria-label="优先考虑"><svg class="icon"><use href="icons.svg#heart"/></svg></button>
+      </div>
+      <div class="keys"><span>← 排除</span><span>↓ 先放着</span><span>→ 优先</span></div>
+    </section>
+
+    <section class="panel span-7" aria-label="定下">
+      <h3>定下这一套 · 全流程唯一一次盖章</h3>
+      <div class="seal-wrap">
+        <div class="sealed"><span class="tag t2">02</span><span class="seal" aria-hidden="true">定</span></div>
+        <div class="seal-text">
+          <b>就是它了：五道口 · 华清嘉园一居</b>
+          <p>这次找房收藏 <span class="num">6</span> 套，看了 <span class="num">3</span> 套，用了 <span class="num">19</span> 天。<br>其余 5 套已归档，随时可以找回。</p>
+          <div style="display:flex;gap:8px;margin-top:14px"><a class="btn btn-primary btn-sm" href="#"><svg class="icon icon-sm"><use href="icons.svg#shield"/></svg>签约前检查合同</a><button class="btn btn-sm">导出备份</button></div>
+        </div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+      <h3>即时操作反馈</h3>
+      <div class="toast"><svg class="icon icon-sm" style="color:var(--sprout)"><use href="icons.svg#check"/></svg>已记录看房 · 今天 14:20<button><svg class="icon icon-sm"><use href="icons.svg#undo"/></svg>撤销</button></div>
+    </section>
+
+    <section class="panel span-6" aria-label="费用">
+      <h3>签约首笔 · 02 华清嘉园一居</h3>
+      <div class="fees num">
+        <div class="fee"><span>押金（押一）</span><span class="lead"></span><span>¥7,800</span></div>
+        <div class="fee"><span>首期房租（付三）</span><span class="lead"></span><span>¥23,400</span></div>
+        <div class="fee"><span>中介费（无）</span><span class="lead"></span><span>¥0</span></div>
+        <div class="fee-total"><span>合计</span><strong>¥31,200</strong></div>
+        <p class="muted" style="font-size:13px">真实月均 ¥8,050 = 月租 + 物业 ¥150 + 网费 ¥100</p>
+      </div>
+    </section>
+
+    <section class="panel span-6" aria-label="空状态">
+      <h3>空状态 · 户型线稿代替插画</h3>
+      <div class="empty">
+        <svg aria-hidden="true"><use href="icons.svg#plan"/></svg>
+        <b>还没有房源</b>
+        <p>粘贴一条房源链接，或者只写个标题，剩下的慢慢补。</p>
+        <a class="btn btn-primary btn-sm" href="#"><svg class="icon icon-sm"><use href="icons.svg#plus"/></svg>添加第一套</a>
+      </div>
+    </section>
+
+    <section class="panel span-12" aria-label="房签色板">
+      <h3>房签色板 · 颜色只表示“是哪一套”，编号始终同时出现</h3>
+      <div class="swatches">
+        <span class="sw"><span class="tag t1">01</span>橙</span><span class="sw"><span class="tag t2">02</span>黄</span><span class="sw"><span class="tag t3">03</span>绿</span><span class="sw"><span class="tag t4">04</span>蓝</span>
+        <span class="sw"><span class="tag t5">05</span>紫</span><span class="sw"><span class="tag t6">06</span>粉</span><span class="sw"><span class="tag t7">07</span>青</span><span class="sw"><span class="tag t8">08</span>砖</span>
+        <span class="sw" style="margin-left:24px"><span class="tag tag-sm t3">09</span>小号</span><span class="sw"><span class="tag tag-xs t4">10</span>迷你</span>
+        <span class="sw" style="margin-left:24px"><span style="width:44px;height:44px;border-radius:12px;background:var(--brand)"></span>品牌</span>
+        <span class="sw"><span style="width:44px;height:44px;border-radius:12px;background:var(--night)"></span>夜色</span>
+        <span class="sw"><span style="width:44px;height:44px;border-radius:12px;background:var(--sprout)"></span>新芽</span>
+        <span class="sw"><span style="width:44px;height:44px;border-radius:12px;background:var(--seal)"></span>印泥</span>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

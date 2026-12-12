@@ -1,3 +1,6 @@
+import { DEFAULT_DEEPSEEK_MODEL, DEEPSEEK_DISPLAY_NAME, getConfiguredDeepSeekModel } from "@/lib/ai/deepseek-config";
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
 import { NextResponse } from "next/server";
 import {
   ContractReviewDeepSeekProviderError,
@@ -109,6 +112,7 @@ function jsonNoStore<T>(
     status,
     headers: {
       "Cache-Control": "no-store",
+      ...(status === 429 && { "Retry-After": "60" }),
     },
   });
 }
@@ -358,6 +362,14 @@ export async function POST(
     | ContractReviewExplanationApiErrorResponse
   >
 > {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.aiContract);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { code: "rate_limited", error: zhCN.rateLimited } satisfies ContractReviewExplanationApiErrorResponse,
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   return handleContractReviewExplanationPost(request);
 }
 
@@ -389,7 +401,14 @@ async function handleContractReviewExplanationPost(
               requestInput.input,
             );
 
-    return jsonNoStore(output);
+    const response = jsonNoStore(output);
+    if (resolvedProvider === contractReviewMockProvider) {
+      response.headers.set("X-HouseFolio-AI", "mock");
+    } else if (resolvedProvider === contractReviewDeepSeekProvider) {
+      const model = getConfiguredDeepSeekModel("contract");
+      response.headers.set("X-HouseFolio-AI", model === DEFAULT_DEEPSEEK_MODEL ? DEEPSEEK_DISPLAY_NAME : model);
+    }
+    return response;
   } catch (error) {
     return mapRouteError(error);
   }

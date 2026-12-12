@@ -815,23 +815,22 @@ function expectFullRedactedGuardInvalid(
   );
 }
 
-function createRequest(
-  body: string,
-  contentType = "application/json",
-  extraHeaders: Readonly<Record<string, string>> = {},
-): Request {
-  return new Request(
-    "http://localhost/api/ai/contract-review-explanation",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": contentType,
-        ...extraHeaders,
-      },
-      body,
+const createRequest = (() => {
+  let sequence = 0;
+  return (
+    body: string,
+    contentType = "application/json",
+    extraHeaders: Readonly<Record<string, string>> = {},
+  ): Request => new Request("http://localhost/api/ai/contract-review-explanation", {
+    method: "POST",
+    headers: {
+      "Content-Type": contentType,
+      "x-real-ip": `2001:db8::${(++sequence).toString(16)}`,
+      ...extraHeaders,
     },
-  );
-}
+    body,
+  });
+})();
 
 async function expectRouteError(
   request: Request,

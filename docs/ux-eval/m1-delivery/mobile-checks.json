@@ -1,0 +1,19 @@
+{
+  "covers": {
+    "placeholder": {
+      "width": 341.3333435058594,
+      "height": 213.33334350585938
+    },
+    "photo": {
+      "width": 341.3333435058594,
+      "height": 213.33334350585938
+    }
+  },
+  "list": {
+    "scrollWidth": 375,
+    "clientWidth": 375,
+    "tableScrollWidth": 913,
+    "tableClientWidth": 341
+  },
+  "paletteFocus": "wrapped in both directions and restored"
+}

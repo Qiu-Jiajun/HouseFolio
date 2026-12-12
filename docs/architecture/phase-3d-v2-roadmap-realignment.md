@@ -1,5 +1,8 @@
 # HouseFolio 架构校准｜Phase 3D-V2-0｜v2.0 Roadmap Realignment Checkpoint
 
+> ⛔ **已归档 · 不再具有指导性作用（2026-12-12）**：本文记录的是项目早期（2026-05，求职作品集 Demo 与单设备封闭阶段）的原始产品设计思路与路线校准，现仅作为历史演进档案保留。  
+> HouseFolio 的全新整体产品设计思路与设计哲学，请以唯一权威文档 [PRODUCT_DESIGN_AND_PHILOSOPHY.md](../product/PRODUCT_DESIGN_AND_PHILOSOPHY.md) 及 [2026-12-12-housefolio-v2-whitepaper.md](../product/2026-12-12-housefolio-v2-whitepaper.md) 为准。
+
 ## 一、本阶段目标
 
 本阶段目标是根据《HouseFolio 项目规划文档 v2.0》重新校准当前开发路线。

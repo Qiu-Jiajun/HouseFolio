@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/ux-eval/specimen-v2/portfolio.html"
+        ],
+        "createdAt": "2026-12-02T04:03:36.329Z",
+        "reason": "agent triage: .cover children are full-bleed photo / intentionally bleeding floor-plan illustration, no text against the edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/ux-eval/specimen-v2/parts.html"
+        ],
+        "createdAt": "2026-12-02T04:03:36.495Z",
+        "reason": "agent triage: .cover children are full-bleed photo / intentionally bleeding floor-plan illustration, no text against the edge"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/ux-eval/specimen-v3/detail.html"
+        ],
+        "createdAt": "2026-12-02T05:44:53.525Z",
+        "reason": "agent triage: .d-cover / .ph are full-bleed photo frames; tag and chips are absolutely positioned 8-18px inside, no text against the edge"
+      }
+    ]
+  }
+}

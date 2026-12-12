@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type {
   SaveCommuteResultInput,
   StoredCommuteResult,
@@ -25,6 +26,9 @@ function normalizeCommuteResult(input: SaveCommuteResultInput): StoredCommuteRes
     isMock: input.isMock,
     durationMinutes: input.durationMinutes,
     distanceMeters: input.distanceMeters,
+    walkingDistanceMeters: input.walkingDistanceMeters,
+    transferCount: input.transferCount,
+    transitCostYuan: input.transitCostYuan,
     summary: input.summary,
     calculatedAt: new Date().toISOString(),
   };
@@ -63,6 +67,7 @@ export function saveCommuteResults(results: StoredCommuteResult[]): void {
     COMMUTE_RESULTS_STORAGE_KEY,
     JSON.stringify(results),
   );
+  notifyListingChange();
 }
 
 export function upsertCommuteResult(input: SaveCommuteResultInput): StoredCommuteResult {
@@ -114,6 +119,7 @@ export function clearCommuteResults(): void {
   }
 
   window.localStorage.removeItem(COMMUTE_RESULTS_STORAGE_KEY);
+  notifyListingChange();
 }
 
 export { COMMUTE_RESULTS_STORAGE_KEY };

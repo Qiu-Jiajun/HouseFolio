@@ -1,7 +1,10 @@
 import type { StoredCommuteResult } from "@/types/commute-result";
-import type { ListingCommuteSource, ListingStatus } from "@/types/listing";
+import type { Listing, ListingCommuteSource, ListingStatus } from "@/types/listing";
 
 export type ComparisonCommuteSummary = {
+  walkingDistanceMeters?: number;
+  transferCount?: number;
+  transitCostYuan?: number;
   anchorName: string;
   mode: StoredCommuteResult["mode"];
   durationMinutes: number;
@@ -43,16 +46,36 @@ export type ComparisonRiskFlag =
   | "missingSubjectiveRating"
   | "highRent"
   | "lowArea"
-  | "longCommute";
+  | "longCommute"
+  | "commercialUtilities";
 
 export type ComparisonModel = {
   listingId: string;
   title: string;
 
-  rentMonthly: number;
-  areaSqm: number;
+  inspectionSummary?: ReturnType<typeof import("@/lib/viewing/inspection-checklist").summarizeInspection>;
+  vetoReasons?: string[];
+  anchorSummary?: string;
+  commuteBasis?: string;
+  readonly commuteWalkingMeters?: number;
+  readonly monthlyTransitFare?: number;
+  readonly allInMonthlyCost?: number;
+  netOutOfPocketMonthly?: number;
+  fullInitialCashflow?: number;
+  formaldehydeRisk?: "high" | "watch" | "low";
+  registrationSupport?: Listing["registrationSupport"];
+  effectiveMonthlyCost?: number;
+  initialCashflow?: number;
+  rentPerSqm?: number;
+  conditions?: string[];
+  overallRating?: number;
+  postVisitImpression?: string;
+  rentMonthly?: number;
+  areaSqm?: number;
   layout: string;
   district: string;
+  /** Local display and comparison only. Never send to an AI provider. */
+  localAddressHint?: string;
   areaLabel?: string;
   status: ListingStatus;
   sourcePlatform?: string;

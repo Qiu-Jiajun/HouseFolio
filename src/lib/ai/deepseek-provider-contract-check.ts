@@ -52,7 +52,7 @@ type GenerateOutputMatches = Assert<
 >;
 
 type SupportedDeepSeekModels = Assert<
-  DeepSeekChatModel extends "deepseek-v4-flash" | "deepseek-v4-pro"
+  DeepSeekChatModel extends "deepseek-flash" | "deepseek-v4-flash" | "deepseek-v4-pro"
     ? true
     : false
 >;

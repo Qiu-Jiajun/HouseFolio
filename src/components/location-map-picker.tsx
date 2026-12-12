@@ -1,5 +1,7 @@
 "use client";
 
+import { useSelectedCityCode } from "@/components/use-selected-city";
+import { getCityConfig } from "@/lib/lbs/city-config";
 import {
   useCallback,
   useEffect,
@@ -8,6 +10,7 @@ import {
   useState,
 } from "react";
 import { locationMapPickerCopy } from "@/content/zh-cn";
+import type { MapLocationRef } from "@/types/map-location";
 import {
   loadAmapJsApi,
   type AmapAutoComplete,
@@ -29,6 +32,7 @@ type LocationMapPickerProps = {
     name: string;
     district: string;
     address: string;
+    locationRef: MapLocationRef;
   }) => void;
   onClose: () => void;
 };
@@ -37,7 +41,16 @@ type SelectedLocation = {
   name: string;
   district: string;
   address: string;
+  locationRef: MapLocationRef;
 };
+
+function locationReference(location: AmapLngLatInput, label: string, poiId?: string): MapLocationRef {
+  return {
+    provider: "amap", coordinateSystem: "GCJ-02", label, poiId,
+    longitude: Array.isArray(location) ? location[0] : location.getLng(),
+    latitude: Array.isArray(location) ? location[1] : location.getLat(),
+  };
+}
 
 type MapLoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -61,11 +74,13 @@ function getPoiDistrict(poi: AmapPoi): string {
 
 export function LocationMapPicker({
   isOpen,
-  city = "北京",
+  city: cityOverride,
   initialKeyword = "",
   onSelect,
   onClose,
 }: LocationMapPickerProps) {
+  const selectedCity = useSelectedCityCode();
+  const city = cityOverride ?? getCityConfig(selectedCity).name;
   const reactId = useId().replaceAll(":", "");
   const titleId = `${reactId}-location-map-picker-title`;
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -215,6 +230,7 @@ export function LocationMapPicker({
         updateSelection(
           {
             name,
+            locationRef: locationReference(location, name),
             district: normalizeText(regeocode?.addressComponent?.district),
             address:
               normalizeText(nearestPoi?.address) || formattedAddress || name,
@@ -266,6 +282,7 @@ export function LocationMapPicker({
       updateSelection(
         {
           name,
+          locationRef: locationReference(location, name, poi.id),
           district: getPoiDistrict(poi),
           address: normalizeText(poi.address) || name,
         },

@@ -1,4 +1,15 @@
+import { LEASE_HANDOVERS_STORAGE_KEY } from "@/lib/local-store/lease-handovers";
+import { CONTRACT_REVIEWS_STORAGE_KEY } from "@/lib/local-store/listing-contract-reviews";
+import { notifyListingChange } from "@/lib/local-store/change-events";
+import { normalizeBackupValue } from "./backup-values";
+import { reconcileTagsAfterImport } from "@/lib/local-store/listing-tags";
 export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  LEASE_HANDOVERS_STORAGE_KEY,
+  CONTRACT_REVIEWS_STORAGE_KEY,
+  "housefolio:listing-contract-checklists",
+  "housefolio:photo-categories",
+  "housefolio:user-preferences",
+  "housefolio:rent-map-samples",
   "housefolio:listings",
   "housefolio:listing-notes",
   "housefolio:listing-ratings",
@@ -60,13 +71,7 @@ function extractRecordFromSnapshotItems(
   const record: Record<string, unknown> = {};
 
   for (const item of items) {
-    if (!isRecord(item)) {
-      continue;
-    }
-
-    if (typeof item.key !== "string") {
-      continue;
-    }
+    if (!isRecord(item) || typeof item.key !== "string") return null;
 
     if (item.exists === false) {
       continue;
@@ -83,11 +88,7 @@ function extractCandidateRecord(value: unknown): Record<string, unknown> | null 
     return null;
   }
 
-  const snapshotRecord = extractRecordFromSnapshotItems(value.items);
-
-  if (snapshotRecord) {
-    return snapshotRecord;
-  }
+  if ("items" in value) return extractRecordFromSnapshotItems(value.items);
 
   if (isRecord(value.data)) {
     return value.data;
@@ -115,6 +116,11 @@ export function parseHouseFolioLocalDataImportJson(
     };
   }
 
+  if (isRecord(parsed) && ((parsed.schemaVersion !== undefined && parsed.schemaVersion !== 1) ||
+      (parsed.version !== undefined && !["phase-1-local-demo", "rc1"].includes(String(parsed.version))))) {
+    return { ok: false, reason: "invalid-shape", message: "无法识别此备份版本。" };
+  }
+  const legacy = isRecord(parsed) && parsed.schemaVersion === undefined && parsed.version !== "rc1";
   const candidateRecord = extractCandidateRecord(parsed);
 
   if (!candidateRecord) {
@@ -131,13 +137,26 @@ export function parseHouseFolioLocalDataImportJson(
 
   for (const [key, value] of Object.entries(candidateRecord)) {
     if (isImportableHouseFolioKey(key)) {
-      payload[key] = value;
+      try {
+        payload[key] = normalizeBackupValue(key, value, legacy);
+      } catch {
+        return { ok: false, reason: "invalid-shape", message: key + " 的数据格式无效，导入已取消。" };
+      }
       importableKeys.push(key);
     } else {
       ignoredKeys.push(key);
     }
   }
 
+  // Empty version-1 snapshots can predate either optional archive section.
+  if (!importableKeys.length && isRecord(parsed) && parsed.app === "HouseFolio" && parsed.schemaVersion === 1 && Array.isArray(parsed.items)) {
+    const absent = new Set(parsed.items.filter(item => isRecord(item) && item.exists === false).map(item => item.key));
+    const expected = IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS.filter(key =>
+      (key !== CONTRACT_REVIEWS_STORAGE_KEY && key !== LEASE_HANDOVERS_STORAGE_KEY) || absent.has(key));
+    if (parsed.items.length === expected.length && expected.every(key => absent.has(key))) {
+      return {ok: true, payload, importableKeys, ignoredKeys};
+    }
+  }
   if (importableKeys.length === 0) {
     return {
       ok: false,
@@ -154,18 +173,6 @@ export function parseHouseFolioLocalDataImportJson(
   };
 }
 
-function serializeImportedLocalStorageValue(value: unknown): string | null {
-  if (typeof value === "undefined") {
-    return null;
-  }
-
-  if (typeof value === "string") {
-    return value;
-  }
-
-  return JSON.stringify(value);
-}
-
 export function applyHouseFolioLocalDataImportPayload(
   payload: HouseFolioLocalDataImportPayload,
 ): HouseFolioLocalDataImportApplyResult {
@@ -176,22 +183,27 @@ export function applyHouseFolioLocalDataImportPayload(
   const importedKeys: ImportableHouseFolioLocalStorageKey[] = [];
   const skippedKeys: ImportableHouseFolioLocalStorageKey[] = [];
 
-  for (const key of IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS) {
-    if (!(key in payload)) {
-      continue;
+  const storage = window.localStorage;
+  const entries = IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS.filter(key => key in payload).map(key => ({
+    key, previous: storage.getItem(key), next: JSON.stringify(normalizeBackupValue(key, payload[key])),
+  }));
+  try {
+    for (const entry of entries) {
+      storage.setItem(entry.key, entry.next);
+      importedKeys.push(entry.key);
     }
-
-    const serializedValue = serializeImportedLocalStorageValue(payload[key]);
-
-    if (serializedValue === null) {
-      skippedKeys.push(key);
-      continue;
+  } catch (error) {
+    for (const entry of entries.slice(0, importedKeys.length).reverse()) {
+      if (entry.previous === null) storage.removeItem(entry.key);
+      else storage.setItem(entry.key, entry.previous);
     }
-
-    window.localStorage.setItem(key, serializedValue);
-    importedKeys.push(key);
+    throw error;
   }
 
+  // G4 §4.3: separate, idempotent, retryable step AFTER the rollback-protected
+  // write. A failure here never rolls back the import (T23).
+  const tags = reconcileTagsAfterImport(importedKeys);
+  if (importedKeys.length && !tags.changed) notifyListingChange();
   return {
     importedKeys,
     skippedKeys,

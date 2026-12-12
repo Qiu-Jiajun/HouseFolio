@@ -1,3 +1,4 @@
+import { DEFAULT_DEEPSEEK_MODEL, getConfiguredDeepSeekModel } from "./deepseek-config";
 import { buildCompareExplanationPrompt } from "@/lib/ai/compare-explanation-prompt";
 import type { CompareExplanationProvider } from "@/lib/ai/provider";
 import type {
@@ -5,7 +6,7 @@ import type {
   CompareExplanationOutput,
 } from "@/types/ai-compare-explanation";
 
-export type DeepSeekChatModel = "deepseek-v4-flash" | "deepseek-v4-pro";
+export type DeepSeekChatModel = typeof DEFAULT_DEEPSEEK_MODEL | "deepseek-v4-flash" | "deepseek-v4-pro";
 
 export type DeepSeekProviderErrorCode =
   | "missing_configuration"
@@ -55,7 +56,6 @@ type DeepSeekChatCompletionResponse = {
 };
 
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
-const DEFAULT_DEEPSEEK_MODEL: DeepSeekChatModel = "deepseek-v4-flash";
 const DEFAULT_TIMEOUT_MS = 15000;
 
 function getDeepSeekSecretKey(config: DeepSeekCompareExplanationProviderConfig) {
@@ -150,7 +150,7 @@ async function callDeepSeekChatCompletion(
   }
 
   const baseUrl = config.baseUrl || DEFAULT_DEEPSEEK_BASE_URL;
-  const model = config.model || DEFAULT_DEEPSEEK_MODEL;
+  const model = config.model || getConfiguredDeepSeekModel("compare");
   const timeoutMs = config.timeoutMs || DEFAULT_TIMEOUT_MS;
   const fetcher = config.fetcher || fetch;
   const controller = new AbortController();

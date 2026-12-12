@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>房源 · HouseFolio 设计样张 v3</title>
+<link rel="stylesheet" href="styles.css">
+<style>.m-only-search{display:none}@media (max-width:760px){.m-only-search{display:grid}}</style>
+</head>
+<body data-page="portfolio">
+<span class="specimen-note">G2 样张 · 示例数据 · 时钟 12月2日 15:48</span>
+
+<main id="main-content" class="page" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">房源</h1>
+      <p class="page-meta num" id="meta"></p>
+    </div>
+    <button class="btn" type="button"><svg class="icon icon-sm"><use href="icons.svg#doc"/></svg>快速粘贴录入</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="按去留筛选" id="seg"></div>
+    <button class="btn btn-sm" type="button"><svg class="icon icon-sm"><use href="icons.svg#filter"/></svg>筛选 <span class="count">2</span></button>
+    <span class="prefs">我的底线：真实月均 ≤¥7,000 · 通勤 ≤45 分钟 · 民水民电 · 有电梯 · 不要转租 <a href="#">编辑</a></span>
+    <span class="spacer"></span>
+    <button class="btn btn-quiet btn-sm" type="button">最近添加 ▾</button>
+    <div class="seg" role="group" aria-label="视图">
+      <button aria-pressed="true" aria-label="卡片"><svg class="icon icon-sm"><use href="icons.svg#grid"/></svg></button>
+      <button aria-pressed="false" aria-label="列表"><svg class="icon icon-sm"><use href="icons.svg#rows"/></svg></button>
+    </div>
+  </div>
+
+  <section class="grid" aria-label="房源列表" id="grid"></section>
+</main>
+
+<div class="tray" id="tray" role="region" aria-label="比较托盘" hidden></div>
+
+<script src="data.js"></script>
+<script src="shell.js"></script>
+<script>
+(function () {
+  const { listings, cost, commute, vetoes, keyTerms, tagColor, tagLabel, yuan, layoutWord, viewed, progress } = HF;
+  const ic = HFicon;
+  const q = new URLSearchParams(location.search);
+  const picked = (q.get("pick") ?? "15,11").split(",").filter(Boolean).map(Number);
+
+  const active = listings.filter((l) => l.status !== "rejected");
+  const pri = active.filter((l) => l.status === "shortlisted");
+  const rej = listings.filter((l) => l.status === "rejected");
+  // C2
+  document.getElementById("meta").innerHTML = `<b>${active.length}</b> 套在考虑（其中 <b>${pri.length}</b> 套优先）<span class="sub muted">今天约看 2 套 · 名义月租中位 ¥6,200</span>`;
+  document.getElementById("seg").innerHTML =
+    `<button aria-pressed="true">进行中 <small>${active.length}</small></button>` +
+    `<button aria-pressed="false">优先 <small>${pri.length}</small></button>` +
+    `<button aria-pressed="false">已排除 <small>${rej.length}</small></button>`;
+
+  const rows = active.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  document.getElementById("grid").innerHTML = rows.map((l) => {
+    const c = cost(l), m = commute(l), v = vetoes(l), terms = keyTerms(l).slice(0, 3);
+    const col = tagColor(l.tagNo), lab = tagLabel(l.tagNo), w3 = lab.length > 2;
+    const lw = layoutWord(l.layout);
+    const p = progress(l);
+    const chip = p ? `<span class="chip chip-${p.kind} cover-chip">${ic(p.kind === "seen" ? "check" : p.kind === "todo" ? "edit" : "clock")}${p.text}</span>` : "";
+    const decision = l.status === "shortlisted" ? `<span class="chip chip-pri decision">${ic("star")}优先</span>` : "";
+    const cover = l.photo
+      ? `<img src="assets/room.jpg" alt="" loading="lazy">`
+      : `<svg class="cover-plan" aria-hidden="true"><use href="icons.svg#plan"/></svg><div class="cover-type${lw.controlled ? "" : " sys"}">${lw.word}<small>${l.area}㎡ · ${l.rentalType === "shared" ? "合租" : "整租"}</small></div>`;
+    // tier 2: real monthly only when it differs; 签约首笔 alongside (pending G2 verdict)
+    const costLine = c
+      ? `<p class="card-cost num">${c.effective !== c.rent ? `<span>真实约 <b>${yuan(c.effective)}</b>/月</span>` : ""}<span class="first">签约首笔约 ${c.initial !== undefined ? yuan(c.initial) : "待确认"}</span></p>`
+      : "";
+    const commuteTitle = l.commuteSource === "cachedTransit" ? "本地通勤结果" : "默认参考值";
+    const commuteLine = m
+      ? `<p class="card-commute num" title="通勤来源：${commuteTitle}">${ic("train", "icon icon-sm")}${m.summary ? `<b>${m.summary}</b><small>${m.basis} ${m.minutes} 分钟</small>` : `<b>${m.minutes} 分钟</b>`}</p>`
+      : `<p class="card-commute">${ic("train", "icon icon-sm")}通勤待补充</p>`;
+    const vetoLine = v.length
+      ? `<div class="veto"><span class="veto-main">${ic("warn")}${v[0].text}</span>${v.length > 1 ? `<span class="veto-more">另有 ${v.length - 1} 项</span>` : ""}</div>`
+      : "";
+    const rating = viewed(l)
+      ? (l.overallRating ? `<span class="rating star">${ic("star")}看后 ${l.overallRating}/5</span>` : "")
+      : (l.expectationRating ? `<span class="rating heart">${ic("heart")}期待 ${l.expectationRating}/5</span>` : "");
+    const isPicked = picked.includes(l.tagNo);
+    return `<article class="card" style="--c:var(--tag-${col})"${isPicked ? ' data-selected="true"' : ""}${w3 ? " data-w3" : ""}>
+      <div class="cover">${cover}${chip}${decision}</div>
+      <div class="card-body">
+        <div class="card-tag-wrap"><span class="tag t${col}${w3 ? " w3" : ""}" aria-label="${l.tagNo} 号">${lab}</span></div>
+        <h2 class="card-title"><a href="detail.html">${l.title}</a></h2>
+        <p class="card-sub">${l.district} · ${l.addressHint}</p>
+        <div class="card-rent num"><strong>${l.rent ? yuan(l.rent) : "租金待补充"}</strong>${l.rent ? "<span>/月</span>" : ""}</div>
+        ${costLine}
+        ${commuteLine}
+        ${vetoLine}
+        ${terms.length ? `<ul class="terms">${terms.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
+        <div class="card-foot">
+          <span class="facts num">${rating}<span class="hide-390">${l.area}㎡ · ${l.layout}</span><span class="hide-390">参考 ${l.compositeScore ?? "待补充"}</span></span>
+          <label class="pickbox"><input type="checkbox"${isPicked ? " checked" : ""} aria-label="加入比较：${l.tagNo} 号 ${l.title}">比较</label>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  const tray = document.getElementById("tray");
+  if (picked.length) {
+    document.body.classList.add("picking");
+    const tags = picked.map((n) => `<span class="tag tag-sm t${tagColor(n)}">${tagLabel(n)}</span>`).join("") + Array.from({ length: 4 - picked.length }, () => `<span class="tray-slot" aria-hidden="true"></span>`).join("");
+    tray.hidden = false;
+    tray.innerHTML = `<span class="tray-tags" aria-hidden="true">${tags}</span>
+      <span class="tray-text num" role="status">已选 <b>${picked.length}</b>/4<span class="tray-hint">，最多 4 套</span></span>
+      <button class="tray-clear" type="button">${ic("x")}<span>清空</span></button>
+      <a class="btn btn-sprout btn-sm" href="#">比较 ${picked.length} 套 ${ic("arrow", "icon icon-sm")}</a>`;
+  }
+})();
+</script>
+</body>
+</html>

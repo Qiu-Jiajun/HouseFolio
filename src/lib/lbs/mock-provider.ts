@@ -1,3 +1,5 @@
+import { getCityConfig } from "@/lib/lbs/city-config";
+import { rankPoiCandidates } from "./rank-poi";
 import type {
   CalculateCommuteInput,
   CalculateCommuteResult,
@@ -13,15 +15,10 @@ import type {
   SuggestLocationsResult,
 } from "./provider";
 
-const DEFAULT_POI_CATEGORIES: PoiCategory[] = [
-  "subway",
-  "bus_stop",
-  "convenience_store",
-  "restaurant",
-  "supermarket",
-  "hospital",
-  "park",
-];
+import { radarAmenities, radarNuisances } from "./provider";
+import { radarCopy } from "@/content/zh-cn";
+
+const DEFAULT_POI_CATEGORIES: PoiCategory[] = [...radarAmenities, ...radarNuisances];
 
 const METERS_PER_MINUTE_BY_MODE = {
   walking: 80,
@@ -53,11 +50,12 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function createMockCoordinate(input: GeocodeAddressInput): LbsCoordinate {
-  const seed = hashText(`${input.city ?? "北京"}-${input.addressHint}`);
+  const city = getCityConfig(input.city);
+  const seed = hashText(`${city.code}-${input.addressHint}`);
 
   return {
-    latitude: roundCoordinate(39.82 + (seed % 2400) / 10000),
-    longitude: roundCoordinate(116.2 + ((seed >>> 8) % 2800) / 10000),
+    latitude: roundCoordinate(city.center[1] - 0.12 + (seed % 2400) / 10000),
+    longitude: roundCoordinate(city.center[0] - 0.14 + ((seed >>> 8) % 2800) / 10000),
   };
 }
 
@@ -77,7 +75,7 @@ function calculateDistanceMeters(origin: LbsCoordinate, destination: LbsCoordina
   );
 }
 
-function createPoiSummary(category: PoiCategory, index: number, seed: number): PoiCategorySummary {
+function createPoiSummary(category: PoiCategory, index: number, seed: number, radius: number): PoiCategorySummary {
   const count = 1 + ((seed >>> (index % 8)) % 12);
   const score = roundScore(clamp(count / 1.5, 1, 10));
 
@@ -85,6 +83,8 @@ function createPoiSummary(category: PoiCategory, index: number, seed: number): P
     category,
     count,
     score,
+    nearestMeters: Math.min(radius, 30 + ((seed >>> (index % 12)) % Math.max(1, radius - 30))),
+    nearestName: radarCopy.mockPrefix + radarCopy.categories[category],
   };
 }
 
@@ -96,11 +96,19 @@ export const mockLbsProvider: LbsProvider = {
       provider: "mock",
       isMock: true,
       addressHint: input.addressHint,
-      formattedAddress: `${input.city ?? "北京"} · ${input.addressHint}`,
+      formattedAddress: `${getCityConfig(input.city).name} · ${input.addressHint}`,
       precision: input.precision ?? "unknown",
       coordinate: createMockCoordinate(input),
       confidence: 0.7,
     };
+  },
+
+  async resolveLocationCandidates(input) {
+    const name = input.query;
+    return { provider: "mock", isMock: true, ...rankPoiCandidates(input, [{
+      poiId: "mock-" + getCityConfig(input.city).code + "-" + name, name, district: input.districtHint ?? "", address: name,
+      provider: "mock", isMock: true, matchConfidence: "high",
+    }]) };
   },
 
   async suggestLocations(input: SuggestLocationsInput): Promise<SuggestLocationsResult> {
@@ -112,7 +120,7 @@ export const mockLbsProvider: LbsProvider = {
       suggestions: keywords
         ? [
             {
-              id: `mock-location-${hashText(keywords)}`,
+              id: `mock-location-${getCityConfig(input.city).code + "-" + hashText(keywords)}`,
               name: keywords,
               district: "",
               address: "模拟位置候选",
@@ -132,6 +140,11 @@ export const mockLbsProvider: LbsProvider = {
       provider: "mock",
       isMock: true,
       mode: input.mode,
+      ...(input.mode === "transit" && {
+        walkingDistanceMeters: Math.min(800, Math.round(distanceMeters * 0.12)),
+        transferCount: distanceMeters < 8000 ? 0 : 1,
+        transitCostYuan: distanceMeters < 10000 ? 3 : 5,
+      }),
       durationMinutes,
       distanceMeters,
       summary: `Mock ${input.mode} commute${input.anchorName ? ` to ${input.anchorName}` : ""}: ${durationMinutes} min`,
@@ -144,7 +157,7 @@ export const mockLbsProvider: LbsProvider = {
     const seed = hashText(`${input.center.latitude}-${input.center.longitude}-${radiusMeters}`);
 
     const categorySummaries = categories.map((category, index) =>
-      createPoiSummary(category, index, seed),
+      createPoiSummary(category, index, seed, radiusMeters),
     );
 
     const averageScore =

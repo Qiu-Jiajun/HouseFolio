@@ -1,3 +1,4 @@
+import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { upsertCommuteResult } from "@/lib/local-store/commute-results";
 import type { SaveCommuteResultInput, StoredCommuteResult } from "@/types/commute-result";
 import type { Listing } from "@/types/listing";
@@ -62,6 +63,9 @@ function createSaveInput(
     isMock: commute.isMock,
     durationMinutes: commute.durationMinutes,
     distanceMeters: commute.distanceMeters,
+    walkingDistanceMeters: commute.walkingDistanceMeters,
+    transferCount: commute.transferCount,
+    transitCostYuan: commute.transitCostYuan,
     summary: commute.summary,
   };
 }
@@ -70,7 +74,7 @@ export async function calculateAndStoreCommuteResults(
   input: CalculateAndStoreCommuteResultsInput,
 ): Promise<CalculateAndStoreCommuteResultsOutput> {
   const mode = input.mode ?? "transit";
-  const city = input.city ?? "北京";
+  const city = input.city ?? DEFAULT_CITY_CODE;
   const storedResults: StoredCommuteResult[] = [];
   const failures: CommuteWorkflowFailure[] = [];
 

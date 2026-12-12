@@ -1,51 +1,56 @@
-import Link from "next/link";
-import { zhCN } from "@/content/zh-cn";
+"use client";
 
-const navItems = [
-  {
-    href: "/",
-    label: zhCN.nav.home,
-  },
-  {
-    href: "/portfolio",
-    label: zhCN.nav.portfolio,
-  },
-  {
-    href: "/compare",
-    label: zhCN.nav.compare,
-  },
-  {
-    href: "/viewing-log",
-    label: zhCN.nav.viewingLog,
-  },
-  {
-    href: "/contract-review",
-    label: zhCN.nav.contractReview,
-  },
-  {
-    href: "/settings",
-    label: zhCN.nav.settings,
-  },
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { CommandPalette } from "@/components/command-palette";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { shellCopy as copy, uiCopy, mapPivotCopy } from "@/content/zh-cn";
+
+const routes: { href: string; label: string; icon: IconName }[] = [
+  { href: "/portfolio", label: copy.portfolio, icon: "portfolio" },
+  { href: "/viewing-log", label: copy.viewing, icon: "calendar" },
+  { href: "/compare", label: copy.compare, icon: "compare" },
+  { href: "/rent-map", label: copy.map, icon: "map" },
 ];
 
 export function AppNav() {
-  return (
-    <nav className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-[#e1d8c9] bg-[#fffaf2]/90 px-5 py-4 shadow-[0_16px_45px_rgba(96,74,45,0.08)]">
-      <Link href="/" className="text-sm font-semibold tracking-tight text-[#282417]">
-        {zhCN.nav.brand}
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  const current = (href: string) => (path === href || path.startsWith(href + "/")) ? "page" : undefined;
+  const dockLink = (route: typeof routes[number]) => <Link key={route.href} href={route.href} aria-current={current(route.href)}><Icon name={route.icon} />{route.label}</Link>;
+  return <>
+    <header className={"kt-bar" + (path === "/rent-map" ? " kt-map-bar" : "")}><div className="kt-bar-inner">
+      {path === "/rent-map" && <Link className="hf-map-back" href="/portfolio">{mapPivotCopy.back}</Link>}
+      <Link className="kt-brand" href="/" aria-label={uiCopy.homeLink} aria-current={current("/")}>
+        <Image src="/brand/keytag.svg" width={30} height={36} alt="" />HouseFolio
       </Link>
-
-      <div className="flex flex-wrap gap-2">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-full border border-[#ddd2c0] bg-white/65 px-4 py-2 text-sm text-[#5f6240] transition hover:border-[#a7ab78] hover:bg-[#f4f0e7]"
-          >
-            {item.label}
-          </Link>
-        ))}
+      <nav className="kt-links" aria-label={copy.nav}>{routes.map(route =>
+        <Link key={route.href} href={route.href} aria-current={current(route.href)}>{route.label}</Link>
+      )}</nav>
+      <div className="kt-actions">
+        <button type="button" className="kt-search" aria-label={copy.search} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="search" /><span>{copy.searchHint}</span><kbd>Ctrl K</kbd></button>
+        <Link href="/contract-review" className="kt-contract" aria-current={current("/contract-review")}><Icon name="contract" /><span className="kt-short">{copy.contractShort}</span><span className="kt-long">{copy.contract}</span></Link>
+        <Link href="/settings" aria-label={copy.settings} aria-current={current("/settings")}><Icon name="settings" /></Link>
+        <Link href="/portfolio/new" className="kt-add hf-button hf-button-primary"><Icon name="plus" />{copy.add}</Link>
       </div>
-    </nav>
-  );
+    </div></header>
+    {path !== "/rent-map" && <nav aria-label={copy.nav} className="kt-dock">
+      {routes.slice(0, 2).map(dockLink)}
+      <Link className="kt-dock-add" href="/portfolio/new" aria-label={copy.add}><Icon name="plus" /></Link>
+      {routes.slice(2).map(dockLink)}
+    </nav>}
+    {open && <CommandPalette onClose={() => setOpen(false)} />}
+  </>;
 }

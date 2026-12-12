@@ -1,8 +1,13 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { useLocalEditor } from "./use-local-editor";
+import { LocalEditConflict } from "./local-edit-conflict";
+import { getSubjectiveAverageScore } from "@/lib/local-store/listing-lookup";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { zhCN, uiCopy } from "@/content/zh-cn";
 import {
+  deleteListingRatings,
   loadListingNotes,
   loadListingRatings,
   saveListingNote,
@@ -10,7 +15,6 @@ import {
 } from "@/lib/local-store/listing-notes";
 import type {
   ListingNote,
-  ListingSubjectiveRatings,
 } from "@/types/listing-note";
 
 type ListingNotesPanelProps = {
@@ -24,17 +28,18 @@ function RatingSelect({
   onChange,
 }: {
   label: string;
-  value: number;
-  onChange: (value: number) => void;
+  value: number | undefined;
+  onChange: (value: number | undefined) => void;
 }) {
   return (
     <label className="block">
       <span className="text-sm text-slate-300">{label}</span>
       <select
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
+        value={value ?? ""}
+        onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
         className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
       >
+        <option value="">{zhCN.listingNotesPanel.ratings.emptyOption}</option>
         {zhCN.listingNotesPanel.ratings.options.map((option, index) => (
           <option key={option} value={index + 1}>
             {option}
@@ -51,22 +56,29 @@ export function ListingNotesPanel({
 }: ListingNotesPanelProps) {
   const [notes, setNotes] = useState<ListingNote[]>([]);
   const [noteContent, setNoteContent] = useState("");
-  const [light, setLight] = useState(3);
-  const [quiet, setQuiet] = useState(3);
-  const [decoration, setDecoration] = useState(3);
+  const [light, setLight] = useState<number | undefined>(undefined);
+  const [quiet, setQuiet] = useState<number | undefined>(undefined);
+  const [decoration, setDecoration] = useState<number | undefined>(undefined);
   const [savedMessage, setSavedMessage] = useState("");
+  const [saveError, setSaveError] = useState("");
 
+  const version = () => JSON.stringify(loadListingRatings(listingId));
+  function refreshRatings() {
+    const ratings = loadListingRatings(listingId);
+    setLight(ratings?.light);
+    setQuiet(ratings?.quiet);
+    setDecoration(ratings?.decoration);
+  }
+  const editor = useLocalEditor(version, refreshRatings);
+  const { reset } = editor;
   useEffect(() => {
-    setNotes(loadListingNotes(listingId));
-
-    const existingRatings = loadListingRatings(listingId);
-
-    if (existingRatings) {
-      setLight(existingRatings.light);
-      setQuiet(existingRatings.quiet);
-      setDecoration(existingRatings.decoration);
-    }
-  }, [listingId]);
+    const notes = () => setNotes(loadListingNotes(listingId));
+    const timer = window.setTimeout(() => { notes(); refreshRatings(); reset(version()); }, 0);
+    const off = subscribeToListingChanges(notes);
+    return () => { window.clearTimeout(timer); off(); };
+    // Rating conflicts and note additions are handled independently.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId, reset]);
 
   function handleSaveNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -85,31 +97,65 @@ export function ListingNotesPanel({
       createdAt: new Date().toISOString(),
     };
 
-    saveListingNote(nextNote);
-    setNotes(loadListingNotes(listingId));
-    setNoteContent("");
-    setSavedMessage(zhCN.listingNotesPanel.savedMessages.noteSaved);
+    setSaveError("");
+    try {
+      saveListingNote(nextNote);
+      setNotes(loadListingNotes(listingId));
+      setNoteContent("");
+      setSavedMessage(zhCN.listingNotesPanel.savedMessages.noteSaved);
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
-  function handleSaveRatings() {
-    const nextRatings: ListingSubjectiveRatings = {
-      listingId,
-      light,
-      quiet,
-      decoration,
-      updatedAt: new Date().toISOString(),
-    };
+  function handleSaveRatings(force = false) {
+    if (!editor.canSave(force)) return;
 
-    saveListingRatings(nextRatings);
-    setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
-    onRatingsSaved?.();
+    setSaveError("");
+    try {
+      if (light === undefined && quiet === undefined && decoration === undefined) {
+        deleteListingRatings(listingId);
+        setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsCleared);
+      } else {
+        saveListingRatings({
+          listingId, updatedAt: new Date().toISOString(),
+          ...(light !== undefined && { light }),
+          ...(quiet !== undefined && { quiet }),
+          ...(decoration !== undefined && { decoration }),
+        });
+        setSavedMessage(zhCN.listingNotesPanel.savedMessages.ratingsSaved);
+      }
+      editor.reset(version());
+      onRatingsSaved?.();
+    } catch {
+      setSavedMessage("");
+      setSaveError(uiCopy.saveError);
+    }
   }
 
-  const averageRating = ((light + quiet + decoration) / 3).toFixed(1);
+  function clearRatings() {
+    setLight(undefined);
+    setQuiet(undefined);
+    setDecoration(undefined);
+    setSavedMessage("");
+    setSaveError("");
+    editor.markDirty();
+  }
+
+  const averageRating = getSubjectiveAverageScore({ light, quiet, decoration });
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-      <h2 className="text-2xl font-semibold text-white">
+    <div
+      className="hf-panel"
+      onChange={(event) => {
+        if (event.target instanceof HTMLSelectElement) editor.markDirty();
+        setSavedMessage("");
+        setSaveError("");
+      }}
+    >
+      {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => handleSaveRatings(true)} />}
+      <h2 className="text-xl font-semibold text-[#28291e]">
         {zhCN.listingNotesPanel.title}
       </h2>
 
@@ -117,8 +163,16 @@ export function ListingNotesPanel({
         {zhCN.listingNotesPanel.description}
       </p>
 
+      {saveError ? (
+        <p role="alert" className="hf-error mt-4">
+          {saveError}
+        </p>
+      ) : null}
       {savedMessage ? (
-        <div className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200">
+        <div
+          role="status"
+          className="mt-5 rounded-xl border border-emerald-900 bg-emerald-950 px-4 py-3 text-sm text-emerald-200"
+        >
           {savedMessage}
         </div>
       ) : null}
@@ -145,13 +199,16 @@ export function ListingNotesPanel({
         <p className="text-sm text-slate-400">
           {zhCN.listingNotesPanel.ratings.averageLabel}
           <span className="ml-2 text-lg font-semibold text-white">
-            {averageRating}
+            {averageRating?.toFixed(1) ?? zhCN.common.pending}
           </span>
         </p>
 
+        <button type="button" onClick={clearRatings} className="hf-button min-h-11">
+          {zhCN.listingNotesPanel.ratings.clearButton}
+        </button>
         <button
           type="button"
-          onClick={handleSaveRatings}
+          onClick={() => handleSaveRatings()}
           className="rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200"
         >
           {zhCN.listingNotesPanel.ratings.saveButton}
@@ -200,7 +257,7 @@ export function ListingNotesPanel({
                   {note.content}
                 </p>
                 <p className="mt-3 text-xs text-slate-600">
-                  {new Date(note.createdAt).toLocaleString()}
+                  {note.createdAt ? new Date(note.createdAt).toLocaleString("zh-CN") : "未记录时间"}
                 </p>
               </article>
             ))}

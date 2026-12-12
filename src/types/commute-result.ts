@@ -1,8 +1,8 @@
-import type { LbsTravelMode } from "@/lib/lbs";
+import type { LbsTravelMode, TransitDetails } from "@/lib/lbs/provider";
 
 export type CommuteResultProvider = "amap" | "mock";
 
-export interface StoredCommuteResult {
+export interface StoredCommuteResult extends TransitDetails {
   id: string;
   listingId: string;
   anchorId?: string;
@@ -16,7 +16,7 @@ export interface StoredCommuteResult {
   calculatedAt: string;
 }
 
-export interface SaveCommuteResultInput {
+export interface SaveCommuteResultInput extends TransitDetails {
   listingId: string;
   anchorId?: string;
   anchorName: string;

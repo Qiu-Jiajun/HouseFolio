@@ -1,3 +1,4 @@
+import { contractUpgradeCopy } from "@/content/zh-cn";
 import type { ContractRiskId } from "@/lib/contract/types";
 
 export type LegalBasisSourceLevel =
@@ -112,4 +113,18 @@ export const contractLegalBasisEntries = [
     userFacingCaveat:
       "该背景仅用于签约前提示和追问参考，不构成正式法律意见；不同城市和具体情况可能存在差异。",
   },
+  {
+    id: "housing_rental_context",
+    title: contractUpgradeCopy.legal.title, sourceName: contractUpgradeCopy.legal.source,
+    sourceLevel: "national_regulation", jurisdiction: "national", articleRef: contractUpgradeCopy.legal.ref,
+    shortSummary: contractUpgradeCopy.legal.summary, relevanceScope: ["lease_stability"],
+    relatedRiskIds: ["sublease_authority", "ownership_encumbrance", "rent_financing", "utility_markup", "exit_fees", "fee_splitting_trap", "ancillary_fees", "brokerage_fees", "unilateral_increase", "sale_vacate", "assignment_limits", "supplementary_terms", "handover_inventory"],
+    versionLabel: contractUpgradeCopy.legal.version, lastVerifiedAt: "2026-12-01",
+    officialSourceHint: contractUpgradeCopy.legal.hint + contractUpgradeCopy.legal.localExample, userFacingCaveat: contractUpgradeCopy.legal.caveat,
+  },
 ] as const satisfies readonly LegalBasisEntry[];
+
+// Official texts used for the national rental background.
+// https://www.court.gov.cn/zixun/xiangqing/233181.html
+// https://xzfg.moj.gov.cn/front/law/detail?LawID=1774
+// https://www.shanghai.gov.cn/bzxzlzfjbzc/20230418/8a0798aa5f444182a33065910f5b272c.html

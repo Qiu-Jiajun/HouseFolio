@@ -18,7 +18,8 @@ export type CompareExplanationRiskFlag =
   | "missingSubjectiveRating"
   | "highRent"
   | "lowArea"
-  | "longCommute";
+  | "longCommute"
+  | "commercialUtilities";
 
 export type CompareExplanationScoreSummary = {
   commute?: number;

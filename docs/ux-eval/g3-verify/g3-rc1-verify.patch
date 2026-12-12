@@ -1,0 +1,1359 @@
+diff --git a/src/lib/format.ts b/src/lib/format.ts
+new file mode 100644
+index 0000000..d9ed9c5
+--- /dev/null
++++ b/src/lib/format.ts
+@@ -0,0 +1,15 @@
++/** Parse "YYYY-MM-DDTHH:mm" (datetime-local) as LOCAL time. Returns null for empty/invalid. */
++export function parseLocalDateTime(value: string | undefined | null): Date | null {
++  if (!value) return null;
++  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
++  if (!m) return null;
++  const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
++  return Number.isNaN(d.getTime()) ? null : d;
++}
++
++/** Calendar-day difference (local), `date` minus `now`: 0 = same day, 1 = tomorrow, -1 = yesterday. */
++export function dayOffset(date: Date, now: Date): number {
++  const a = new Date(date.getFullYear(), date.getMonth(), date.getDate());
++  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
++  return Math.round((a.getTime() - b.getTime()) / 86_400_000);
++}
+diff --git a/src/lib/keytag/cover-url-cache.ts b/src/lib/keytag/cover-url-cache.ts
+new file mode 100644
+index 0000000..175fb29
+--- /dev/null
++++ b/src/lib/keytag/cover-url-cache.ts
+@@ -0,0 +1,86 @@
++/**
++ * A11 + pitfall 4: in-memory cache of cover objectURLs keyed by listingId, so the
++ * same cover is not re-read from IndexedDB and re-encoded on every card mount
++ * (portfolio card, viewing card, compare column head all share it).
++ *
++ * - Concurrent requests for the same listing share one in-flight promise.
++ * - LRU-bounded; evicted URLs are revoked (no leaked blobs).
++ * - invalidate(listingId) when that listing's photos change (other listings'
++ *   in-flight loads are unaffected); clear() on 「清除全部照片」.
++ * The loader is injected so this stays testable without IndexedDB.
++ */
++export type CoverLoader = (listingId: string) => Promise<Blob | null>;
++
++export function createCoverUrlCache(
++  loader: CoverLoader,
++  options: { max?: number; createUrl?: (b: Blob) => string; revokeUrl?: (u: string) => void } = {},
++) {
++  const max = options.max ?? 60;
++  const createUrl = options.createUrl ?? ((b: Blob) => URL.createObjectURL(b));
++  const revokeUrl = options.revokeUrl ?? ((u: string) => URL.revokeObjectURL(u));
++  const urls = new Map<string, string | null>(); // insertion order = LRU order
++  const inflight = new Map<string, Promise<string | null>>();
++  // Per-listing versions: invalidate(A) must not discard B's in-flight load.
++  const versions = new Map<string, number>();
++  let clearGen = 0;
++  const versionOf = (id: string) => `${clearGen}:${versions.get(id) ?? 0}`;
++
++  function touch(id: string, url: string | null) {
++    urls.delete(id);
++    urls.set(id, url);
++    while (urls.size > max) {
++      const [oldId, oldUrl] = urls.entries().next().value as [string, string | null];
++      urls.delete(oldId);
++      if (oldUrl) revokeUrl(oldUrl);
++    }
++  }
++
++  return {
++    /** Synchronous peek: lets a remount render the photo on its first frame. */
++    peek(listingId: string): string | null | undefined {
++      return urls.get(listingId);
++    },
++    get(listingId: string): Promise<string | null> {
++      if (urls.has(listingId)) {
++        const url = urls.get(listingId)!;
++        touch(listingId, url);
++        return Promise.resolve(url);
++      }
++      const pending = inflight.get(listingId);
++      if (pending) return pending;
++      const startedAt = versionOf(listingId);
++      const promise = loader(listingId)
++        .then((blob) => {
++          const url = blob ? createUrl(blob) : null;
++          if (startedAt !== versionOf(listingId)) {
++            if (url) revokeUrl(url); // invalidated while loading: don't cache stale data
++            return null;
++          }
++          touch(listingId, url);
++          return url;
++        })
++        .catch(() => null)
++        .finally(() => {
++          // only drop our own entry; a newer request may have replaced it after invalidate()
++          if (inflight.get(listingId) === promise) inflight.delete(listingId);
++        });
++      inflight.set(listingId, promise);
++      return promise;
++    },
++    invalidate(listingId: string) {
++      const url = urls.get(listingId);
++      urls.delete(listingId);
++      inflight.delete(listingId);
++      versions.set(listingId, (versions.get(listingId) ?? 0) + 1);
++      if (url) revokeUrl(url);
++    },
++    clear() {
++      for (const url of urls.values()) if (url) revokeUrl(url);
++      urls.clear();
++      inflight.clear();
++      versions.clear();
++      clearGen += 1;
++    },
++    size: () => urls.size,
++  };
++}
+diff --git a/src/lib/keytag/layout-word.ts b/src/lib/keytag/layout-word.ts
+new file mode 100644
+index 0000000..1cb0499
+--- /dev/null
++++ b/src/lib/keytag/layout-word.ts
+@@ -0,0 +1,21 @@
++/**
++ * A20: Smiley Sans is only allowed on digits, brand and CONTROLLED vocabulary.
++ * Layout is free user input, so the cover word is rebuilt from a closed set
++ * (一居…五居, 开间, LOFT) or null (caller then uses the system font).
++ * Matches the G2 specimen (`specimen-v3/data.js` layoutWord).
++ */
++const CN_DIGIT: Record<string, number> = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5 };
++const WORD = ["", "一居", "两居", "三居", "四居", "五居"] as const;
++
++export type LayoutWord = { text: string } | null;
++
++export function layoutWord(layout: string | undefined | null): LayoutWord {
++  const raw = (layout ?? "").trim();
++  if (!raw) return null;
++  if (/开间|单间/.test(raw)) return { text: "开间" };
++  if (/loft/i.test(raw)) return { text: "LOFT" };
++  const m = /([1-5一二两三四五])\s*[室房居]/.exec(raw);
++  if (!m) return null;
++  const rooms = CN_DIGIT[m[1]] ?? Number(m[1]);
++  return rooms >= 1 && rooms <= 5 ? { text: WORD[rooms] } : null;
++}
+diff --git a/src/lib/keytag/listing-axes.ts b/src/lib/keytag/listing-axes.ts
+new file mode 100644
+index 0000000..94a0fa0
+--- /dev/null
++++ b/src/lib/keytag/listing-axes.ts
+@@ -0,0 +1,33 @@
++import type { Listing, ListingStatus } from "@/types/listing";
++import type { ListingViewingRecord } from "@/types/listing-viewing-record";
++import { isListingViewed } from "@/lib/local-store/viewing-state";
++
++export type ViewingProgress = "unscheduled" | "scheduled" | "viewed";
++export type Decision = "considering" | "prioritized" | "rejected";
++export type ListingAxes = { progress: ViewingProgress; viewedWithoutTime: boolean; decision: Decision; incomplete: boolean };
++
++/**
++ * A6: "viewed" is decided ONLY by RC1's isListingViewed (covers viewedAt,
++ * viewedWithoutTime and legacy status=visited). Rejection never implies viewed.
++ */
++export function deriveListingAxes(listing: Pick<Listing, "status">, record: ListingViewingRecord | null): ListingAxes {
++  const viewed = isListingViewed(listing.status, record);
++  const viewedWithoutTime = viewed && !record?.viewedAt;
++  const progress: ViewingProgress = viewed ? "viewed" : record?.plannedViewingAt ? "scheduled" : "unscheduled";
++  const decision: Decision = listing.status === "shortlisted" ? "prioritized" : listing.status === "rejected" ? "rejected" : "considering";
++  return { progress, viewedWithoutTime, decision, incomplete: listing.status === "draft" };
++}
++
++/** Decision → stored status. "considering" keeps draft/watching/visited untouched (no silent rewrite). */
++export function statusForDecision(current: ListingStatus, next: Decision): ListingStatus {
++  if (next === "prioritized") return "shortlisted";
++  if (next === "rejected") return "rejected";
++  return current === "draft" || current === "visited" || current === "watching" ? current : "watching";
++}
++
++/** C2 segments: 进行中 = not rejected; 优先 ⊂ 进行中; 已排除. No 「全部」. */
++export function portfolioSegmentCounts(listings: Pick<Listing, "status">[]) {
++  const rejected = listings.filter((l) => l.status === "rejected").length;
++  const prioritized = listings.filter((l) => l.status === "shortlisted").length;
++  return { active: listings.length - rejected, prioritized, rejected };
++}
+diff --git a/src/lib/keytag/palette-query.ts b/src/lib/keytag/palette-query.ts
+new file mode 100644
+index 0000000..f5258e5
+--- /dev/null
++++ b/src/lib/keytag/palette-query.ts
+@@ -0,0 +1,29 @@
++/** A14: command palette pure helpers. */
++
++/** "#7" / "07" / "7号" / "＃7" → 7. Bounded to the tag range (≤ 4 digits). */
++export function parseTagQuery(query: string): number | null {
++  const m = query.trim().match(/^[#＃]?0*(\d{1,4})号?$/);
++  if (!m) return null;
++  const n = Number(m[1]);
++  return n >= 1 ? n : null;
++}
++
++/**
++ * Enter must not navigate while a Chinese IME is composing (the first Enter
++ * commits the pinyin). `keyCode === 229` covers Safari, which reports
++ * isComposing=false on the committing keydown.
++ */
++export function isImeEnter(event: { key: string; isComposing?: boolean; keyCode?: number }): boolean {
++  return event.key === "Enter" && (event.isComposing === true || event.keyCode === 229);
++}
++
++export type PaletteListing = { id: string; title: string; district: string; tagNo: number };
++
++export function filterPaletteListings(listings: readonly PaletteListing[], query: string, limit = 6): PaletteListing[] {
++  const q = query.trim().toLowerCase();
++  if (!q) return listings.slice(0, limit);
++  const tagNo = parseTagQuery(q);
++  const exact = tagNo === null ? [] : listings.filter((l) => l.tagNo === tagNo);
++  const text = listings.filter((l) => l.tagNo !== tagNo && (l.title.toLowerCase().includes(q) || l.district.toLowerCase().includes(q)));
++  return [...exact, ...text].slice(0, limit);
++}
+diff --git a/src/lib/keytag/rent-display.ts b/src/lib/keytag/rent-display.ts
+new file mode 100644
+index 0000000..8d4e547
+--- /dev/null
++++ b/src/lib/keytag/rent-display.ts
+@@ -0,0 +1,23 @@
++import { calculateListingRealCost } from "@/lib/algorithm/cost";
++import type { Listing } from "@/types/listing";
++
++/**
++ * A13: rent is optional in RC1. B5 tier 2 + friend's card ruling: real monthly
++ * cost is shown ONLY when it differs from nominal rent.
++ */
++export type RentDisplay =
++  | { kind: "missing" }
++  | { kind: "rent"; rent: number; realMonthly?: number; firstPayment?: number };
++
++export function rentDisplay(listing: Partial<Listing>): RentDisplay {
++  const rent = listing.rent;
++  if (typeof rent !== "number" || !Number.isFinite(rent) || rent <= 0) return { kind: "missing" };
++  const cost = calculateListingRealCost(listing);
++  const real = cost ? Math.round(cost.effectiveMonthlyCost) : undefined;
++  return {
++    kind: "rent",
++    rent,
++    realMonthly: real !== undefined && real !== Math.round(rent) ? real : undefined,
++    firstPayment: cost?.initialCashflow !== undefined ? Math.round(cost.initialCashflow) : undefined,
++  };
++}
+diff --git a/src/lib/keytag/tag-numbers.ts b/src/lib/keytag/tag-numbers.ts
+new file mode 100644
+index 0000000..81ee083
+--- /dev/null
++++ b/src/lib/keytag/tag-numbers.ts
+@@ -0,0 +1,93 @@
++/**
++ * G4: key-tag numbers. PURE: no storage access, so it is safe to import from
++ * user-preferences.ts and listings.ts without cycles.
++ */
++export const TAG_NO_MAX = 9999;
++export const TAG_COLOR_COUNT = 8;
++
++export type TagColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
++export type ListingTag = { no: number; label: string; color: TagColor; provisional: boolean };
++
++type Taggable = { id: string; createdAt?: string; tagNo?: number };
++
++/** One legal range for both tagNo and tagCounter (G4 patch 3). */
++export function isTagNo(value: unknown): value is number {
++  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= TAG_NO_MAX;
++}
++
++export function tagColor(no: number): TagColor {
++  return ((((no - 1) % TAG_COLOR_COUNT) + TAG_COLOR_COUNT) % TAG_COLOR_COUNT + 1) as TagColor;
++}
++
++/** 7 → "07", 99 → "99", 128 → "128". */
++export function tagLabel(no: number): string {
++  return no < 100 ? String(no).padStart(2, "0") : String(no);
++}
++
++/** Oldest first; empty createdAt (old imports) sorts first; ties broken by id. Deterministic. */
++function byAge(a: Taggable, b: Taggable): number {
++  const ca = a.createdAt ?? "";
++  const cb = b.createdAt ?? "";
++  if (ca !== cb) return ca < cb ? -1 : 1;
++  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
++}
++
++export function nextTagNo(listings: readonly Taggable[], counter = 0): number {
++  const maxExisting = listings.reduce((m, l) => (isTagNo(l.tagNo) ? Math.max(m, l.tagNo) : m), 0);
++  const next = Math.max(maxExisting, isTagNo(counter) ? counter : 0) + 1;
++  if (next > TAG_NO_MAX) throw new RangeError("tag numbers exhausted");
++  return next;
++}
++
++/**
++ * Give every listing a unique, valid tagNo without renumbering existing ones.
++ * - Duplicate tagNo: the older listing keeps it, the newer one is renumbered.
++ * - Invalid / missing tagNo: assigned after the current maximum, oldest first.
++ * - Gaps are never filled; the counter never goes down (an empty list keeps it: T30).
++ * Array order is preserved; untouched rows keep their object identity.
++ */
++export function backfillTagNumbers<T extends Taggable>(
++  listings: readonly T[],
++  counter = 0,
++): { listings: T[]; counter: number; changed: boolean } {
++  const ordered = [...listings].sort(byAge);
++  const assigned = new Map<string, number>();
++  const used = new Set<number>();
++  for (const listing of ordered) {
++    if (isTagNo(listing.tagNo) && !used.has(listing.tagNo)) {
++      used.add(listing.tagNo);
++      assigned.set(listing.id, listing.tagNo);
++    }
++  }
++  let max = Math.max(isTagNo(counter) ? counter : 0, ...used);
++  for (const listing of ordered) {
++    if (assigned.has(listing.id)) continue;
++    max += 1;
++    if (max > TAG_NO_MAX) throw new RangeError("tag numbers exhausted");
++    assigned.set(listing.id, max);
++  }
++  let changed = false;
++  const next = listings.map((listing) => {
++    const tagNo = assigned.get(listing.id)!;
++    if (listing.tagNo === tagNo) return listing;
++    changed = true;
++    return { ...listing, tagNo };
++  });
++  return { listings: next, counter: max, changed };
++}
++
++/**
++ * Display map for ALL listings at once (G4 patch 1). Uses the same rule as the
++ * write-back, so every page shows identical numbers even before the shell's
++ * ensureListingTags() has persisted them. Rows that are not yet stored are
++ * marked provisional.
++ */
++export function buildListingTagMap(listings: readonly Taggable[], counter = 0): Map<string, ListingTag> {
++  const { listings: tagged } = backfillTagNumbers(listings, counter);
++  const map = new Map<string, ListingTag>();
++  tagged.forEach((row, i) => {
++    const no = row.tagNo!;
++    map.set(row.id, { no, label: tagLabel(no), color: tagColor(no), provisional: listings[i].tagNo !== no });
++  });
++  return map;
++}
+diff --git a/src/lib/keytag/triage-machine.ts b/src/lib/keytag/triage-machine.ts
+new file mode 100644
+index 0000000..98c6210
+--- /dev/null
++++ b/src/lib/keytag/triage-machine.ts
+@@ -0,0 +1,54 @@
++/**
++ * A9 / A10: the 快速筛一遍 deck as a pure reducer.
++ * - The queue is SNAPSHOTTED at open; live data changes never shift the index
++ *   (the old version skipped a card when a decision re-filtered `items`).
++ * - While a card is leaving, every input is ignored (locked), so double taps or
++ *   key repeat cannot decide twice.
++ * - Undo is only allowed when not animating; it pops exactly one decision and
++ *   returns the index to that card. The component clears its leave timer (kept
++ *   in a ref) before dispatching undo.
++ */
++export type TriageDecision = "rejected" | "skip" | "prioritized";
++
++export type TriageState = {
++  queue: readonly string[];
++  index: number;
++  leaving: TriageDecision | null;
++  history: { id: string; decision: TriageDecision }[];
++};
++
++export type TriageEvent =
++  | { type: "decide"; decision: TriageDecision }
++  | { type: "leaveDone" }
++  | { type: "undo" };
++
++export function openTriage(ids: readonly string[]): TriageState {
++  return { queue: [...ids], index: 0, leaving: null, history: [] };
++}
++
++export function currentTriageId(state: TriageState): string | undefined {
++  return state.queue[state.index];
++}
++
++export function triageReducer(state: TriageState, event: TriageEvent): TriageState {
++  switch (event.type) {
++    case "decide": {
++      const id = currentTriageId(state);
++      if (!id || state.leaving) return state;
++      return { ...state, leaving: event.decision, history: [...state.history, { id, decision: event.decision }] };
++    }
++    case "leaveDone":
++      if (!state.leaving) return state;
++      return { ...state, leaving: null, index: state.index + 1 };
++    case "undo": {
++      if (state.leaving || state.history.length === 0) return state;
++      return { ...state, index: state.index - 1, history: state.history.slice(0, -1) };
++    }
++  }
++}
++
++/** A9: CSS custom property is a unitless number; units are applied in CSS:
++ *  transform: translateX(calc(var(--dx, 0) * 1px)) rotate(calc(var(--dx, 0) / 24 * 1deg)); */
++export function dragStyleValue(dx: number): string {
++  return String(Math.round(dx));
++}
+diff --git a/src/lib/keytag/versioned-snapshot.ts b/src/lib/keytag/versioned-snapshot.ts
+new file mode 100644
+index 0000000..821c23c
+--- /dev/null
++++ b/src/lib/keytag/versioned-snapshot.ts
+@@ -0,0 +1,56 @@
++/**
++ * Pitfall 4: useSyncExternalStore requires getSnapshot() to return the SAME
++ * reference until the data actually changes, otherwise React re-renders in a
++ * loop ("The result of getSnapshot should be cached").
++ *
++ * The cache is keyed by a change version bumped by every housefolio change event
++ * (same-tab `housefolio-updated` + cross-tab `storage`), so reads between two
++ * events are O(1) and referentially stable. No storage writes happen here.
++ */
++export type VersionedSnapshotStore<T> = {
++  subscribe: (onChange: () => void) => () => void;
++  getSnapshot: () => T;
++  getServerSnapshot: () => T | null;
++  /** test helper */
++  version: () => number;
++};
++
++export function createVersionedSnapshotStore<T>(
++  read: () => T,
++  subscribeToChanges: (refresh: () => void) => () => void,
++): VersionedSnapshotStore<T> {
++  let version = 0;
++  let cachedVersion = -1;
++  let cached: T;
++  const listeners = new Set<() => void>();
++  let unsubscribeSource: (() => void) | null = null;
++
++  function bump() {
++    version += 1;
++    for (const listener of [...listeners]) listener();
++  }
++
++  return {
++    subscribe(onChange) {
++      listeners.add(onChange);
++      if (!unsubscribeSource) unsubscribeSource = subscribeToChanges(bump);
++      return () => {
++        listeners.delete(onChange);
++        if (listeners.size === 0 && unsubscribeSource) {
++          unsubscribeSource();
++          unsubscribeSource = null;
++          cachedVersion = -1; // re-read on next subscribe; events were not observed meanwhile
++        }
++      };
++    },
++    getSnapshot() {
++      if (cachedVersion !== version || listeners.size === 0) {
++        cached = read();
++        cachedVersion = version;
++      }
++      return cached;
++    },
++    getServerSnapshot: () => null,
++    version: () => version,
++  };
++}
+diff --git a/src/lib/keytag/veto-order.ts b/src/lib/keytag/veto-order.ts
+new file mode 100644
+index 0000000..f2029d5
+--- /dev/null
++++ b/src/lib/keytag/veto-order.ts
+@@ -0,0 +1,19 @@
++import type { VetoViolation } from "@/lib/algorithm/veto";
++
++export type VetoCode = VetoViolation["code"];
++
++/** C3 fixed priority: 超预算 > 商水商电 / 隔断转租 > 通勤超限 > 无电梯. Lower = more severe. */
++export const VETO_PRIORITY: Record<VetoCode, number> = { budget: 1, utilities: 2, sublease: 2, commute: 3, elevator: 4 };
++
++/** Stable: ties keep RC1's evaluateListingVeto push order. Does not mutate input. */
++export function sortVetoReasons<T extends { code: VetoCode }>(reasons: readonly T[]): T[] {
++  return reasons
++    .map((reason, index) => ({ reason, index }))
++    .sort((a, b) => VETO_PRIORITY[a.reason.code] - VETO_PRIORITY[b.reason.code] || a.index - b.index)
++    .map((x) => x.reason);
++}
++
++/** Card display: one top warning + static 「另有 N 项」 count (no expandable layer). */
++export function cardVetoSummary<T>(sortedLabels: readonly T[]): { top: T | undefined; more: number } {
++  return { top: sortedLabels[0], more: Math.max(0, sortedLabels.length - 1) };
++}
+diff --git a/src/lib/keytag/viewing-agenda.ts b/src/lib/keytag/viewing-agenda.ts
+new file mode 100644
+index 0000000..14c2ad8
+--- /dev/null
++++ b/src/lib/keytag/viewing-agenda.ts
+@@ -0,0 +1,27 @@
++import { dayOffset, parseLocalDateTime } from "@/lib/format";
++import { VIEWING_ONSITE_WINDOW_MIN } from "./viewing-window";
++
++export type AgendaBucket = "overdue" | "today" | "tomorrow" | "thisWeek" | "later" | "unscheduled";
++export const AGENDA_ORDER: AgendaBucket[] = ["overdue", "today", "tomorrow", "thisWeek", "later", "unscheduled"];
++
++const GRACE_MS = VIEWING_ONSITE_WINDOW_MIN * 60_000; // A15: same window as the Now card
++
++/** Call only with rows that are NOT viewed (isListingViewed) and NOT rejected. */
++export function groupViewingAgenda<T extends { plannedViewingAt?: string }>(rows: T[], now: Date) {
++  const buckets = new Map<AgendaBucket, T[]>(AGENDA_ORDER.map((b) => [b, []]));
++  const daysToSunday = 6 - ((now.getDay() + 6) % 7); // Monday-first week
++  for (const row of rows) {
++    const planned = parseLocalDateTime(row.plannedViewingAt);
++    let bucket: AgendaBucket;
++    if (!planned) bucket = "unscheduled";
++    else if (planned.getTime() <= now.getTime() - GRACE_MS) bucket = "overdue";
++    else {
++      const d = dayOffset(planned, now);
++      bucket = d <= 0 ? "today" : d === 1 ? "tomorrow" : d <= daysToSunday ? "thisWeek" : "later";
++    }
++    buckets.get(bucket)!.push(row);
++  }
++  const time = (row: T) => parseLocalDateTime(row.plannedViewingAt)?.getTime() ?? 0;
++  for (const [bucket, list] of buckets) if (bucket !== "unscheduled") list.sort((a, b) => time(a) - time(b));
++  return AGENDA_ORDER.map((bucket) => ({ bucket, rows: buckets.get(bucket)! })).filter((g) => g.rows.length > 0);
++}
+diff --git a/src/lib/keytag/viewing-now.ts b/src/lib/keytag/viewing-now.ts
+new file mode 100644
+index 0000000..97fbb24
+--- /dev/null
++++ b/src/lib/keytag/viewing-now.ts
+@@ -0,0 +1,50 @@
++import { dayOffset, parseLocalDateTime } from "@/lib/format";
++import { VIEWING_ARRIVE_EARLY_MIN, VIEWING_ONSITE_WINDOW_MIN, VIEWING_SOON_WINDOW_MIN } from "./viewing-window";
++
++export type NowState =
++  | { kind: "unscheduled" }
++  | { kind: "later"; days: number }
++  | { kind: "tomorrow" }
++  | { kind: "today"; minutesUntil: number }
++  | { kind: "soon"; minutesUntil: number }
++  | { kind: "onsite"; minutesSince: number }
++  | { kind: "needsRecord"; hoursSince: number }
++  | { kind: "recorded" };
++
++export type NowAction = "navigate" | "checklist" | "photo" | "record" | "reschedule" | "schedule";
++
++const MIN = 60_000;
++
++/**
++ * Pure. `viewed` MUST come from `isListingViewed()` (viewing-state.ts), so a
++ * legacy `status=visited` row without viewedAt counts as recorded (A6).
++ */
++export function viewingNowState(
++  input: { plannedViewingAt?: string; viewed: boolean },
++  now: Date,
++): NowState {
++  if (input.viewed) return { kind: "recorded" };
++  const planned = parseLocalDateTime(input.plannedViewingAt);
++  if (!planned) return { kind: "unscheduled" };
++  const diffMin = Math.round((planned.getTime() - now.getTime()) / MIN);
++  if (diffMin <= -VIEWING_ONSITE_WINDOW_MIN) return { kind: "needsRecord", hoursSince: Math.floor(-diffMin / 60) };
++  if (diffMin <= VIEWING_ARRIVE_EARLY_MIN) return { kind: "onsite", minutesSince: Math.max(0, -diffMin) };
++  if (diffMin <= VIEWING_SOON_WINDOW_MIN) return { kind: "soon", minutesUntil: diffMin };
++  const days = dayOffset(planned, now);
++  if (days === 0) return { kind: "today", minutesUntil: diffMin };
++  if (days === 1) return { kind: "tomorrow" };
++  return { kind: "later", days };
++}
++
++/** `navigate` only when a confirmed location exists; otherwise the card shows 先确认位置. */
++export function nowActions(state: NowState, hasConfirmedLocation: boolean): NowAction[] {
++  const nav = (list: NowAction[]) => (hasConfirmedLocation ? list : list.filter((a) => a !== "navigate"));
++  switch (state.kind) {
++    case "soon": return nav(["navigate", "checklist", "photo"]);
++    case "onsite": return ["checklist", "photo", "record"];
++    case "needsRecord": return ["record", "photo", "reschedule"];
++    case "unscheduled": return ["schedule"];
++    case "recorded": return [];
++    default: return nav(["navigate", "reschedule"]);
++  }
++}
+diff --git a/src/lib/keytag/viewing-window.ts b/src/lib/keytag/viewing-window.ts
+new file mode 100644
+index 0000000..9041037
+--- /dev/null
++++ b/src/lib/keytag/viewing-window.ts
+@@ -0,0 +1,10 @@
++/**
++ * A15: single source of truth for "a viewing is still happening".
++ * The agenda grouping and the Now card both read these, so a viewing can
++ * never be "overdue" in one place and "on site" in the other.
++ */
++export const VIEWING_ONSITE_WINDOW_MIN = 90;
++/** Show navigation first when the viewing starts within this many minutes. */
++export const VIEWING_SOON_WINDOW_MIN = 90;
++/** A viewing counts as "on site" from this many minutes before its start. */
++export const VIEWING_ARRIVE_EARLY_MIN = 15;
+diff --git a/src/lib/local-store/listing-lookup.ts b/src/lib/local-store/listing-lookup.ts
+index a7b15aa..b0aefe1 100644
+--- a/src/lib/local-store/listing-lookup.ts
++++ b/src/lib/local-store/listing-lookup.ts
+@@ -1,5 +1,6 @@
+ import { aggregateCommute } from "@/lib/algorithm/commute-aggregation";
+ import { evaluateListingVeto } from "@/lib/algorithm/veto";
++import { sortVetoReasons } from "@/lib/keytag/veto-order";
+ import { decisionLabels, zhCN } from "@/content/zh-cn";
+ import { getUserPreferences } from "./user-preferences";
+ import { loadWorkLocations } from "./work-locations";
+@@ -48,7 +49,9 @@ function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
+       transitDetails: trip && { walkingDistanceMeters: trip.walkingDistanceMeters, transferCount: trip.transferCount, transitCostYuan: trip.transitCostYuan },
+       anchorSummary: aggregate.anchors.length >= 2 ? aggregate.anchors.map(a => a.anchorName + " " + a.durationMinutes + zhCN.common.minute).join(" / ") : undefined,
+       commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
+-      vetoReasons: veto.reasons.map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
++      // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
++      vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
++      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
+     };
+   });
+ }
+diff --git a/src/lib/local-store/listing-tags.ts b/src/lib/local-store/listing-tags.ts
+new file mode 100644
+index 0000000..a5e1062
+--- /dev/null
++++ b/src/lib/local-store/listing-tags.ts
+@@ -0,0 +1,84 @@
++import { notifyListingChange } from "./change-events";
++import { loadLocalListings, writeLocalListingsSilently } from "./listings";
++import { getUserPreferences, writeUserPreferencesSilently } from "./user-preferences";
++import { backfillTagNumbers, buildListingTagMap, type ListingTag } from "@/lib/keytag/tag-numbers";
++import type { Listing } from "@/types/listing";
++
++export type EnsureTagsResult = { changed: boolean; ok: boolean };
++
++/**
++ * G4 §3.2 + patch 1: idempotent backfill. Called ONCE per page load from the
++ * shared shell (`(app)/layout.tsx` and the home page client entry), after
++ * runLegacyMockListingCleanupOnce(), so a bookmark straight into /viewing-log,
++ * /compare or /portfolio/[id] never shows numbers that differ per page.
++ *
++ * - The counter never goes down here, including for an empty list (T30).
++ * - Write failure (quota) is swallowed: pages keep showing the same provisional
++ *   numbers via getListingTagMap(), and the next load retries (T23).
++ */
++export function ensureListingTags(): EnsureTagsResult {
++  if (typeof window === "undefined") return { changed: false, ok: true };
++  const prefs = getUserPreferences();
++  const counter = prefs.tagCounter ?? 0;
++  const result = backfillTagNumbers(loadLocalListings(), counter);
++  const counterChanged = result.counter !== counter && result.counter > 0;
++  if (!result.changed && !counterChanged) return { changed: false, ok: true };
++  try {
++    if (result.changed) writeLocalListingsSilently(result.listings);
++    if (counterChanged) writeUserPreferencesSilently({ tagCounter: result.counter });
++  } catch {
++    return { changed: false, ok: false };
++  }
++  notifyListingChange();
++  return { changed: true, ok: true };
++}
++
++/**
++ * Read-only tag map for display. No writes (T13). Pages must use this map, not
++ * per-page array indices, so every surface shows the same number and colour.
++ */
++export function getListingTagMap(listings: Pick<Listing, "id" | "createdAt" | "tagNo">[] = loadLocalListings()): Map<string, ListingTag> {
++  return buildListingTagMap(listings, getUserPreferences().tagCounter ?? 0);
++}
++
++/** For Settings 「房签编号 · 已分配 N 个 · 下一个 #M」. */
++export function getTagSummary() {
++  const listings = loadLocalListings();
++  const map = getListingTagMap(listings);
++  const pending = listings.filter(l => map.get(l.id)?.provisional).length;
++  const max = Math.max(getUserPreferences().tagCounter ?? 0, ...[...map.values()].map(t => t.no));
++  return { assigned: listings.length - pending, pending, next: max + 1 };
++}
++
++/**
++ * G4 §10 Q5: called after the sample board's 「清空示例」 removed every isDemo row.
++ * Only when NO listing remains is the counter reset, so the user's first real
++ * listing becomes 01. Uses writeUserPreferencesSilently, which removes the key
++ * instead of leaving `{}` behind when tagCounter was its only field (T30b).
++ * The caller notifies once after its own deletions.
++ */
++export function resetTagCounterIfNoListings(): boolean {
++  if (loadLocalListings().length > 0) return false;
++  if (getUserPreferences().tagCounter === undefined) return false;
++  writeUserPreferencesSilently({ tagCounter: undefined });
++  return true;
++}
++
++/**
++ * G4 patch 3: after an import that brought `housefolio:listings` but NOT
++ * `housefolio:user-preferences`, the device's old counter must not leak into the
++ * imported set (old counter 50 + 3 imported rows ≠ 51/52/53). Reset the counter
++ * to the imported rows' own max tagNo, then backfill.
++ */
++export function reconcileTagsAfterImport(importedKeys: readonly string[]): EnsureTagsResult {
++  const hasListings = importedKeys.includes("housefolio:listings");
++  if (!hasListings) return { changed: false, ok: true };
++  if (!importedKeys.includes("housefolio:user-preferences")) {
++    try {
++      writeUserPreferencesSilently({ tagCounter: undefined });
++    } catch {
++      return { changed: false, ok: false };
++    }
++  }
++  return ensureListingTags();
++}
+diff --git a/src/lib/local-store/listings.ts b/src/lib/local-store/listings.ts
+index 794fbca..17e87da 100644
+--- a/src/lib/local-store/listings.ts
++++ b/src/lib/local-store/listings.ts
+@@ -1,5 +1,7 @@
+ import { deleteCommuteResultsForListing } from "./commute-results";
+ import { notifyListingChange } from "./change-events";
++import { getUserPreferences, writeUserPreferencesSilently } from "./user-preferences";
++import { isTagNo, nextTagNo } from "@/lib/keytag/tag-numbers";
+ import type { Listing, ListingRentalFields } from "@/types/listing";
+ 
+ const LOCAL_LISTINGS_KEY = "housefolio:listings";
+@@ -23,19 +25,40 @@ export function loadLocalListings(): Listing[] {
+   }
+ }
+ 
+-export function saveLocalListing(listing: Listing) {
++/**
++ * G4 patch 2: returns the listing exactly as stored (with its assigned tagNo), so
++ * the caller can show 「已收藏 · 07 号」. Listing + tagCounter are written first and
++ * a SINGLE notifyListingChange() follows.
++ */
++export function saveLocalListing(listing: Listing): Listing | undefined {
+   if (typeof window === "undefined") {
+-    return;
++    return undefined;
+   }
+ 
+   const currentListings = loadLocalListings();
+-  const nextListings = [{ ...listing, updatedAt: new Date().toISOString() }, ...currentListings];
+-
+-  window.localStorage.setItem(
+-    LOCAL_LISTINGS_KEY,
+-    JSON.stringify(nextListings)
+-  );
++  const counter = getUserPreferences().tagCounter ?? 0;
++  const tagNo = isTagNo(listing.tagNo) && !currentListings.some(l => l.tagNo === listing.tagNo)
++    ? listing.tagNo
++    : nextTagNo(currentListings, counter);
++  const saved: Listing = { ...listing, tagNo, updatedAt: new Date().toISOString() };
++
++  writeLocalListingsSilently([saved, ...currentListings]);
++  if (tagNo > counter) {
++    try {
++      writeUserPreferencesSilently({ tagCounter: tagNo });
++    } catch {
++      // The listing is already saved with its tagNo, so the save succeeded. The
++      // counter is a derived guard: nextTagNo() also reads max(existing tagNo),
++      // and ensureListingTags() rewrites it on the next load.
++    }
++  }
+   notifyListingChange();
++  return saved;
++}
++
++/** Internal batch write (no notify). Callers MUST notify once afterwards. */
++export function writeLocalListingsSilently(listings: Listing[]) {
++  window.localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(listings));
+ }
+ 
+ export function clearLocalListings() {
+diff --git a/src/lib/local-store/user-preferences.ts b/src/lib/local-store/user-preferences.ts
+index 94cbd2f..5fd8a3d 100644
+--- a/src/lib/local-store/user-preferences.ts
++++ b/src/lib/local-store/user-preferences.ts
+@@ -1,6 +1,7 @@
+ import { DEFAULT_CITY_CODE, findCityConfig } from "@/lib/lbs/city-config";
+ import { zhCN } from "@/content/zh-cn";
+ import { notifyListingChange } from "./change-events";
++import { isTagNo } from "@/lib/keytag/tag-numbers";
+ 
+ export const USER_PREFERENCES_KEY = "housefolio:user-preferences";
+ 
+@@ -13,6 +14,8 @@ export type UserDecisionPreferences = {
+   excludeSublease?: boolean;
+   commuteAggregationMode?: "single_primary" | "dual_max" | "dual_sum";
+   primaryAnchorId?: string;
++  /** G4: highest key-tag number ever assigned (monotonic). Derived guard value, 1..TAG_NO_MAX. */
++  tagCounter?: number;
+ };
+ 
+ export function normalizeUserPreferences(input: unknown): UserDecisionPreferences {
+@@ -47,6 +50,8 @@ export function normalizeUserPreferences(input: unknown): UserDecisionPreference
+     if (typeof row.primaryAnchorId !== "string" || !row.primaryAnchorId.trim()) return invalid();
+     result.primaryAnchorId = row.primaryAnchorId;
+   }
++  // G4 §4.2: an invalid tagCounter is dropped, never fails the import (rebuilt from max tagNo).
++  if (isTagNo(row.tagCounter)) result.tagCounter = row.tagCounter;
+   return result;
+ }
+ 
+@@ -65,10 +70,19 @@ export function getSelectedCityCode() {
+   return getUserPreferences().selectedCityCode ?? DEFAULT_CITY_CODE;
+ }
+ 
+-export function saveUserPreferences(patch: Partial<UserDecisionPreferences>) {
++/**
++ * Write without notifying, for callers that batch several writes into one
++ * notifyListingChange() (G4 patch 2). An empty result removes the key instead of
++ * leaving `{}` behind (G4 patch 4 / T30b).
++ */
++export function writeUserPreferencesSilently(patch: Partial<UserDecisionPreferences>) {
+   const next = normalizeUserPreferences({ ...getUserPreferences(), ...patch });
+   if (Object.keys(next).length) window.localStorage.setItem(USER_PREFERENCES_KEY, JSON.stringify(next));
+   else window.localStorage.removeItem(USER_PREFERENCES_KEY);
++}
++
++export function saveUserPreferences(patch: Partial<UserDecisionPreferences>) {
++  writeUserPreferencesSilently(patch);
+   notifyListingChange();
+ }
+ 
+diff --git a/src/lib/privacy/backup-values.ts b/src/lib/privacy/backup-values.ts
+index 5be0778..1e98b0a 100644
+--- a/src/lib/privacy/backup-values.ts
++++ b/src/lib/privacy/backup-values.ts
+@@ -4,6 +4,7 @@ import { isPhotoCategory } from "@/types/listing-photo";
+ import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
+ import { isMapLocationRef } from "@/types/map-location";
+ import { listingRentalFieldValidators } from "@/types/listing";
++import { isTagNo } from "@/lib/keytag/tag-numbers";
+ import { parseRentSamples } from "@/lib/rent-map/data";
+ import type { ImportableHouseFolioLocalStorageKey } from "./local-data-import";
+ 
+@@ -55,6 +56,8 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
+           ["commuteMinutes", "lifeCircleScore", "compositeScore"].some(f => row[f] !== undefined && !Number.isFinite(row[f])) ||
+           (row.locationRef !== undefined && !isMapLocationRef(row.locationRef))) return invalid();
+         const listing = { ...row };
++        // G4 §4.2: an invalid tagNo never fails the import; drop it and backfill later.
++        if (listing.tagNo !== undefined && !isTagNo(listing.tagNo)) delete listing.tagNo;
+         if (typeof row.sourceUrl === "string" && row.sourceUrl) {
+           if (!isWebUrl(row.sourceUrl)) {
+             if (!legacy) return invalid();
+diff --git a/src/lib/privacy/local-data-import.ts b/src/lib/privacy/local-data-import.ts
+index 389c434..800403d 100644
+--- a/src/lib/privacy/local-data-import.ts
++++ b/src/lib/privacy/local-data-import.ts
+@@ -1,5 +1,6 @@
+ import { notifyListingChange } from "@/lib/local-store/change-events";
+ import { normalizeBackupValue } from "./backup-values";
++import { reconcileTagsAfterImport } from "@/lib/local-store/listing-tags";
+ export const IMPORTABLE_HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+   "housefolio:listing-contract-checklists",
+   "housefolio:photo-categories",
+@@ -186,7 +187,10 @@ export function applyHouseFolioLocalDataImportPayload(
+     throw error;
+   }
+ 
+-  if (importedKeys.length) notifyListingChange();
++  // G4 §4.3: separate, idempotent, retryable step AFTER the rollback-protected
++  // write. A failure here never rolls back the import (T23).
++  const tags = reconcileTagsAfterImport(importedKeys);
++  if (importedKeys.length && !tags.changed) notifyListingChange();
+   return {
+     importedKeys,
+     skippedKeys,
+diff --git a/src/types/listing.ts b/src/types/listing.ts
+index d74ee4c..ab12be3 100644
+--- a/src/types/listing.ts
++++ b/src/types/listing.ts
+@@ -102,10 +102,14 @@ export type Listing = ListingRentalFields & {
+   locationRef?: import("./map-location").MapLocationRef;
+   rentalType?: "entire" | "shared" | "unknown";
+   isDemo?: boolean;
++  /** G4: key-tag number, unique on this device, never reused. Colour is derived at runtime. */
++  tagNo?: number;
+   district: string;
+   status: ListingStatus;
+   commuteMinutes?: number;
+   vetoReasons?: string[];
++  /** Derived at read time in C3 priority order; never persisted. */
++  vetoCodes?: import("@/lib/algorithm/veto").VetoViolation["code"][];
+   anchorSummary?: string;
+   commuteBasis?: string;
+   scoreCommuteMinutes?: number;
+diff --git a/tests/cost-and-fields.test.mjs b/tests/cost-and-fields.test.mjs
+index c7ec984..d27f0d4 100644
+--- a/tests/cost-and-fields.test.mjs
++++ b/tests/cost-and-fields.test.mjs
+@@ -122,7 +122,8 @@ test("新房源经设置快照、清空和导入完整恢复，历史备份仍
+   const old = parseHouseFolioLocalDataImportJson(JSON.stringify(legacy));
+   assert.equal(old.ok, true);
+   applyHouseFolioLocalDataImportPayload(old.payload);
+-  assert.deepEqual(loadLocalListings(), [base]);
++  // G4: legacy imports are backfilled with tagNo (import has no user-preferences → counter reset, so 1).
++  assert.deepEqual(loadLocalListings(), [{ ...base, tagNo: 1 }]);
+ });
+ 
+ test("AI 字段白名单与备份校验拒绝非法枚举、费用、楼层及日期", () => {
+diff --git a/tests/keytag-pure.test.mjs b/tests/keytag-pure.test.mjs
+new file mode 100644
+index 0000000..f5fcfdc
+--- /dev/null
++++ b/tests/keytag-pure.test.mjs
+@@ -0,0 +1,180 @@
++// G3: pure keytag helpers, all with a FIXED `now` (local time). No Date.now() anywhere.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { fileURLToPath } from "node:url";
++import { createJiti } from "jiti";
++const load = createJiti(import.meta.url, { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } });
++const { viewingNowState, nowActions } = load("@/lib/keytag/viewing-now");
++const { groupViewingAgenda } = load("@/lib/keytag/viewing-agenda");
++const { VIEWING_ONSITE_WINDOW_MIN } = load("@/lib/keytag/viewing-window");
++const { deriveListingAxes, statusForDecision, portfolioSegmentCounts } = load("@/lib/keytag/listing-axes");
++const { sortVetoReasons, cardVetoSummary } = load("@/lib/keytag/veto-order");
++const { layoutWord } = load("@/lib/keytag/layout-word");
++const triage = load("@/lib/keytag/triage-machine");
++const palette = load("@/lib/keytag/palette-query");
++const { createVersionedSnapshotStore } = load("@/lib/keytag/versioned-snapshot");
++const { createCoverUrlCache } = load("@/lib/keytag/cover-url-cache");
++const { rentDisplay } = load("@/lib/keytag/rent-display");
++const { evaluateListingVeto } = load("@/lib/algorithm/veto");
++
++const NOW = new Date(2026, 11, 2, 15, 50); // Wed 2026-12-02 15:50 local
++const at = (d, h, m) => `2026-12-${String(d).padStart(2, "0")}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
++
++test("现在卡：v2 样例表（15:50）", () => {
++  const s = p => viewingNowState({ plannedViewingAt: p, viewed: false }, NOW).kind;
++  assert.equal(s(at(2, 16, 30)), "soon");
++  assert.equal(s(at(2, 15, 45)), "onsite");
++  assert.equal(s(at(2, 12, 0)), "needsRecord");
++  assert.equal(s(at(2, 19, 0)), "today");
++  assert.equal(s(at(3, 10, 0)), "tomorrow");
++  assert.deepEqual(viewingNowState({ plannedViewingAt: at(9, 10, 0), viewed: false }, NOW), { kind: "later", days: 7 });
++  assert.equal(s(undefined), "unscheduled");
++});
++test("A6：旧 status=visited（无 viewedAt）视为已记录", () => {
++  const { isListingViewed } = load("@/lib/local-store/viewing-state");
++  const viewed = isListingViewed("visited", null);
++  assert.equal(viewingNowState({ plannedViewingAt: at(2, 12, 0), viewed }, NOW).kind, "recorded");
++});
++test("A15：现在卡与日程在同一时间窗边界上结论一致", () => {
++  for (const offset of [VIEWING_ONSITE_WINDOW_MIN - 1, VIEWING_ONSITE_WINDOW_MIN, VIEWING_ONSITE_WINDOW_MIN + 1]) {
++    const t = new Date(NOW.getTime() - offset * 60_000);
++    const p = at(t.getDate(), t.getHours(), t.getMinutes());
++    const now = viewingNowState({ plannedViewingAt: p, viewed: false }, NOW).kind === "needsRecord";
++    const agenda = groupViewingAgenda([{ plannedViewingAt: p }], NOW)[0].bucket === "overdue";
++    assert.equal(now, agenda, `offset ${offset}`);
++  }
++});
++test("现在卡按钮：无确认坐标时不出现导航", () => {
++  const soon = viewingNowState({ plannedViewingAt: at(2, 16, 30), viewed: false }, NOW);
++  assert.deepEqual(nowActions(soon, true), ["navigate", "checklist", "photo"]);
++  assert.deepEqual(nowActions(soon, false), ["checklist", "photo"]);
++  assert.deepEqual(nowActions({ kind: "tomorrow" }, false), ["reschedule"]);
++});
++test("日程分组：v1 用例 + 不产生空组", () => {
++  const groups = groupViewingAgenda([
++    { id: "plus1h", plannedViewingAt: at(2, 16, 50) },
++    { id: "minus2h", plannedViewingAt: at(2, 13, 50) },
++    { id: "sun", plannedViewingAt: at(6, 10, 0) },
++    { id: "nextMon", plannedViewingAt: at(7, 10, 0) },
++    { id: "none" },
++  ], NOW);
++  assert.deepEqual(groups.map(g => [g.bucket, g.rows.map(r => r.id)]),
++    [["overdue", ["minus2h"]], ["today", ["plus1h"]], ["thisWeek", ["sun"]], ["later", ["nextMon"]], ["unscheduled", ["none"]]]);
++  const sundayNight = new Date(2026, 11, 6, 20, 0);
++  assert.equal(groupViewingAgenda([{ plannedViewingAt: at(6, 23, 30) }], sundayNight)[0].bucket, "today");
++});
++test("状态两轴：排除不等于已看；旧 visited 算已看；分段计数口径", () => {
++  assert.equal(deriveListingAxes({ status: "rejected" }, null).progress, "unscheduled");
++  assert.deepEqual(deriveListingAxes({ status: "visited" }, null), { progress: "viewed", viewedWithoutTime: true, decision: "considering", incomplete: false });
++  assert.equal(deriveListingAxes({ status: "watching" }, { listingId: "a", viewedWithoutTime: true, updatedAt: "" }).progress, "viewed");
++  assert.equal(statusForDecision("visited", "considering"), "visited");
++  assert.equal(statusForDecision("shortlisted", "considering"), "watching");
++  assert.deepEqual(portfolioSegmentCounts([{ status: "shortlisted" }, { status: "watching" }, { status: "rejected" }]), { active: 2, prioritized: 1, rejected: 1 });
++});
++test("C3：告警按 超预算 > 水电/转租 > 通勤 > 电梯 排序，同级保留原顺序", () => {
++  const { reasons } = evaluateListingVeto(
++    { rent: 9000, commuteMinutes: 90, utilityType: "commercial", hasElevator: "no", ownershipType: "sublease" },
++    { maxMonthlyCost: 5000, maxCommuteMinutes: 60, requireCivilUtilities: true, requireElevator: true, excludeSublease: true },
++  );
++  assert.deepEqual(reasons.map(r => r.code), ["budget", "commute", "utilities", "elevator", "sublease"], "RC1 push order");
++  assert.deepEqual(sortVetoReasons(reasons).map(r => r.code), ["budget", "utilities", "sublease", "commute", "elevator"]);
++  assert.deepEqual(cardVetoSummary(["a", "b", "c"]), { top: "a", more: 2 });
++  assert.deepEqual(cardVetoSummary([]), { top: undefined, more: 0 });
++});
++test("A20：户型字只出受控词，解析不出返回 null", () => {
++  assert.deepEqual(layoutWord("2室1厅1卫"), { text: "两居" });
++  assert.deepEqual(layoutWord("两室一厅"), { text: "两居" });
++  assert.deepEqual(layoutWord("精装开间"), { text: "开间" });
++  assert.deepEqual(layoutWord("单间"), { text: "开间" });
++  assert.deepEqual(layoutWord("loft复式"), { text: "LOFT" });
++  assert.deepEqual(layoutWord("3房"), { text: "三居" });
++  for (const free of ["待补充", "", "朝南大阳台", "😀室", "8室2厅"]) assert.equal(layoutWord(free), null);
++});
++test("A10：快速筛一遍——队列快照、动画中锁输入、撤销回到原卡", () => {
++  let s = triage.openTriage(["a", "b", "c"]);
++  s = triage.triageReducer(s, { type: "decide", decision: "rejected" });
++  const locked = triage.triageReducer(s, { type: "decide", decision: "prioritized" });
++  assert.equal(locked, s, "second decide while leaving is ignored");
++  assert.equal(triage.triageReducer(s, { type: "undo" }), s, "no undo mid-animation");
++  s = triage.triageReducer(s, { type: "leaveDone" });
++  assert.equal(triage.currentTriageId(s), "b");
++  s = triage.triageReducer(s, { type: "undo" });
++  assert.equal(triage.currentTriageId(s), "a");
++  assert.deepEqual(s.history, []);
++  assert.equal(triage.dragStyleValue(-37.6), "-38", "A9: unitless");
++});
++test("A14：命令面板——编号查询、输入法回车不跳转", () => {
++  assert.deepEqual(["#7", "07", "7号", "＃7", "128", "abc", "0"].map(palette.parseTagQuery), [7, 7, 7, 7, 128, null, null]);
++  assert.equal(palette.isImeEnter({ key: "Enter", isComposing: true }), true);
++  assert.equal(palette.isImeEnter({ key: "Enter", isComposing: false, keyCode: 229 }), true);
++  assert.equal(palette.isImeEnter({ key: "Enter", isComposing: false, keyCode: 13 }), false);
++  const list = [{ id: "a", title: "望京 7 号院", district: "朝阳", tagNo: 3 }, { id: "b", title: "回龙观", district: "昌平", tagNo: 7 }];
++  assert.deepEqual(palette.filterPaletteListings(list, "7").map(l => l.id), ["b", "a"], "exact tag first");
++});
++test("坑 4：快照在两次变更之间引用稳定，变更后刷新", () => {
++  let reads = 0;
++  let fire;
++  const store = createVersionedSnapshotStore(() => ({ n: ++reads }), (refresh) => { fire = refresh; return () => { fire = undefined; }; });
++  let notified = 0;
++  const unsub = store.subscribe(() => { notified += 1; });
++  const a = store.getSnapshot();
++  assert.equal(store.getSnapshot(), a);
++  assert.equal(store.getSnapshot(), a);
++  fire();
++  const b = store.getSnapshot();
++  assert.notEqual(b, a);
++  assert.equal(store.getSnapshot(), b);
++  assert.equal(notified, 1);
++  assert.equal(reads, 2);
++  unsub();
++  assert.equal(fire, undefined, "source unsubscribed with last listener");
++  assert.equal(store.getServerSnapshot(), null);
++});
++test("坑 4 / A11：封面 URL 缓存——并发去重、LRU 释放、失效后不写回旧数据", async () => {
++  let loads = 0, made = 0;
++  const revoked = [];
++  let release;
++  const gate = new Promise(r => { release = r; });
++  const cache = createCoverUrlCache(async (id) => { loads += 1; if (id === "slow") await gate; return id === "none" ? null : { id }; },
++    { max: 2, createUrl: () => "blob:" + ++made, revokeUrl: u => revoked.push(u) });
++  const [x, y] = await Promise.all([cache.get("a"), cache.get("a")]);
++  assert.equal(x, y); assert.equal(loads, 1);
++  assert.equal(cache.peek("a"), "blob:1");
++  assert.equal(await cache.get("none"), null);
++  await cache.get("b");
++  assert.deepEqual(revoked, ["blob:1"], "LRU evicts and revokes a");
++  const slow = cache.get("slow");
++  cache.invalidate("slow");
++  release();
++  assert.equal(await slow, null);
++  assert.equal(cache.peek("slow"), undefined);
++  cache.clear();
++  assert.equal(cache.size(), 0);
++});
++test("补丁 1：invalidate(A) 不影响同时在加载的 B；旧请求结束不会删掉新请求", async () => {
++  const gates = {};
++  const wait = id => new Promise(r => { (gates[id] ??= []).push(r); });
++  let made = 0;
++  const cache = createCoverUrlCache(async id => { await wait(id); return { id }; }, { createUrl: () => "blob:" + ++made, revokeUrl: () => {} });
++  const a1 = cache.get("A");
++  const b = cache.get("B");
++  cache.invalidate("A");
++  const a2 = cache.get("A");
++  gates.B.shift()();
++  assert.notEqual(await b, null, "B survives invalidate(A)");
++  assert.equal(cache.peek("B") !== undefined, true);
++  gates.A.shift()();
++  assert.equal(await a1, null, "stale A discarded");
++  assert.equal(cache.get("A"), a2, "newer in-flight A still shared");
++  gates.A.shift()();
++  assert.notEqual(await a2, null);
++});
++test("A13 / B5 第 2 层：租金可缺失；真实月均只在与名义不同时给出", () => {
++  assert.deepEqual(rentDisplay({}), { kind: "missing" });
++  const plain = rentDisplay({ rent: 5000, paymentCycle: "deposit1_pay3" });
++  assert.equal(plain.kind, "rent");
++  assert.equal(plain.realMonthly, undefined);
++  assert.equal(plain.firstPayment, 20000, "押一付三：1 个月押金 + 3 个月租金");
++  const fees = rentDisplay({ rent: 5000, serviceFeeMonthly: 300 });
++  assert.equal(fees.realMonthly, 5300);
++});
+diff --git a/tests/tag-numbers.test.mjs b/tests/tag-numbers.test.mjs
+new file mode 100644
+index 0000000..6b3821e
+--- /dev/null
++++ b/tests/tag-numbers.test.mjs
+@@ -0,0 +1,272 @@
++// G4 tagNo persistence. Same harness as tests/rc1.test.mjs: jiti + Map-backed localStorage.
++import { beforeEach, test } from "node:test";
++import assert from "node:assert/strict";
++import { fileURLToPath } from "node:url";
++import { createJiti } from "jiti";
++const load = createJiti(import.meta.url, { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } });
++const listings = load("@/lib/local-store/listings");
++const tags = load("@/lib/local-store/listing-tags");
++const pure = load("@/lib/keytag/tag-numbers");
++const prefs = load("@/lib/local-store/user-preferences");
++const lookup = load("@/lib/local-store/listing-lookup");
++const backup = load("@/lib/privacy/local-data-import");
++const { getLocalHouseFolioDataSnapshot, clearLocalHouseFolioData } = load("@/lib/privacy/local-data");
++// deleteListingCompletely first awaits clearListingPhotos (IndexedDB, absent in Node).
++// Minimal in-memory IndexedDB stand-in whose open() fails fast is not enough, so we
++// replicate the localStorage half of deleteListingCompletely in RC1's exact order.
++const deletion = load("@/lib/local-store/listing-deletion");
++const notesStore = load("@/lib/local-store/listing-notes");
++const statusStore = load("@/lib/local-store/listing-status");
++const visitStore = load("@/lib/local-store/listing-viewing-records");
++const checklistStore = load("@/lib/local-store/listing-contract-checklists");
++const commuteStore = load("@/lib/local-store/commute-results");
++async function deleteListingCompletely(id) {
++  assert.equal(typeof deletion.deleteListingCompletely, "function");
++  commuteStore.deleteCommuteResultsForListing(id);
++  notesStore.deleteListingNotes(id);
++  notesStore.deleteListingRatings(id);
++  statusStore.deleteListingStatusOverride(id);
++  visitStore.deleteListingViewingRecord(id);
++  checklistStore.clearListingContractChecklist(id);
++  listings.deleteLocalListing(id);
++}
++
++let rows;
++let events;
++let failWrites;
++const row = (id, extra = {}) => ({ id, title: id, status: "watching", layout: "", district: "", addressHint: "", sourcePlatform: "manual", createdAt: "2026-12-0" + (extra.day ?? 1), ...extra });
++beforeEach(() => {
++  rows = new Map();
++  events = 0;
++  failWrites = false;
++  globalThis.window = Object.assign(new EventTarget(), {
++    localStorage: {
++      getItem: k => rows.get(k) ?? null,
++      setItem: (k, v) => { if (failWrites) throw new Error("QuotaExceededError"); rows.set(k, String(v)); },
++      removeItem: k => rows.delete(k),
++    },
++  });
++  window.addEventListener("housefolio-updated", () => { events += 1; });
++});
++const flush = () => new Promise(r => setTimeout(r, 0));
++const stored = () => listings.loadLocalListings();
++const tagOf = id => stored().find(l => l.id === id)?.tagNo;
++const counter = () => prefs.getUserPreferences().tagCounter;
++const importPayload = async (record) => {
++  const parsed = backup.parseHouseFolioLocalDataImportJson(JSON.stringify(record));
++  assert.equal(parsed.ok, true, parsed.message);
++  return backup.applyHouseFolioLocalDataImportPayload(parsed.payload);
++};
++
++// ---- allocation & deletion ----
++test("补丁 2：计数器写入失败不影响保存结果", () => {
++  listings.saveLocalListing(row("a"));
++  const realSet = window.localStorage.setItem;
++  window.localStorage.setItem = (k, v) => { if (k === "housefolio:user-preferences") throw new Error("QuotaExceededError"); realSet(k, v); };
++  const saved = listings.saveLocalListing(row("b"));
++  window.localStorage.setItem = realSet;
++  assert.equal(saved.tagNo, 2);
++  assert.equal(tagOf("b"), 2);
++  assert.equal(listings.saveLocalListing(row("c")).tagNo, 3, "max(existing) still protects uniqueness");
++});
++test("T1 空库新建 3 套 → 1、2、3，计数器 3", () => {
++  for (const id of ["a", "b", "c"]) listings.saveLocalListing(row(id));
++  assert.deepEqual(["a", "b", "c"].map(tagOf), [1, 2, 3]);
++  assert.equal(counter(), 3);
++});
++test("T2/T3 删除最大号后不复用；其余编号不漂移", async () => {
++  for (const id of ["a", "b", "c"]) listings.saveLocalListing(row(id));
++  await deleteListingCompletely("c");
++  await deleteListingCompletely("a");
++  listings.saveLocalListing(row("d"));
++  assert.equal(tagOf("d"), 4);
++  assert.equal(tagOf("b"), 2);
++});
++test("T4 编辑不改编号", () => {
++  listings.saveLocalListing(row("a"));
++  listings.updateLocalListing("a", { title: "新标题", rent: 4000, addressHint: "别处" });
++  assert.equal(tagOf("a"), 1);
++});
++test("T5 租金地图收藏（collectRentPoint）也走 saveLocalListing，自动得号", () => {
++  const { collectRentPoint } = load("@/lib/rent-map/data");
++  listings.saveLocalListing(row("a"));
++  globalThis.crypto ??= { randomUUID: () => "uuid-1" };
++  const id = collectRentPoint({ title: "地图房", rent: 5000, district: "朝阳", addressHint: "x", layout: "" }, 40);
++  assert.equal(tagOf(id), 2);
++});
++test("T6/T7 颜色与显示", () => {
++  assert.deepEqual([1, 8, 9, 16].map(pure.tagColor), [1, 8, 1, 8]);
++  assert.deepEqual([7, 99, 128].map(pure.tagLabel), ["07", "99", "128"]);
++});
++test("patch 2：saveLocalListing 返回带编号的记录，且只通知一次", async () => {
++  const saved = listings.saveLocalListing(row("a"));
++  assert.equal(saved.tagNo, 1);
++  await flush();
++  assert.equal(events, 1);
++});
++
++// ---- backfill & idempotence ----
++test("T8/T9 补号按 createdAt 升序；空日期最前；同日按 id", () => {
++  const input = [row("e", { day: 5 }), row("z", { createdAt: "" }), row("c", { day: 3 }), row("b", { day: 3 }), row("y", { createdAt: "" })];
++  const out = pure.backfillTagNumbers(input).listings;
++  assert.deepEqual(Object.fromEntries(out.map(l => [l.id, l.tagNo])), { y: 1, z: 2, b: 3, c: 4, e: 5 });
++  assert.deepEqual(out.map(l => l.id), input.map(l => l.id), "array order preserved");
++});
++test("T10 已有 2、5 号保持；缺号从 6 开始，不填空号", () => {
++  const out = pure.backfillTagNumbers([row("a", { tagNo: 2 }), row("b"), row("c", { tagNo: 5 }), row("d", { day: 2 })]);
++  assert.deepEqual(out.listings.map(l => l.tagNo), [2, 6, 5, 7]);
++  assert.equal(out.counter, 7);
++});
++test("T11 重号：较早的保留，较晚的改号", () => {
++  const out = pure.backfillTagNumbers([row("late", { tagNo: 3, day: 4 }), row("early", { tagNo: 3, day: 1 })]);
++  assert.deepEqual(out.listings.map(l => l.tagNo), [4, 3]);
++});
++test("T12 编号齐全时 ensureListingTags 不写入", async () => {
++  listings.saveLocalListing(row("a"));
++  await flush(); events = 0;
++  const before = rows.get("housefolio:listings");
++  assert.deepEqual(tags.ensureListingTags(), { changed: false, ok: true });
++  await flush();
++  assert.equal(rows.get("housefolio:listings"), before);
++  assert.equal(events, 0);
++});
++test("T13 读取函数无副作用（getAllClientListings / getListingTagMap）", () => {
++  rows.set("housefolio:listings", JSON.stringify([row("a"), row("b", { day: 2 })]));
++  const snapshot = new Map(rows);
++  lookup.getAllClientListings();
++  const map = tags.getListingTagMap();
++  assert.deepEqual(new Map(rows), snapshot);
++  assert.equal(map.get("a").provisional, true);
++});
++
++// ---- patch 1: every page agrees before the shell backfill persisted anything ----
++test("patch 1：未补号前，任何读取顺序得到同一编号与颜色", () => {
++  const data = [row("c", { day: 3 }), row("a", { day: 1 }), row("b", { day: 2 })];
++  const m1 = pure.buildListingTagMap(data);
++  const m2 = pure.buildListingTagMap([...data].reverse());
++  for (const id of ["a", "b", "c"]) assert.deepEqual(m1.get(id), m2.get(id));
++  rows.set("housefolio:listings", JSON.stringify(data));
++  tags.ensureListingTags();
++  for (const id of ["a", "b", "c"]) assert.equal(tagOf(id), m1.get(id).no, "persisted = provisional");
++});
++
++// ---- import compatibility ----
++const legacyListings = [row("old2", { day: 2 }), row("old1", { day: 1 })];
++for (const [name, record] of [
++  ["T14 phase-1 items 快照", { version: "phase-1-local-demo", items: [{ key: "housefolio:listings", exists: true, value: legacyListings }] }],
++  ["T15 data 封装", { data: { "housefolio:listings": legacyListings } }],
++  ["T16 裸键值", { "housefolio:listings": legacyListings }],
++  ["T17 RC1 快照", { app: "HouseFolio", version: "rc1", schemaVersion: 1, items: [{ key: "housefolio:listings", exists: true, value: legacyListings }] }],
++]) {
++  test(name + "：导入成功并按 createdAt 补号", async () => {
++    await importPayload(record);
++    assert.equal(tagOf("old1"), 1);
++    assert.equal(tagOf("old2"), 2);
++  });
++}
++test("T18 带编号的备份原样保留；下一套 13", async () => {
++  await importPayload({ app: "HouseFolio", version: "rc1", schemaVersion: 1, items: [
++    { key: "housefolio:listings", exists: true, value: [row("a", { tagNo: 3 }), row("b", { tagNo: 7 }), row("c", { tagNo: 12 })] },
++    { key: "housefolio:user-preferences", exists: true, value: { tagCounter: 12 } },
++  ] });
++  assert.deepEqual(["a", "b", "c"].map(tagOf), [3, 7, 12]);
++  assert.equal(listings.saveLocalListing(row("d")).tagNo, 13);
++});
++test("T19 非法 tagNo（0、-1、1.5、\"3\"、10000）不拒导，补号", async () => {
++  const bad = [0, -1, 1.5, "3", 10000].map((tagNo, i) => row("x" + i, { tagNo, day: i + 1 }));
++  await importPayload({ "housefolio:listings": bad });
++  assert.deepEqual(bad.map(l => tagOf(l.id)), [1, 2, 3, 4, 5]);
++});
++test("T20 备份内重号按 T11 修正", async () => {
++  await importPayload({ "housefolio:listings": [row("a", { tagNo: 4, day: 1 }), row("b", { tagNo: 4, day: 2 })] });
++  assert.deepEqual([tagOf("a"), tagOf("b")], [4, 5]);
++});
++test("T21 备份 tagCounter 50、最大编号 12 → 下一套 51", async () => {
++  await importPayload({ "housefolio:listings": [row("a", { tagNo: 12 })], "housefolio:user-preferences": { tagCounter: 50 } });
++  assert.equal(listings.saveLocalListing(row("b")).tagNo, 51);
++});
++test("T21b（patch 3）只导入 listings、不含偏好：本机旧计数器 50 不污染，补号为 1/2/3", async () => {
++  prefs.saveUserPreferences({ tagCounter: 50, maxMonthlyCost: 6000 });
++  await importPayload({ "housefolio:listings": [row("a", { day: 1 }), row("b", { day: 2 }), row("c", { day: 3 })] });
++  assert.deepEqual(["a", "b", "c"].map(tagOf), [1, 2, 3]);
++  assert.equal(counter(), 3);
++  assert.equal(prefs.getUserPreferences().maxMonthlyCost, 6000, "other preferences untouched");
++});
++test("T21c（patch 3）tagCounter 超上限（99999）被丢弃，不产出非法编号", async () => {
++  await importPayload({ "housefolio:listings": [row("a", { tagNo: 2 })], "housefolio:user-preferences": { tagCounter: 99999 } });
++  assert.equal(counter(), 2);
++  assert.equal(listings.saveLocalListing(row("b")).tagNo, 3);
++});
++test("T22 schemaVersion 99 仍被拒绝", () => {
++  const parsed = backup.parseHouseFolioLocalDataImportJson(JSON.stringify({ app: "HouseFolio", version: "rc1", schemaVersion: 99, items: [] }));
++  assert.equal(parsed.ok, false);
++});
++test("T22b 偏好中 tagCounter 为 -3 或 \"x\"：不拒导，丢弃后重建", async () => {
++  for (const bad of [-3, "x"]) {
++    rows.clear();
++    await importPayload({ "housefolio:listings": [row("a", { tagNo: 5 })], "housefolio:user-preferences": { tagCounter: bad, selectedCityCode: "010" } });
++    assert.equal(counter(), 5);
++    assert.equal(prefs.getUserPreferences().selectedCityCode, "010");
++  }
++});
++test("T23 补号写回失败：导入数据保留，显示临时编号，下次加载补齐", async () => {
++  const parsed = backup.parseHouseFolioLocalDataImportJson(JSON.stringify({ "housefolio:listings": [row("a")] }));
++  const realSet = window.localStorage.setItem;
++  let writes = 0;
++  window.localStorage.setItem = (k, v) => { writes += 1; if (writes > 1) throw new Error("QuotaExceededError"); realSet(k, v); };
++  backup.applyHouseFolioLocalDataImportPayload(parsed.payload);
++  window.localStorage.setItem = realSet;
++  assert.equal(stored().length, 1, "import kept");
++  assert.equal(tagOf("a"), undefined);
++  assert.equal(tags.getListingTagMap().get("a").no, 1);
++  assert.equal(tags.getTagSummary().pending, 1);
++  tags.ensureListingTags();
++  assert.equal(tagOf("a"), 1);
++});
++
++// ---- export, clear, settings ----
++test("T24/T25 导出带 tagNo，schemaVersion 仍为 1；往返一致", async () => {
++  for (const id of ["a", "b"]) listings.saveLocalListing(row(id));
++  const snap = getLocalHouseFolioDataSnapshot();
++  assert.equal(snap.schemaVersion, 1);
++  const before = stored().map(l => [l.id, l.tagNo]);
++  rows.clear();
++  await importPayload(snap);
++  assert.deepEqual(stored().map(l => [l.id, l.tagNo]), before);
++});
++test("T26 清除本机数据后从 1 开始", () => {
++  for (const id of ["a", "b"]) listings.saveLocalListing(row(id));
++  clearLocalHouseFolioData();
++  assert.equal(listings.saveLocalListing(row("c")).tagNo, 1);
++});
++test("T27 设置页概览数字", () => {
++  for (const id of ["a", "b", "c"]) listings.saveLocalListing(row(id));
++  listings.deleteLocalListing("c");
++  assert.deepEqual(tags.getTagSummary(), { assigned: 2, pending: 0, next: 4 });
++});
++test("T28 清空示例后无真实房源 → 下一套为 1", () => {
++  for (const id of ["d1", "d2"]) listings.saveLocalListing(row(id, { isDemo: true }));
++  for (const id of ["d1", "d2"]) listings.deleteLocalListing(id);
++  assert.equal(tags.resetTagCounterIfNoListings(), true);
++  assert.equal(listings.saveLocalListing(row("real")).tagNo, 1);
++});
++test("T29 清空示例后仍有真实房源 → 计数器不变", () => {
++  listings.saveLocalListing(row("d1", { isDemo: true }));
++  listings.saveLocalListing(row("real"));
++  listings.deleteLocalListing("d1");
++  assert.equal(tags.resetTagCounterIfNoListings(), false);
++  assert.equal(listings.saveLocalListing(row("next")).tagNo, 3);
++});
++test("T30（patch 4）手动删光全部真实房源后刷新：计数器不归零", async () => {
++  for (const id of ["a", "b"]) listings.saveLocalListing(row(id));
++  for (const id of ["a", "b"]) await deleteListingCompletely(id);
++  tags.ensureListingTags(); // simulated reload
++  assert.equal(counter(), 2);
++  assert.equal(listings.saveLocalListing(row("c")).tagNo, 3);
++});
++test("T30b（patch 4）清空示例归零且偏好无其他字段 → removeItem，不留 {}", () => {
++  listings.saveLocalListing(row("d1", { isDemo: true }));
++  listings.deleteLocalListing("d1");
++  tags.resetTagCounterIfNoListings();
++  assert.equal(rows.has("housefolio:user-preferences"), false);
++});

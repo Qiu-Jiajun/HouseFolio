@@ -1,0 +1,134 @@
+{
+  "widths": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "viewport": 1440,
+      "scrollWidth": 1425,
+      "clientWidth": 1425,
+      "columns": 3,
+      "tag": 44,
+      "wide": 54,
+      "pick": [
+        60,
+        44
+      ],
+      "facts": "48㎡\n1室1厅\n参考分 4.9/10",
+      "factsSeparate": true,
+      "rows": 15,
+      "dock": false,
+      "average": "当前显示 15/18 · 平均月租 ¥6,460"
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "viewport": 1024,
+      "scrollWidth": 1009,
+      "clientWidth": 1009,
+      "columns": 2,
+      "tag": 44,
+      "wide": 54,
+      "pick": [
+        60,
+        44
+      ],
+      "facts": "48㎡\n1室1厅\n参考分 4.9/10",
+      "factsSeparate": true,
+      "rows": 15,
+      "dock": false,
+      "average": "当前显示 15/18 · 平均月租 ¥6,460"
+    },
+    {
+      "width": 768,
+      "height": 960,
+      "viewport": 768,
+      "scrollWidth": 753,
+      "clientWidth": 753,
+      "columns": 2,
+      "tag": 44,
+      "wide": 54,
+      "pick": [
+        60,
+        44
+      ],
+      "facts": "48㎡\n1室1厅\n参考分 4.9/10",
+      "factsSeparate": true,
+      "rows": 15,
+      "dock": true,
+      "average": "当前显示 15/18 · 平均月租 ¥6,460"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "viewport": 390,
+      "scrollWidth": 375,
+      "clientWidth": 375,
+      "columns": 1,
+      "tag": 44,
+      "wide": 54,
+      "pick": [
+        60,
+        44
+      ],
+      "facts": "48㎡\n1室1厅\n参考分 4.9/10",
+      "factsSeparate": true,
+      "rows": 15,
+      "dock": true,
+      "average": "当前显示 15/18 · 平均月租 ¥6,460"
+    }
+  ],
+  "tray": {
+    "boxes": [
+      {
+        "x": 20,
+        "y": 778,
+        "w": 88,
+        "h": 44
+      },
+      {
+        "x": 114,
+        "y": 789.5,
+        "w": 20.5625,
+        "h": 21
+      },
+      {
+        "x": 165.55209350585938,
+        "y": 778,
+        "w": 77.33333587646484,
+        "h": 44
+      },
+      {
+        "x": 248.8854217529297,
+        "y": 778,
+        "w": 105.78125,
+        "h": 44
+      }
+    ],
+    "exposed": [
+      44,
+      44,
+      0,
+      0
+    ],
+    "scroll": 351,
+    "width": 351,
+    "pageWidth": 375,
+    "dock": "none",
+    "picks": [
+      "m1-l128",
+      "m1-l16",
+      "m1-l15",
+      "m1-l14"
+    ],
+    "clear": "清空",
+    "disabled": 11,
+    "selected": [
+      "128",
+      "16",
+      "15",
+      "14"
+    ],
+    "mainButton": "比较 4 套"
+  },
+  "rowHeight": 60
+}

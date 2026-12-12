@@ -13,7 +13,10 @@ export interface AmapMapOptions {
 }
 
 export interface AmapMap {
-  add(overlay: AmapMarker | AmapMarker[]): void;
+  add(overlay: AmapMarker | AmapPolygon | (AmapMarker | AmapPolygon)[]): void;
+  clearMap(): void;
+  setFitView(overlays?: unknown, immediately?: boolean, avoid?: [number, number, number, number]): void;
+  setStatus?(status: { dragEnable: boolean; zoomEnable: boolean; doubleClickZoom: boolean; touchZoom: boolean; keyboardEnable: boolean }): void;
   destroy(): void;
   resize(): void;
   setCenter(center: AmapLngLatInput): void;
@@ -22,6 +25,9 @@ export interface AmapMap {
 }
 
 export interface AmapMarkerOptions {
+  zIndex?: number;
+  content?: HTMLElement | string;
+  title?: string;
   anchor?:
     | "top-left"
     | "top-center"
@@ -44,6 +50,7 @@ export interface AmapMarkerDragEvent {
 }
 
 export interface AmapMarker {
+  on(eventName: "click", listener: () => void): void;
   getPosition(): AmapLngLat | undefined;
   off(
     eventName: "dragend",
@@ -181,6 +188,9 @@ export interface AmapGeocoder {
 export type AmapServiceStatus = "complete" | "error" | "no_data";
 
 export interface AmapJsApi {
+  Polygon: new (options: AmapPolygonOptions) => AmapPolygon;
+  plugin(name: string, callback: () => void): void;
+  ArrivalRange?: new () => AmapArrivalRange;
   AutoComplete: new (
     options?: AmapAutoCompleteOptions,
   ) => AmapAutoComplete;
@@ -194,6 +204,24 @@ export interface AmapJsApi {
   PlaceSearch: new (
     options?: AmapPlaceSearchOptions,
   ) => AmapPlaceSearch;
+}
+
+export type AmapPolygonPath = [number, number][] | [number, number][][];
+export interface AmapPolygonOptions {
+  path: AmapPolygonPath;
+  fillColor?: string;
+  fillOpacity?: number;
+  strokeColor?: string;
+  strokeWeight?: number;
+  strokeStyle?: string;
+}
+export interface AmapPolygon {
+  on(eventName: "click", listener: () => void): void;
+}
+export interface AmapArrivalRange {
+  search(origin: [number, number], minutes: number,
+    callback: (status: string, result: { bounds?: AmapPolygonPath[]; info?: string }) => void,
+    options: { policy: string; resultType: string }): void;
 }
 
 export type AmapJsApiLoadErrorCode =

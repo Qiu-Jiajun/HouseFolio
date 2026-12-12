@@ -1,3 +1,6 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
+import { resolveCityCode } from "@/lib/lbs/city-config";
 import { NextResponse } from "next/server";
 import { suggestLocations } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
@@ -13,15 +16,6 @@ const MIN_KEYWORD_LENGTH = 2;
 const MAX_KEYWORD_LENGTH = 80;
 const MAX_REQUEST_BODY_CHARS = 2_000;
 const CITY_CODE_PATTERN = /^(?:\d{3,4}|\d{6})$/;
-const CITY_ALIASES: Readonly<Record<string, string>> = {
-  北京: "010",
-  北京市: "010",
-};
-
-function normalizeCity(value: string): string {
-  return CITY_ALIASES[value] ?? value;
-}
-
 function createErrorResponse(message: string): LocationSuggestionResponseBody {
   return {
     suggestions: [],
@@ -30,6 +24,14 @@ function createErrorResponse(message: string): LocationSuggestionResponseBody {
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsPoiTips);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      createErrorResponse(zhCN.rateLimited),
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   let body: LocationSuggestionRequestBody;
 
   try {
@@ -56,13 +58,9 @@ export async function POST(request: Request) {
 
   const keywords =
     typeof body.keywords === "string" ? body.keywords.trim() : "";
-  const city = normalizeCity(
-    body.city === undefined
-      ? "010"
-      : typeof body.city === "string"
-        ? body.city.trim()
-        : "",
-  );
+  const rawCity = body.city;
+  const city = resolveCityCode(rawCity) ??
+    (typeof rawCity === "string" && CITY_CODE_PATTERN.test(rawCity.trim()) ? rawCity.trim() : undefined);
 
   if (
     keywords.length < MIN_KEYWORD_LENGTH ||
@@ -74,7 +72,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!CITY_CODE_PATTERN.test(city)) {
+  if (!city) {
     return NextResponse.json(createErrorResponse("Invalid city value."), {
       status: 400,
     });

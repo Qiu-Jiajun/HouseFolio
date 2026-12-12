@@ -1,5 +1,10 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
+import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
+import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
-import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
+import { calculateCommute, geocodeAddress, getLbsProvider } from "@/lib/lbs/service";
 import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
 import type {
   GeocodeAddressResult,
@@ -62,10 +67,8 @@ function isValidListing(value: unknown): value is TransitCommuteListing {
   return (
     isNonEmptyStringWithin(candidate.id, MAX_ID_LENGTH) &&
     isNonEmptyStringWithin(candidate.title, MAX_TITLE_LENGTH) &&
-    isNonEmptyStringWithin(
-      candidate.addressHint,
-      MAX_ADDRESS_HINT_LENGTH,
-    ) &&
+    (isNonEmptyStringWithin(candidate.addressHint, MAX_ADDRESS_HINT_LENGTH) ||
+      (candidate.addressHint === "" && isMapLocationRef(candidate.locationRef))) &&
     isStringWithin(candidate.district, MAX_DISTRICT_LENGTH)
   );
 }
@@ -82,11 +85,18 @@ function isValidWorkLocation(
   return (
     isNonEmptyStringWithin(candidate.id, MAX_ID_LENGTH) &&
     isNonEmptyStringWithin(candidate.name, MAX_NAME_LENGTH) &&
-    isNonEmptyStringWithin(
-      candidate.addressHint,
-      MAX_ADDRESS_HINT_LENGTH,
-    )
+    (isNonEmptyStringWithin(candidate.addressHint, MAX_ADDRESS_HINT_LENGTH) ||
+      (candidate.addressHint === "" && isMapLocationRef(candidate.locationRef)))
   );
+}
+
+async function resolveEndpoint(endpoint: { addressHint: string; locationRef?: MapLocationRef }, city: string): Promise<GeocodeAddressResult> {
+  const pin = endpoint.locationRef;
+  if (isMapLocationRef(pin) && getLbsProvider().name === "amap") {
+    return { provider: "amap", isMock: false, addressHint: endpoint.addressHint, formattedAddress: pin.label,
+      precision: "poi", confidence: 1, coordinate: {longitude: pin.longitude, latitude: pin.latitude} };
+  }
+  return geocodeAddress({addressHint: endpoint.addressHint, city});
 }
 
 function getGenericGeocodeFailureReason(): string {
@@ -169,11 +179,22 @@ function createSaveInput(
     isMock: commute.isMock,
     durationMinutes: commute.durationMinutes,
     distanceMeters: commute.distanceMeters,
+    walkingDistanceMeters: commute.walkingDistanceMeters,
+    transferCount: commute.transferCount,
+    transitCostYuan: commute.transitCostYuan,
     summary: commute.summary,
   };
 }
 
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsCommute);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { results: [], failures: [createFailure(zhCN.rateLimited)], resolvedLocations: [] } satisfies TransitCommuteResponseBody,
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   let body: TransitCommuteRequestBody;
 
   try {
@@ -211,11 +232,18 @@ export async function POST(request: Request) {
   }
 
   const listing = body.listing;
-  const city = isNonEmptyString(body.city) ? body.city.trim() : "北京";
+  const city = isNonEmptyString(body.city) ? body.city.trim() : DEFAULT_CITY_CODE;
   const mode = body.mode === undefined ? "transit" : body.mode;
   const workLocations = Array.isArray(body.workLocations)
     ? body.workLocations
     : [];
+
+  if (body.departureTime !== undefined && !isValidDepartureTime(body.departureTime)) {
+    const response: TransitCommuteResponseBody = {
+      results: [], failures: [createFailure("Invalid departure time.")], resolvedLocations: [],
+    };
+    return NextResponse.json(response, { status: 400 });
+  }
 
   if (!isValidTravelMode(mode)) {
     const response: TransitCommuteResponseBody = {
@@ -293,10 +321,7 @@ export async function POST(request: Request) {
   let listingGeocode;
 
   try {
-    listingGeocode = await geocodeAddress({
-      addressHint: listing.addressHint,
-      city,
-    });
+    listingGeocode = await resolveEndpoint(listing, city);
   } catch (error) {
     if (error instanceof LbsProviderConfigurationError) {
       return createConfigurationFailureResponse(
@@ -333,10 +358,7 @@ export async function POST(request: Request) {
 
   for (const workLocation of validWorkLocations) {
     try {
-      const anchorGeocode = await geocodeAddress({
-        addressHint: workLocation.addressHint,
-        city,
-      });
+      const anchorGeocode = await resolveEndpoint(workLocation, city);
 
       resolvedLocations.push(
         createResolvedLocation(
@@ -353,6 +375,7 @@ export async function POST(request: Request) {
         mode,
         city,
         destinationCity: city,
+        departureTime: mode === "transit" ? body.departureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME : undefined,
         anchorName: workLocation.name,
         listingId: listing.id,
       });

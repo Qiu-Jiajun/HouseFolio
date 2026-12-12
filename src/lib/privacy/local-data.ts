@@ -1,3 +1,8 @@
+import { LEASE_HANDOVERS_STORAGE_KEY } from "@/lib/local-store/lease-handovers";
+import { CONTRACT_REVIEWS_STORAGE_KEY, getListingContractReviews } from "@/lib/local-store/listing-contract-reviews";
+import { zhCN } from "@/content/zh-cn";
+import { notifyListingChange } from "@/lib/local-store/change-events";
+
 export type LocalStorageItemSnapshot = {
   key: string;
   label: string;
@@ -8,13 +13,20 @@ export type LocalStorageItemSnapshot = {
 
 export type LocalHouseFolioDataExport = {
   app: "HouseFolio";
-  version: "phase-1-local-demo";
+  version: "rc1";
+  schemaVersion: 1;
   exportedAt: string;
   storageScope: "browser-localStorage";
   items: LocalStorageItemSnapshot[];
 };
 
 export const HOUSEFOLIO_LOCAL_STORAGE_KEYS = [
+  { key: LEASE_HANDOVERS_STORAGE_KEY, label: zhCN.settingsLocalDataPanel.localDataLabels[LEASE_HANDOVERS_STORAGE_KEY] },
+  { key: CONTRACT_REVIEWS_STORAGE_KEY, label: zhCN.settingsLocalDataPanel.localDataLabels[CONTRACT_REVIEWS_STORAGE_KEY] },
+  { key: "housefolio:listing-contract-checklists", label: "签前核对待办" },
+  { key: "housefolio:photo-categories", label: "Photo categories" },
+  { key: "housefolio:user-preferences", label: "Search preferences" },
+  { key: "housefolio:rent-map-samples", label: "Rent map samples" },
   {
     key: "housefolio:listings",
     label: "User-added listings",
@@ -77,7 +89,8 @@ export function getLocalHouseFolioDataSnapshot(): LocalHouseFolioDataExport {
   if (typeof window === "undefined") {
     return {
       app: "HouseFolio",
-      version: "phase-1-local-demo",
+      version: "rc1",
+    schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       storageScope: "browser-localStorage",
       items: [],
@@ -86,7 +99,7 @@ export function getLocalHouseFolioDataSnapshot(): LocalHouseFolioDataExport {
 
   const items = HOUSEFOLIO_LOCAL_STORAGE_KEYS.map((item) => {
     const raw = window.localStorage.getItem(item.key);
-    const parsed = raw ? safeParseJson(raw) : null;
+    const parsed = raw === null ? null : item.key === CONTRACT_REVIEWS_STORAGE_KEY ? getListingContractReviews() : safeParseJson(raw);
 
     return {
       key: item.key,
@@ -99,7 +112,8 @@ export function getLocalHouseFolioDataSnapshot(): LocalHouseFolioDataExport {
 
   return {
     app: "HouseFolio",
-    version: "phase-1-local-demo",
+    version: "rc1",
+    schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     storageScope: "browser-localStorage",
     items,
@@ -134,4 +148,5 @@ export function clearLocalHouseFolioData() {
   HOUSEFOLIO_LOCAL_STORAGE_KEYS.forEach((item) => {
     window.localStorage.removeItem(item.key);
   });
+  notifyListingChange();
 }

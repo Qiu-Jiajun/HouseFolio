@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelectedCityCode } from "@/components/use-selected-city";
 import {
   useEffect,
   useId,
@@ -7,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { redactIntakeText } from "@/lib/intake/redact-intake-text";
 import { zhCN } from "@/content/zh-cn";
 import type { LocationSuggestion } from "@/lib/lbs/provider";
 import type { LocationSuggestionResponseBody } from "@/types/location-suggestion-route";
@@ -18,6 +20,7 @@ type LocationSuggestionInputProps = {
   onSuggestionSelect?: (suggestion: LocationSuggestion) => void;
   placeholder: string;
   city?: string;
+  suggest?: boolean;
 };
 
 type SuggestionStatus = "idle" | "loading" | "empty" | "error";
@@ -52,8 +55,11 @@ export function LocationSuggestionInput({
   onValueChange,
   onSuggestionSelect,
   placeholder,
-  city = "010",
+  city: cityOverride,
+  suggest = true,
 }: LocationSuggestionInputProps) {
+  const selectedCity = useSelectedCityCode();
+  const city = cityOverride ?? selectedCity;
   const reactId = useId().replaceAll(":", "");
   const listboxId = `${reactId}-location-suggestions`;
   const statusId = `${reactId}-location-suggestion-status`;
@@ -61,17 +67,19 @@ export function LocationSuggestionInput({
   const requestControllerRef = useRef<AbortController | null>(null);
   const requestGenerationRef = useRef(0);
   const isFocusedRef = useRef(false);
-  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const [responseCity, setResponseCity] = useState("");
+  const [receivedSuggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const suggestions = city === responseCity ? receivedSuggestions : [];
   const [status, setStatus] = useState<SuggestionStatus>("idle");
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMock, setIsMock] = useState(false);
 
   useEffect(() => {
-    const keywords = value.trim();
+    const keywords = redactIntakeText(value).redactedText.replaceAll("〔已隐去〕", "").trim();
     const requestGeneration = ++requestGenerationRef.current;
 
-    if (selectedValueRef.current === value) {
+    if (selectedValueRef.current === JSON.stringify([city, value])) {
       const resetId = window.setTimeout(() => {
         setSuggestions([]);
         setStatus("idle");
@@ -81,7 +89,7 @@ export function LocationSuggestionInput({
       return () => window.clearTimeout(resetId);
     }
 
-    if (keywords.length < 2) {
+    if (!suggest || keywords.length < 2) {
       const resetId = window.setTimeout(() => {
         setSuggestions([]);
         setStatus("idle");
@@ -131,6 +139,7 @@ export function LocationSuggestionInput({
           return;
         }
 
+        setResponseCity(city);
         setSuggestions(payload.suggestions);
         setStatus(payload.suggestions.length > 0 ? "idle" : "empty");
         setIsOpen(
@@ -161,13 +170,13 @@ export function LocationSuggestionInput({
         requestControllerRef.current = null;
       }
     };
-  }, [city, value]);
+  }, [city, value, suggest]);
 
   function selectSuggestion(suggestion: LocationSuggestion) {
     const nextValue = formatSuggestionValue(suggestion);
     requestGenerationRef.current += 1;
     requestControllerRef.current?.abort();
-    selectedValueRef.current = nextValue;
+    selectedValueRef.current = JSON.stringify([city, nextValue]);
     onValueChange(nextValue);
     onSuggestionSelect?.(suggestion);
     setSuggestions([]);

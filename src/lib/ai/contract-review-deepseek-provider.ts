@@ -1,3 +1,4 @@
+import { DEFAULT_DEEPSEEK_MODEL, getConfiguredDeepSeekModel } from "./deepseek-config";
 import {
   buildContractReviewExplanationPrompt,
   buildContractReviewFullRedactedExplanationPrompt,
@@ -19,6 +20,7 @@ import {
 } from "@/types/ai-contract-review-explanation";
 
 export type ContractReviewDeepSeekModel =
+  | "deepseek-flash"
   | "deepseek-v4-flash"
   | "deepseek-v4-pro";
 
@@ -83,7 +85,7 @@ export const CONTRACT_REVIEW_DEEPSEEK_PROVIDER_LIMITS = {
 } as const;
 
 export const DEFAULT_CONTRACT_REVIEW_DEEPSEEK_MODEL: ContractReviewDeepSeekModel =
-  "deepseek-v4-flash";
+  DEFAULT_DEEPSEEK_MODEL;
 
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_TIMEOUT_MS = 20000;
@@ -92,6 +94,7 @@ const DEFAULT_MAX_TOKENS = 6000;
 const MAX_FULL_REDACTED_TRANSPORT_JSON_PARSE_ATTEMPTS = 2;
 
 const allowedModels = new Set<ContractReviewDeepSeekModel>([
+  "deepseek-flash",
   "deepseek-v4-flash",
   "deepseek-v4-pro",
 ]);
@@ -597,8 +600,7 @@ function getDeepSeekModel(
 ): ContractReviewDeepSeekModel {
   const configuredModel =
     config.model ||
-    process.env.CONTRACT_REVIEW_AI_MODEL ||
-    DEFAULT_CONTRACT_REVIEW_DEEPSEEK_MODEL;
+    getConfiguredDeepSeekModel("contract");
 
   if (!isAllowedModel(configuredModel)) {
     throw new ContractReviewDeepSeekProviderError(

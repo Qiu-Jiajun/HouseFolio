@@ -1,3 +1,4 @@
+import { notifyListingChange } from "./change-events";
 import type { WorkLocation } from "@/types/work-location";
 
 export const WORK_LOCATIONS_STORAGE_KEY = "housefolio:work-locations";
@@ -39,6 +40,7 @@ export function saveWorkLocations(workLocations: WorkLocation[]) {
     WORK_LOCATIONS_STORAGE_KEY,
     JSON.stringify(workLocations)
   );
+  notifyListingChange();
 }
 
 export function addWorkLocation(
@@ -68,4 +70,10 @@ export function deleteWorkLocation(workLocationId: string) {
       (workLocation) => workLocation.id !== workLocationId
     )
   );
+}
+
+export function updateWorkLocationPosition(id: string, locationRef: WorkLocation["locationRef"]) {
+  saveWorkLocations(loadWorkLocations().map((location) =>
+    location.id === id ? { ...location, locationRef, updatedAt: new Date().toISOString() } : location,
+  ));
 }

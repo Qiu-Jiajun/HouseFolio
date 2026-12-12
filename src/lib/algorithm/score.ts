@@ -1,5 +1,7 @@
+import { rc2Copy } from "@/content/zh-cn";
 export type ScoreInput = {
   id: string
+  effectiveMonthlyCost?: number | null
   rent?: number | null
   area?: number | null
   commuteMinutes?: number | null
@@ -15,6 +17,9 @@ export type ScoreBreakdown = {
   commuteScore: number
   lifeCircleScore: number
   subjectiveScore: number
+  informationSufficiency: "sufficient" | "insufficient"
+  coverage: number
+  lifeCircleActive: boolean
   explanation: string
 }
 
@@ -50,159 +55,36 @@ export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
   subjective: 0.15,
 }
 
-function safeNumber(value: number | null | undefined): number | null {
-  if (typeof value !== "number") {
-    return null
-  }
-
-  if (Number.isNaN(value)) {
-    return null
-  }
-
-  return value
-}
-
-function clampScore(value: number): number {
-  return Math.max(0, Math.min(10, value))
-}
-
-function normalizeHigherIsBetter(
-  value: number | null,
-  min: number,
-  max: number
-): number {
-  if (value === null) {
-    return 5
-  }
-
-  if (max === min) {
-    return 7
-  }
-
-  return clampScore(((value - min) / (max - min)) * 10)
-}
-
-function normalizeLowerIsBetter(
-  value: number | null,
-  min: number,
-  max: number
-): number {
-  if (value === null) {
-    return 5
-  }
-
-  if (max === min) {
-    return 7
-  }
-
-  return clampScore(((max - value) / (max - min)) * 10)
-}
-
-function getMinMax(values: Array<number | null>): { min: number; max: number } {
-  const validValues = values.filter(
-    (value): value is number => typeof value === "number" && !Number.isNaN(value)
-  )
-
-  if (validValues.length === 0) {
-    return { min: 0, max: 0 }
-  }
-
-  return {
-    min: Math.min(...validValues),
-    max: Math.max(...validValues),
-  }
-}
-
-function normalizeSubjectiveScore(value: number | null): number {
-  if (value === null) {
-    return 5
-  }
-
-  return clampScore((value / 5) * 10)
-}
-
-function buildExplanation(score: ScoreBreakdown): string {
-  const dimensions: Array<{ label: string; value: number }> = [
-    { label: "rent", value: score.rentScore },
-    { label: "area", value: score.areaScore },
-    { label: "commute", value: score.commuteScore },
-    { label: "life circle", value: score.lifeCircleScore },
-    { label: "subjective experience", value: score.subjectiveScore },
-  ].sort((a, b) => b.value - a.value)
-
-  const best = dimensions[0]
-  const weakest = dimensions[dimensions.length - 1]
-
-  return `Reference score ${score.totalScore.toFixed(
-    1
-  )}. Relative strength: ${best.label}. Relative weakness: ${weakest.label}. This score is only for auxiliary sorting, not a final recommendation.`
-}
+const clamp = (value: number) => Math.max(0, Math.min(10, value));
+const round = (value: number) => Math.round(value * 100) / 100;
+const known = (value: number | null | undefined): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 export function calculatePortfolioScores(
-  listings: ScoreInput[],
-  weights: ScoreWeights = DEFAULT_SCORE_WEIGHTS
+  listings: ScoreInput[], weights: ScoreWeights = DEFAULT_SCORE_WEIGHTS,
 ): ScoreBreakdown[] {
-  const rentRange = getMinMax(listings.map((listing) => safeNumber(listing.rent)))
-  const areaRange = getMinMax(listings.map((listing) => safeNumber(listing.area)))
-  const commuteRange = getMinMax(
-    listings.map((listing) => safeNumber(listing.commuteMinutes))
-  )
-  const lifeCircleRange = getMinMax(
-    listings.map((listing) => safeNumber(listing.lifeCircleScore))
-  )
-
-  return listings.map((listing) => {
-    const rentScore = normalizeLowerIsBetter(
-      safeNumber(listing.rent),
-      rentRange.min,
-      rentRange.max
-    )
-
-    const areaScore = normalizeHigherIsBetter(
-      safeNumber(listing.area),
-      areaRange.min,
-      areaRange.max
-    )
-
-    const commuteScore = normalizeLowerIsBetter(
-      safeNumber(listing.commuteMinutes),
-      commuteRange.min,
-      commuteRange.max
-    )
-
-    const normalizedLifeCircleScore = normalizeHigherIsBetter(
-      safeNumber(listing.lifeCircleScore),
-      lifeCircleRange.min,
-      lifeCircleRange.max
-    )
-
-    const subjectiveScore = normalizeSubjectiveScore(
-      safeNumber(listing.subjectiveAverageScore)
-    )
-
-    const totalScore =
-      rentScore * weights.rent +
-      areaScore * weights.area +
-      commuteScore * weights.commute +
-      normalizedLifeCircleScore * weights.lifeCircle +
-      subjectiveScore * weights.subjective
-
-    const breakdown: ScoreBreakdown = {
-      listingId: listing.id,
-      totalScore: Number(totalScore.toFixed(1)),
-      rentScore: Number(rentScore.toFixed(1)),
-      areaScore: Number(areaScore.toFixed(1)),
-      commuteScore: Number(commuteScore.toFixed(1)),
-      lifeCircleScore: Number(normalizedLifeCircleScore.toFixed(1)),
-      subjectiveScore: Number(subjectiveScore.toFixed(1)),
-      explanation: "",
-    }
-
+  return listings.map(listing => {
+    const cost = listing.effectiveMonthlyCost ?? listing.rent;
+    const { area, commuteMinutes, lifeCircleScore, subjectiveAverageScore } = listing;
+    const rentScore = known(cost) ? clamp(12 - cost / 1000) : 0;
+    const areaScore = known(area) ? clamp(area / 7) : 0;
+    const commuteScore = known(commuteMinutes) ? clamp(11 - commuteMinutes / 9) : 0;
+    const lifeCircleActive = known(lifeCircleScore);
+    const lifeScore = lifeCircleActive ? clamp(lifeCircleScore) : 0;
+    const subjectiveScore = known(subjectiveAverageScore) ? clamp(subjectiveAverageScore * 2) : 0;
+    const availableWeight = weights.rent + weights.area + weights.commute + weights.subjective +
+      (lifeCircleActive ? weights.lifeCircle : 0);
+    const totalScore = availableWeight > 0 ? round((rentScore * weights.rent + areaScore * weights.area +
+      commuteScore * weights.commute + subjectiveScore * weights.subjective + lifeScore * weights.lifeCircle) / availableWeight) : 0;
+    const coverage = Math.round([cost, area, commuteMinutes, lifeCircleScore, subjectiveAverageScore].filter(known).length * 20);
+    const sufficient = [cost, area, commuteMinutes].every(known);
     return {
-      ...breakdown,
-      explanation: buildExplanation(breakdown),
-    }
-  })
+      listingId: listing.id, totalScore, rentScore: round(rentScore), areaScore: round(areaScore),
+      commuteScore: round(commuteScore), subjectiveScore: round(subjectiveScore), lifeCircleScore: round(lifeScore),
+      coverage, lifeCircleActive, informationSufficiency: sufficient ? "sufficient" : "insufficient",
+      explanation: rc2Copy.scoreExplanation(cost, area, commuteMinutes, coverage, sufficient, lifeCircleActive),
+    };
+  });
 }
 
 export function getScoreByListingId(

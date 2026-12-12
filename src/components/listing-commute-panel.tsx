@@ -1,11 +1,19 @@
 "use client";
+import Link from "next/link";
+import { localViewingCopy } from "@/content/zh-cn";
 
-import { useEffect, useState } from "react";
-import { zhCN } from "@/content/zh-cn";
+import { useEffect, useEffectEvent, useState } from "react";
+import { calculateMonthlyTransitFare, isLongCommuteWalk } from "@/lib/algorithm/cost";
+import { decisionLabels, transitDetailText, zhCN } from "@/content/zh-cn";
 import {
   getCommuteResultsForListing,
   upsertCommuteResult,
 } from "@/lib/local-store/commute-results";
+import { ensureAutoTransitCommuteForListing } from "@/lib/lbs/auto-commute";
+import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
+import { getDefaultCommuteDepartureTime, getSelectedCityCode } from "@/lib/local-store/user-preferences";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import type { MapLocationRef } from "@/types/map-location";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
 import type {
   LbsTravelMode,
@@ -21,18 +29,12 @@ import type { WorkLocation } from "@/types/work-location";
 type ListingCommutePanelProps = {
   listingId: string;
   listingTitle: string;
+  locationRef?: MapLocationRef;
   addressHint: string;
   district: string;
   commuteMinutes?: number;
   commuteSource?: ListingCommuteSource;
-  lifeCircleScore?: number;
 };
-
-function formatOptionalNumber(value: number | undefined, suffix = "") {
-  return typeof value === "number"
-    ? `${value.toFixed(1)}${suffix}`
-    : zhCN.common.pending;
-}
 
 function formatCalculatedAt(value: string) {
   const parsed = new Date(value);
@@ -110,17 +112,18 @@ function reloadCommuteResults(listingId: string): StoredCommuteResult[] {
 export function ListingCommutePanel({
   listingId,
   listingTitle,
+  locationRef,
   addressHint,
   district,
   commuteMinutes,
   commuteSource,
-  lifeCircleScore,
 }: ListingCommutePanelProps) {
   const [commuteResults, setCommuteResults] = useState<StoredCommuteResult[]>(
     [],
   );
   const [workLocations, setWorkLocations] = useState<WorkLocation[]>([]);
   const [selectedAnchorIds, setSelectedAnchorIds] = useState<string[]>([]);
+  const [departureTime, setDepartureTime] = useState<string>(DEFAULT_COMMUTE_DEPARTURE_TIME);
   const [selectedMode, setSelectedMode] =
     useState<LbsTravelMode>("transit");
   const [resolvedLocations, setResolvedLocations] = useState<
@@ -154,6 +157,7 @@ export function ListingCommutePanel({
     const timeoutId = window.setTimeout(() => {
       const loadedWorkLocations = loadWorkLocations();
 
+      setDepartureTime(getDefaultCommuteDepartureTime());
       setCommuteResults(reloadCommuteResults(listingId));
       setWorkLocations(loadedWorkLocations);
       setSelectedAnchorIds(
@@ -162,8 +166,18 @@ export function ListingCommutePanel({
       setIsLoaded(true);
     }, 0);
 
-    return () => window.clearTimeout(timeoutId);
+    const off = subscribeToListingChanges(() => {
+      setDepartureTime(getDefaultCommuteDepartureTime());
+      setCommuteResults(reloadCommuteResults(listingId));
+      setWorkLocations(loadWorkLocations());
+    });
+    return () => { window.clearTimeout(timeoutId); off(); };
   }, [listingId]);
+
+  const autoCalculate = useEffectEvent(() => {
+    void ensureAutoTransitCommuteForListing({id: listingId, addressHint, district, locationRef});
+  });
+  useEffect(() => { autoCalculate(); }, [listingId, addressHint, district, locationRef?.longitude, locationRef?.latitude]);
 
   function getEmptyStateDescription(): string {
     if (!hasListingAddress) {
@@ -227,20 +241,28 @@ export function ListingCommutePanel({
           listing: {
             id: listingId,
             title: listingTitle,
+            locationRef,
             addressHint,
             district,
           },
           workLocations: selectedWorkLocations.map(
-            ({ id, name, addressHint: anchorAddressHint }) => ({
+            ({ id, name, addressHint: anchorAddressHint, locationRef: anchorPin }) => ({
               id,
               name,
               addressHint: anchorAddressHint,
+              locationRef: anchorPin,
             }),
           ),
-          city: "北京",
+          city: getSelectedCityCode(),
           mode: selectedMode,
+          departureTime: selectedMode === "transit" ? getDefaultCommuteDepartureTime() : undefined,
         }),
       });
+
+      if (response.status === 429) {
+        setErrorMessage(zhCN.rateLimited);
+        return;
+      }
 
       const payload = (await response.json()) as TransitCommuteResponseBody;
       setResolvedLocations(payload.resolvedLocations ?? []);
@@ -277,9 +299,11 @@ export function ListingCommutePanel({
       </h2>
       <p className="mt-2 text-sm leading-6 text-slate-400">
         {zhCN.listingDetailView.l1.description}
+        {selectedMode === "transit" && zhCN.listingDetailView.l1.transitTimeNote(departureTime)}
+        {selectedMode === "driving" && zhCN.listingDetailView.l1.drivingTimeNote}
       </p>
 
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
+      <div className="mt-5 grid gap-4 md:grid-cols-2">
         <div className="rounded-xl bg-slate-950 p-4">
           <p className="text-sm text-slate-500">
             {zhCN.listingDetailView.l1.commuteTime}
@@ -294,15 +318,6 @@ export function ListingCommutePanel({
               {commuteSourceText}
             </p>
           ) : null}
-        </div>
-
-        <div className="rounded-xl bg-slate-950 p-4">
-          <p className="text-sm text-slate-500">
-            {zhCN.listingDetailView.l1.lifeCircleScore}
-          </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-white">
-            {formatOptionalNumber(lifeCircleScore)}
-          </p>
         </div>
 
         <div className="rounded-xl bg-slate-950 p-4">
@@ -406,7 +421,7 @@ export function ListingCommutePanel({
                     className="peer sr-only"
                   />
                   <span
-                    className={`block rounded-full border px-3 py-2 text-center text-xs font-medium transition peer-focus-visible:ring-2 peer-focus-visible:ring-white peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 ${
+                    className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-2 text-center text-xs font-medium transition peer-focus-visible:ring-2 peer-focus-visible:ring-white peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-slate-950 ${
                       isSelected
                         ? "border-white bg-white text-slate-950"
                         : "border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-900"
@@ -439,7 +454,7 @@ export function ListingCommutePanel({
             type="button"
             onClick={handleCalculateCommute}
             disabled={!canCalculateCommute}
-            className="rounded-full bg-white px-4 py-2 text-xs font-medium text-slate-950 hover:bg-slate-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+            className="min-h-11 rounded-full bg-white px-4 py-2 text-xs font-medium text-slate-950 hover:bg-slate-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
           >
             {isCalculating
               ? zhCN.listingDetailView.l1.calculating
@@ -455,7 +470,7 @@ export function ListingCommutePanel({
 
         {hasListingAddress && !hasWorkLocations ? (
           <p className="mt-3 rounded-lg border border-red-300/20 bg-[#5f241f] px-3 py-2 text-sm font-medium leading-6 text-[#fff7ed] shadow-sm">
-            {zhCN.listingDetailView.l1.noWorkLocations}
+            {zhCN.listingDetailView.l1.noWorkLocations} <Link className="hf-button min-h-11" href="/settings#anchors">{localViewingCopy.addAnchor}</Link>
           </p>
         ) : null}
 
@@ -578,7 +593,8 @@ export function ListingCommutePanel({
                 </div>
 
                 <p className="mt-4 rounded-lg bg-slate-950/70 px-3 py-2 text-sm leading-6 text-slate-200">
-                  {result.summary}
+                  {[result.summary, transitDetailText(result), result.mode === "transit" && decisionLabels.monthlyFare(calculateMonthlyTransitFare(result.transitCostYuan)),
+                    result.mode === "transit" && isLongCommuteWalk(result.walkingDistanceMeters) && decisionLabels.longWalk].filter(Boolean).join(" · ")}
                 </p>
                 <p className="mt-2 text-xs text-slate-500">
                   {zhCN.listingDetailView.l1.storedAt}:{" "}

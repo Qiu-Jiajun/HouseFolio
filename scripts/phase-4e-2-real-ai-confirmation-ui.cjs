@@ -1,4 +1,6 @@
-const fs = require("fs");
+// Standalone CommonJS maintenance script.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const fs = require("node:fs");
 
 function read(filePath) {
   return fs.readFileSync(filePath, "utf8");
