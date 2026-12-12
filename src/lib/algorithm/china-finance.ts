@@ -1,5 +1,5 @@
 import { chinaPolicyCopy } from "@/content/zh-cn";
-import type { UserDecisionPreferences } from "@/lib/local-store/user-preferences";
+import type { UserDecisionPreferences } from "@/lib/core/decision-types";
 import type { Listing, ListingPaymentCycle } from "@/types/listing";
 import { calculateListingRealCost } from "./cost";
 

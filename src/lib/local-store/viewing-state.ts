@@ -3,9 +3,8 @@ import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import { getListingViewingRecord, saveListingViewingRecord } from "./listing-viewing-records";
 import { saveListingStatus } from "./listing-status";
 
-export function isListingViewed(status: ListingStatus, record: ListingViewingRecord | null) {
-  return Boolean(record?.viewedAt || record?.viewedWithoutTime || status === "visited");
-}
+import { isListingViewed } from "@/lib/evidence/field-evidence";
+export { isListingViewed };
 
 export function currentLocalMinute() {
   const now = new Date();

@@ -1,5 +1,5 @@
 import { contractUpgradeCopy as copy } from "@/content/zh-cn";
-import { redactContractClauseExcerpt } from "@/lib/contract/ai-safe-input";
+import { safeQuestion } from "@/lib/contract/safe-question";
 import type { ChecklistCandidate } from "@/lib/contract/missing-clauses";
 import { notifyListingChange } from "./change-events";
 import { loadLocalListings } from "./listings";
@@ -7,9 +7,7 @@ import { loadLocalListings } from "./listings";
 export const CONTRACT_CHECKLIST_KEY = "housefolio:listing-contract-checklists";
 export type ContractChecklistItem = ChecklistCandidate & { listingId: string; checked: boolean; updatedAt: string };
 
-export function safeQuestion(text: string) {
-  return redactContractClauseExcerpt(text).replace(/https?:\/\/\S+/gi, "").trim().slice(0, 140);
-}
+export { safeQuestion };
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

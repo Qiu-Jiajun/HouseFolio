@@ -1,3 +1,5 @@
+import type { ListingContractReviewSummary } from "@/lib/core/decision-types";
+export type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 import { contractUpgradeCopy } from "@/content/zh-cn";
 import { redactContractClauseExcerpt } from "@/lib/contract/ai-safe-input";
 import { MISSING_CLAUSE_IDS } from "@/lib/contract/missing-clauses";
@@ -7,12 +9,6 @@ import { notifyListingChange } from "./change-events";
 import { loadLocalListings } from "./listings";
 
 export const CONTRACT_REVIEWS_STORAGE_KEY = "housefolio:listing-contract-reviews";
-export type ListingContractReviewSummary = {
-  listingId: string; reviewedAt: string; clauseCount: number; highCount: number; mediumCount: number; lowCount: number;
-  findings: { riskId: ContractRiskId; priority: ContractRiskPriority; clauseIndex: number; matchedPhrases: string[] }[];
-  missingClauseIds: string[];
-  reconciliationSummary: { topic: string; status: ReconciliationStatus; detail: string }[];
-};
 
 function valid(condition: unknown): asserts condition { if (!condition) throw new Error(contractUpgradeCopy.invalid); }
 function record(value: unknown): value is Record<string, unknown> {

@@ -1,7 +1,7 @@
 import { reconciliationCopy as copy, zhCN } from "@/content/zh-cn";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
-import { safeQuestion } from "@/lib/local-store/listing-contract-checklists";
+import { safeQuestion } from "./safe-question";
 import type { ChecklistCandidate } from "./missing-clauses";
 
 export type ReconciliationStatus = "matched" | "conflict" | "unmentioned";
@@ -21,11 +21,14 @@ function feeStatus(text: string, fee: string) {
   return verdict(pays(tenant), pays(owner) || new RegExp("(?:免收|包含|已含|租金含|包)" + fee + "|" + fee + "(?:费)?(?:全免|免收|已含)").test(text));
 }
 
-export function splitVerbalPromises(record: ListingViewingRecord | null) {
+type PromiseRecord = Pick<ListingViewingRecord, "verbalPromises">;
+type ContractTerms = Pick<Listing, "rent" | "paymentCycle" | "utilityType" | "propertyFeeMonthly" | "serviceFeeMonthly">;
+
+export function splitVerbalPromises(record: PromiseRecord | null) {
   return (record?.verbalPromises ?? "").split(/[\n;；。]/).map(item => item.trim()).filter(Boolean);
 }
 
-export function reconcileContractWithListing(text: string, listing: Listing, record: ListingViewingRecord | null) {
+export function reconcileContractWithListing(text: string, listing: ContractTerms, record: PromiseRecord | null) {
   const items: PromiseReconciliationItem[] = [];
   function add(id: string, topic: string, expected: string, status: ReconciliationStatus, detail: string = copy.detail[status]) {
     const expectedFromListing = safeQuestion(expected);

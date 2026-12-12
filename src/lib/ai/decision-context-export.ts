@@ -32,11 +32,11 @@ function prompt(jsonText: string, tagNo: string) {
 }
 
 export async function buildAiDecisionBrief(listingIds: readonly string[],
-  options: { includeNotes?: boolean } = {}): Promise<AiDecisionBrief> {
+  options: { includeNotes?: boolean; limit?: number } = {}): Promise<AiDecisionBrief> {
   const all = getAllClientListings();
   const tags = buildListingTagMap(all);
   const byId = new Map(all.map(l => [l.id, l]));
-  const chosen = [...new Set(listingIds)].flatMap(id => byId.get(id) ?? []).slice(0, AI_BRIEF_LIMIT);
+  const chosen = [...new Set(listingIds)].flatMap(id => byId.get(id) ?? []).slice(0, Math.max(0, options.limit ?? AI_BRIEF_LIMIT));
   const preferences = getUserPreferences();
   const records = getListingResearchRecords();
   const spreads = computeCommunityChannelSpreads(all, records);
