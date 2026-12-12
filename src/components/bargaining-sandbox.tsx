@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { useState } from "react";
 import { chinaFinanceCopy as copy, zhCN } from "@/content/zh-cn";
 import { simulateBargaining, type BargainingScenario } from "@/lib/algorithm/china-finance";
@@ -21,7 +22,9 @@ export function BargainingSandbox({ listing, preferences }: { listing:Listing; p
     catch { setManual(true); }
   }
   const freeDays = Array.from(new Set([0,5,7,10,15,before.freeRentDays])).sort((a,b)=>a-b);
-  return <details className="mt-4 rounded-xl border p-4" data-bargaining>
+  return <>
+    <span className="hf-covered">{discreetCopy.funds}</span>
+    <details data-private="" className="mt-4 rounded-xl border p-4" data-bargaining>
     <summary className="min-h-11 cursor-pointer content-center font-semibold">{copy.sandbox}</summary>
     <div className="mt-3 grid gap-4">
       <label>{copy.cut} <strong>¥{scenario.rentCutYuan ?? 0}</strong><input className="block w-full min-h-11" type="range" min={0} max={maxCut}
@@ -45,5 +48,6 @@ export function BargainingSandbox({ listing, preferences }: { listing:Listing; p
       <button type="button" className="hf-button min-h-11 justify-self-start" onClick={copySummary}>{copy.copy}</button>
       {manual && <label>{copy.manual}<textarea className="hf-field" readOnly value={summaryText} onFocus={e=>e.currentTarget.select()}/></label>}
     </div>
-  </details>;
+    </details>
+  </>;
 }

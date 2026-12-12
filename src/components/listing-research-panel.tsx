@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { useState } from "react";
 import { aiPatchCopy as patch, aiSurfaceCopy as ui } from "@/content/zh-cn";
 import { adoptAiQuestion } from "@/lib/ai/review-patch-import";
@@ -80,8 +81,10 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
         <span key={key} className={"h-1.5 flex-1 rounded-full " + (i < count ? "bg-emerald-700" : "bg-stone-200")} />)}</div>
       <p className="hf-muted mt-3 text-sm leading-6">{research.hint}</p>
     </div>
-    <GapList gaps={gaps} />
-    {!!cards?.length && <section id="detail-ai" className="space-y-3">
+    <div data-private=""><GapList gaps={gaps} /></div>
+    {(gaps.length > 0 || !!clues?.length || !!cards?.length) &&
+      <p className="hf-covered">{discreetCopy.count(gaps.length + (clues?.length ?? 0) + (cards?.length ?? 0))}</p>}
+    {!!cards?.length && <section data-private="" id="detail-ai" className="space-y-3">
       <h3 className="text-lg font-semibold">{patch.external} · {cards.length}</h3>
       <p className="hf-muted text-sm">{ui.hint}</p>
       {cards.map(card => <AiCard key={card.id} listingId={listing.id} card={card}
@@ -111,7 +114,7 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
     </div>}
     {record?.surroundingNotes && <div><h3 className="font-semibold">{research.nearby}</h3>
       <p className="mt-1 whitespace-pre-line text-sm leading-6">{record.surroundingNotes}</p></div>}
-    {!!clues?.length && <div id="detail-precheck" className="space-y-2">
+    {!!clues?.length && <div data-private="" id="detail-precheck" className="space-y-2">
       <h3 className="font-semibold">{research.precheck}</h3>
       {clues.map((clue, i) => <div key={i} className="rounded-xl bg-stone-50 p-3 text-sm leading-6">
         <strong className={clue.severity === "risk" ? "text-red-800" : clue.severity === "warn" ? "text-amber-800" : "text-emerald-800"}>

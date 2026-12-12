@@ -1,4 +1,4 @@
-import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks } from "@/lib/viewing/china-safety";
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks, normalizeSoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { notifyListingChange } from "./change-events";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
@@ -65,6 +65,7 @@ function normalizeListingViewingRecord(
     verbalPromises: contactText(value.verbalPromises, contactLimits.verbalPromises),
     formaldehydeChecks: normalizeFormaldehydeChecks(value.formaldehydeChecks),
     sharedHousingChecks: normalizeSharedHousingChecks(value.sharedHousingChecks),
+    soloSafetyChecks: normalizeSoloSafetyChecks(value.soloSafetyChecks),
     inspectionChecks: normalizeInspectionChecks(value.inspectionChecks),
     expectedRating: normalizeRating(value.expectedRating),
     overallRating: normalizeRating(value.overallRating),
@@ -161,6 +162,11 @@ function mergeListingViewingRecord(
   if ("sharedHousingChecks" in nextRecord) {
     mergedRecord.sharedHousingChecks = nextRecord.sharedHousingChecks && normalizeSharedHousingChecks({
       ...existingRecord?.sharedHousingChecks, ...nextRecord.sharedHousingChecks,
+    });
+  }
+  if ("soloSafetyChecks" in nextRecord) {
+    mergedRecord.soloSafetyChecks = nextRecord.soloSafetyChecks && normalizeSoloSafetyChecks({
+      ...existingRecord?.soloSafetyChecks, ...nextRecord.soloSafetyChecks,
     });
   }
   if (nextRecord.inspectionChecks) {

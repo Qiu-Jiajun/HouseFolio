@@ -1,5 +1,6 @@
 "use client";
 
+import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 
 import { KeyTag } from "@/components/ui/key-tag";
@@ -203,9 +204,7 @@ export function CompareSelectedListingsPanel({
     try {
       const response = await fetch("/api/ai/compare-explanation", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-        },
+        mode: "same-origin", redirect: "error", headers: byokHeaders("text"),
         body: JSON.stringify(buildCompareExplanationInput(comparisonModels)),
       });
 

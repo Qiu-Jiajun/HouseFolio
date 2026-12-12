@@ -2,7 +2,7 @@ import {
   getLbsRuntimeConfig,
   type LbsProviderFallbackReason,
 } from "../config/lbs";
-import { amapLbsProvider } from "./amap-provider";
+import { amapLbsProvider, createAmapLbsProvider } from "./amap-provider";
 import { mockLbsProvider } from "./mock-provider";
 import type { LbsProvider, LbsProviderName } from "./provider";
 
@@ -42,7 +42,14 @@ function isEnabledConfiguration(
   );
 }
 
-export function resolveLbsProvider() {
+export function resolveLbsProvider(amapKeyOverride?: string) {
+  if (amapKeyOverride) {
+    return {
+      provider: createAmapLbsProvider(amapKeyOverride),
+      runtimeConfig: { configuredProvider: "amap", activeProvider: "amap", isMock: false,
+        amapApiKeyConfigured: true, fallbackReason: "amap_enabled" } as const,
+    };
+  }
   const runtimeConfig = getLbsRuntimeConfig();
 
   if (!isEnabledConfiguration(runtimeConfig.fallbackReason)) {

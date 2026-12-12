@@ -50,7 +50,8 @@ export class ContractReviewDeepSeekProviderError extends Error {
 
 export type ContractReviewDeepSeekProviderConfig = {
   readonly baseUrl?: string;
-  readonly model?: ContractReviewDeepSeekModel;
+  readonly model?: string;
+  readonly compatible?: boolean;
   readonly secretKey?: string;
   readonly timeoutMs?: number;
   readonly fetcher?: typeof fetch;
@@ -597,7 +598,8 @@ function isAllowedModel(value: string): value is ContractReviewDeepSeekModel {
 
 function getDeepSeekModel(
   config: ContractReviewDeepSeekProviderConfig,
-): ContractReviewDeepSeekModel {
+): string {
+  if (config.compatible && config.model?.trim()) return config.model.trim();
   const configuredModel =
     config.model ||
     getConfiguredDeepSeekModel("contract");
@@ -740,10 +742,7 @@ async function callDeepSeekChatCompletion(
         response_format: {
           type: "json_object",
         },
-        thinking: {
-          type: "enabled",
-        },
-        reasoning_effort: "high",
+        ...(!config.compatible && { thinking: { type: "enabled" }, reasoning_effort: "high" }),
         stream: false,
         max_tokens: maxTokens,
       }),
@@ -810,8 +809,7 @@ async function callDeepSeekFullRedactedChatCompletion(
 
     for (
       let attempt = 1;
-      attempt <=
-        MAX_FULL_REDACTED_TRANSPORT_JSON_PARSE_ATTEMPTS;
+      attempt <= (config.compatible ? 1 : MAX_FULL_REDACTED_TRANSPORT_JSON_PARSE_ATTEMPTS);
       attempt += 1
     ) {
       const controller = new AbortController();
@@ -830,10 +828,7 @@ async function callDeepSeekFullRedactedChatCompletion(
             response_format: {
               type: "json_object",
             },
-            thinking: {
-              type: "enabled",
-            },
-            reasoning_effort: "high",
+            ...(!config.compatible && { thinking: { type: "enabled" }, reasoning_effort: "high" }),
             stream: false,
             max_tokens: maxTokens,
           }),

@@ -1,10 +1,18 @@
+import { readByokFromRequest } from "@/lib/byok/byok-headers";
+import { byokCopy } from "@/content/zh-cn";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
-import { resolveLocationCandidates, LbsProviderConfigurationError } from "@/lib/lbs/service";
+import { LbsProviderConfigurationError, resolveLbsProvider } from "@/lib/lbs/registry";
 import { resolveCityCode } from "@/lib/lbs/city-config";
 import { redactIntakeText } from "@/lib/intake/redact-intake-text";
 
 const reply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 export async function POST(request: Request) {
+  let override;
+  try {
+    override = readByokFromRequest(request, "amap");
+  } catch {
+    return Response.json({ message: byokCopy.invalid }, { status: 400 });
+  }
   const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsPoiResolve);
   if (!limit.allowed) {
     return Response.json(
@@ -23,7 +31,7 @@ export async function POST(request: Request) {
   if (!city || query.length < 2 || query.length > 80 || (body.districtHint !== undefined &&
     (typeof body.districtHint !== "string" || body.districtHint.length > 80))) return reply({message: "invalid_query"}, 400);
   try {
-    return reply(await resolveLocationCandidates({query, city, districtHint: clean(body.districtHint ?? "")}));
+    return reply(await resolveLbsProvider(override).provider.resolveLocationCandidates({query, city, districtHint: clean(body.districtHint ?? "")}));
   } catch (error) {
     return reply({message: "location_service_unavailable"}, error instanceof LbsProviderConfigurationError ? 503 : 502);
   }

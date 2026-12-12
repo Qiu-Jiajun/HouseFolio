@@ -49,11 +49,11 @@ export function mockVisionExtractProvider(input: VisionInput) {
     rentalType: "entire", utilityType: "civil", hasElevator: "yes", paymentCycle: "deposit1_pay1", sourcePlatform: "beike" }, visionCopy.mockSummary, true);
 }
 
-export async function openAiCompatibleVisionProvider(input: VisionInput, config: ProviderConfig) {
+export async function openAiCompatibleVisionProvider(input: VisionInput, config: ProviderConfig, send: typeof fetch = fetch) {
   const format = input.mode === "listing"
     ? "返回 JSON {fields,ocrSummary}。fields 只含可见的 rent,area,layout,communityQuery,district,rentalType,utilityType,hasElevator,paymentCycle,sourcePlatform。"
     : "只输出逐条合同正文，保留段落和数字。";
-  const response = await fetch(config.baseUrl + "/chat/completions", {
+  const response = await send(config.baseUrl + "/chat/completions", {
     method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30_000),
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + config.apiKey },
     body: JSON.stringify({ model: config.model, temperature: 0.1, messages: [

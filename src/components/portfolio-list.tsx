@@ -1,5 +1,6 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
 import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -107,7 +108,7 @@ function TableView({ entries, picked, toggle, sort, setSort }: {
       <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}{listingSummary(entry.listing)}</td>
       <td>{facts.progress}{facts.axes.incomplete && " · " + copy.incomplete}{facts.axes.decision !== "considering" && " · " + copy.segments[facts.axes.decision]}</td>
       <td>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : "—"}</td>
-      <td>{values.warning > 0 && <span className="kt-table-warning" title={entry.listing.vetoReasons?.[0]}><Icon name="warning" /><span className="sr-only">{entry.listing.vetoReasons?.[0]}</span></span>}</td>
+      <td>{values.warning > 0 && <span className="hf-covered">{discreetCopy.count(values.warning)}</span>}{values.warning > 0 && <span className="kt-table-warning" title={entry.listing.vetoReasons?.[0]}><Icon name="warning" /><span className="sr-only">{entry.listing.vetoReasons?.[0]}</span></span>}</td>
     </tr>)}</tbody>
   </table></div>;
 }
@@ -184,13 +185,13 @@ function Workbench() {
           <button type="button" aria-pressed={matchesOnly} onClick={() => setMatchesOnly(value => !value)}>{cf.matchesOnly}</button>
         </div>
         <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}</p>
-          <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p>
+          <p><span data-private="">{decisionLabels.title} · {prefs}</span><span className="hf-covered">{discreetCopy.funds}</span> <Link href="/settings#search">{copy.edit}</Link></p>
           <AiDecisionBridge mode="portfolio" initialIds={picked} />
         </div>
         <Modal open={filterOpen} titleId="kt-filter-title" onClose={() => setFilterOpen(false)}>
           <section className="kt-filter"><h2 id="kt-filter-title">{copy.filter}</h2>
             <label>{cf.keyword}<input data-modal-autofocus className="hf-field" type="text" inputMode="search" role="searchbox" value={criteria.keyword ?? ""} placeholder={cf.keywordHint} onChange={e => update({keyword:e.target.value})} /></label>
-            <label>{cf.budget}<input className="hf-field" type="number" min={0} value={criteria.maxMonthlyCost ?? ""} onChange={e => update({maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined})} /></label>
+            <label data-private="">{cf.budget}<input className="hf-field" type="number" min={0} value={criteria.maxMonthlyCost ?? ""} onChange={e => update({maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined})} /></label>
             <label>{cf.district}<select className="hf-field" value={criteria.district ?? ""} onChange={e => update({district:e.target.value})}><option value="">{cf.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
             <label>{cf.rentalType}<select className="hf-field" value={criteria.rentalType ?? ""} onChange={e => update({rentalType:e.target.value as PortfolioFilters["rentalType"]})}><option value="">{cf.all}</option><option value="entire">{cf.entire}</option><option value="shared">{cf.shared}</option></select></label>
             <div className="kt-filter-checks">
@@ -198,7 +199,7 @@ function Workbench() {
               <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => update({elevator:e.target.checked})} />{cf.elevator}</label>
               <label><input type="checkbox" checked={matchesOnly} onChange={e => setMatchesOnly(e.target.checked)} />{decisionLabels.only}</label>
             </div>
-            <p>{decisionLabels.title} · {prefs} <Link href="/settings#search">{copy.edit}</Link></p>
+            <p><span data-private="">{decisionLabels.title} · {prefs}</span><span className="hf-covered">{discreetCopy.funds}</span> <Link href="/settings#search">{copy.edit}</Link></p>
             <div className="kt-filter-actions"><button type="button" className="hf-button" onClick={reset}>{cf.clear}</button><button type="button" className="hf-button hf-button-primary" onClick={() => setFilterOpen(false)}>{copy.apply} ({visible.length})</button></div>
           </section>
         </Modal>

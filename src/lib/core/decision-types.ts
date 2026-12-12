@@ -16,6 +16,7 @@ export type UserDecisionPreferences = {
   iitDeductionTier?: "none" | "1500" | "1100" | "800";
   iitMarginalTaxRate?: number;
   maxMonthlyCost?: number;
+  availableCash?: number;
   maxCommuteMinutes?: number;
   requireCivilUtilities?: boolean;
   requireElevator?: boolean;

@@ -1,3 +1,4 @@
+import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import { getSelectedCityCode } from "@/lib/local-store/user-preferences";
 import type { MapLocationRef } from "@/types/map-location";
 import type { LbsCoordinate, PoiRadarResponse } from "@/lib/lbs/provider";
@@ -12,7 +13,7 @@ export class RentMapRequestError extends Error {
 
 async function request(body: object, signal?: AbortSignal) {
   const response = await fetch("/api/lbs/rent-map", {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", mode: "same-origin", redirect: "error", headers: byokHeaders("amap"),
     body: JSON.stringify({ ...body, city: getSelectedCityCode() }), signal,
   });
   const result = await response.json();
@@ -33,7 +34,7 @@ export async function fetchPoiRadar(center: LbsCoordinate, radiusMeters: 500 | 1
   const cached = radarCache.get(key);
   if (cached) return cached;
   const response = await fetch("/api/lbs/poi/radar", {
-    method: "POST", headers: { "Content-Type": "application/json" }, signal,
+    method: "POST", mode: "same-origin", redirect: "error", headers: byokHeaders("amap"), signal,
     body: JSON.stringify({ center: { longitude: center.longitude, latitude: center.latitude }, radiusMeters }),
   });
   if (!response.ok) throw new RentMapRequestError(response.status,

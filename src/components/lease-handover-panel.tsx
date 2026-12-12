@@ -1,5 +1,6 @@
 "use client";
 
+import { MoveOutTools } from "./humanitarian-aid-panels";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -185,6 +186,7 @@ export function LeaseHandoverPanel({ listing, tagLabel, record, active }: Props)
         catch { setError(c.saveError); }
         setRemoving(false);
       }} />
+    <MoveOutTools listing={listing} depositYuan={record?.depositYuan} />
     {active && record && ready && createPortal(<Sheet listing={listing} tagLabel={tagLabel} record={record} photos={photos} />, document.body)}
   </section>;
 }

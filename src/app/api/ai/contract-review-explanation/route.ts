@@ -1,8 +1,11 @@
+import { requestModel, modelOptions } from "@/lib/ai/deepseek-provider";
+import { byokCopy } from "@/content/zh-cn";
 import { DEFAULT_DEEPSEEK_MODEL, DEEPSEEK_DISPLAY_NAME, getConfiguredDeepSeekModel } from "@/lib/ai/deepseek-config";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { zhCN } from "@/content/zh-cn";
 import { NextResponse } from "next/server";
 import {
+  createContractReviewDeepSeekProvider,
   ContractReviewDeepSeekProviderError,
   contractReviewDeepSeekProvider,
   type ContractReviewDeepSeekProvider,
@@ -65,7 +68,7 @@ export function getServerConfiguredContractReviewProvider():
       ? "invalid_configuration"
       : "missing_configuration",
     503,
-    "当前 AI 服务配置暂不可用。",
+    byokCopy.offline,
   );
 }
 
@@ -370,7 +373,14 @@ export async function POST(
     );
   }
 
-  return handleContractReviewExplanationPost(request);
+  let override;
+  try {
+    override = await requestModel(request, "text");
+  } catch {
+    return jsonError("invalid_request", byokCopy.invalid, 400);
+  }
+  return handleContractReviewExplanationPost(request,
+    override ? createContractReviewDeepSeekProvider(modelOptions(override)) : undefined);
 }
 
 async function handleContractReviewExplanationPost(

@@ -1,3 +1,4 @@
+import { discreetCopy } from "@/content/zh-cn";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ListingCover, type PortfolioCoverCache } from "./listing-cover";
@@ -77,6 +78,7 @@ export function ListingCardV3({ entry, signed, cache, picked, selected, disabled
         {entry.spread && <p>{batchCopy.spread(entry.spread.spread)}</p>}
       </div>}
       {listing.anchorSummary && <p className="kt-small">{[listing.commuteBasis, listing.anchorSummary].filter(Boolean).join(" · ")}</p>}
+      {warnings.length > 0 && <p className="hf-covered">{discreetCopy.count(warnings.length)}</p>}
       {warnings.length > 0 && <p className="kt-veto"><span><Icon name="warning" />{warnings[0]}</span>{warnings.length > 1 && <small>{copy.others(warnings.length - 1)}</small>}</p>}
       {terms.length > 0 && <ul className="kt-terms">{terms.map(t => <li key={t}>{t}</li>)}</ul>}
       <div className="kt-card-end">

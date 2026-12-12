@@ -2052,3 +2052,68 @@ export const vaultCopy = {
   archive: "本机记录已更新，但文件未能归档。请核实结果，避免重复导入。",
   unsupported: "当前浏览器不支持连接本地文件夹。",
 } as const;
+
+export const byokCopy = {
+  title: "本机自定义服务凭证（可选）", short: "本机服务", locate: "联网查找位置与通勤",
+  privacy: "仅存本机隔离区，永不进备份与外发。",
+  note: "凭证保存在此浏览器，未加密。仅在你发起查询时，由本站转交给所选服务。使用对方的额度，可能产生费用。请只在信任的设备和站点上填写。",
+  hint: "不填也能离线整理、对比和看房。切换模板会清空这一项的密钥。本机地址指运行本站服务的设备。",
+  offline: "暂未连接服务，仍可离线使用。也可以在设置中填写本机服务凭证。",
+  text: "文字助手", vision: "图片识别", map: "高德地图服务密钥", preset: "快捷模板",
+  presets: { custom: "自行填写", deepseek: "DeepSeek", kimi: "Kimi", doubao: "豆包", openai: "OpenAI", ollama: "本机 Ollama" },
+  baseUrl: "服务地址", apiKey: "密钥", model: "模型名", local: "本机服务可不填密钥",
+  save: "保存本机凭证", clear: "清空全部凭证", saved: "已保存到此浏览器。", cleared: "已清空本机凭证。",
+  invalid: "请检查服务地址、密钥和模型名。仅支持公开的 HTTPS 地址或本机回环地址，不能包含账号、查询参数或片段。",
+  storageError: "无法更新本机凭证，请检查浏览器的存储权限。",
+} as const;
+
+export const aidCopy = {
+  coverage: (count: number, total: number) => "独居与合租安全自查 · 已填写 " + count + " 套，共 " + total + " 套看房记录",
+  reserve: "可用租房备用金（元）", cashHint: "填入付首笔房款前可动用的钱，留空就不计算安全垫。",
+  cushion: "应急现金流安全垫", left: "付完首笔后", runway: (value: string) => "约可覆盖 " + value + " 个月净支出",
+  cashSetup: "设置可用租房备用金", missing: "补齐租金和押付方式后即可估算。",
+  neg: "首笔款项尚有缺口，可以先核实付款节奏。", zero: "本次估算的每月净支出为零。",
+  levels: { safe: "尚有余量", tight: "余量不多", danger: "建议再留一些余量" },
+  checks: "独居与合租安全自查", checkHelp: "没来得及看就选待核实。和其他看房记录一起保存。",
+  answers: { yes: "已确认", no: "不符合", unknown: "待核实" },
+  pending: (n: number) => n ? "还有 " + n + " 项可以再问问" : "五项均已确认",
+  wechat: "签约前微信确认函", generate: "生成签约前微信确认函", close: "收起确认函",
+  preview: "根据房源费用与已保存的口头承诺整理。请先核对文字，再自行发送。", copy: "复制确认函",
+  copied: "已复制，请核对后自行发送。", manual: "请长按文字复制。", exit: "中途转租 vs. 违约退租止损计算器",
+  assumptions: "下方是试算值，可以按合同改。押金损失和约定违约金取较高一项，不重复相加。押金可退请填 0。每月按 30 天折算，空置最多算到租期结束。",
+  fields: {
+    monthlyRent: "月租（元）", depositYuan: "可能损失的押金（元）", remainingMonths: "剩余租期（月）",
+    breakPenaltyMonths: "违约金（月租倍数）", expectedVacancyDays: "预计空置（天）",
+    transferFeeYuan: "转租或改签费（元）", monthlyCarryCost: "空置时每月水电网与物业费（元）",
+  },
+  invalid: "请把各项补齐为不小于零的数字。", sub: "转租损失", quit: "违约退租损失",
+  result: { sublease: "转租预计可少花", break_lease: "直接退租预计可少花", tie: "两种方案花费相同" },
+  cross: (days: string) => "空置约 " + days + " 天时两者相当，再久则直接退租更省。",
+  before: "仅手续费就超过直接退租损失。", never: "按当前条件，剩余租期内没有转折点。",
+  guide: "退租留证与维权客观指引", steps: [
+    "先找出合同中关于提前退租、转租和通知时间的约定，和对方商量可接受的交接日期。",
+    "保存沟通记录和付款凭证。交接时一起核对水电表、钥匙、设备状况，记录房间现状。",
+    "请对方书面确认交接、扣款明细、押金退还金额和日期，各留一份。若有分歧，可以先核对凭证，再咨询当地调解或法律援助机构。",
+  ],
+  loan: "手头余量偏少，可以先谈谈短付。请警惕租金贷与分期付陷阱，签字前核对总费用和收款方。",
+  disclaimer: "我们并非执业律师。这是沟通与留证参考，不构成正式法律意见，也不能替代执业律师的专业判断。",
+  safety: {
+    lockCoreReplacement: "已约定能否更换锁芯",
+    peepholeAndDoorStop: "猫眼和门阻或反锁可用",
+    windowLocksAndFloor: "已检查窗锁与低层防护",
+    nightLightingAndAccess: "晚归路灯和单元门禁可用",
+    counterpartyIdVerified: "已核对出租人身份、产证或委托书",
+  },
+  letter: {
+    hello: "您好！谢谢您带我了解这套房。签约前想和您核对几件事，方便的话请用文字回复一下。",
+    rent: "月租与押付", fees: "中介费", service: "服务费", property: "物业费", heating: "取暖",
+    utility: "水电口径", free: "免租期", filing: "网签备案", move: "入住日期", promises: "看房时商量的事项",
+    unknown: "待确认", months: "个月租金", monthly: "元/月", annual: "元/年", days: "天", money: "元",
+    thanks: "如果有理解不准确的地方，也请您帮忙更正。确认后我们再一起核对合同，谢谢！",
+  },
+} as const;
+
+export const discreetCopy = {
+  enable: "防偷窥", active: "已隐底牌", funds: "• 财务底牌已隐", notes: "• 提醒已收起",
+  count: (n: number) => "• " + n + " 项待核",
+} as const;

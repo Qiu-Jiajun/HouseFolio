@@ -1,4 +1,4 @@
-import { chinaSafetyCopy as copy } from "@/content/zh-cn";
+import { aidCopy, chinaSafetyCopy as copy } from "@/content/zh-cn";
 
 export const formaldehydeChoices = {
   firstLeaseAfterReno: ["yes","no","unknown"], ventilationMonths: ["under_3","3_to_6","over_6","unknown"],
@@ -63,4 +63,22 @@ export function evaluateSharedHousingRisks(checks: SharedHousingChecks = {}) {
   if (checks.cleaningRule === "none") risks.push(copy.reasons.clean);
   if (checks.contractCounterparty === "sublet_roommate") risks.push(copy.reasons.sublet);
   return risks;
+}
+
+const choice = ["yes", "no", "unknown"] as const;
+export const soloSafetyChoices = {
+  lockCoreReplacement: choice, peepholeAndDoorStop: choice, windowLocksAndFloor: choice,
+  nightLightingAndAccess: choice, counterpartyIdVerified: choice,
+} as const;
+export type SoloSafetyChecks = Answers<typeof soloSafetyChoices>;
+export function validateSoloSafetyChecks(value: unknown) {
+  return readAnswers(value, soloSafetyChoices) !== null;
+}
+export function normalizeSoloSafetyChecks(value: unknown): SoloSafetyChecks | undefined {
+  const answers = readAnswers(value, soloSafetyChoices);
+  return answers && Object.keys(answers).length ? answers : undefined;
+}
+export function evaluateSoloSafetyRisks(checks: SoloSafetyChecks = {}) {
+  const keys = Object.keys(soloSafetyChoices) as (keyof SoloSafetyChecks)[];
+  return keys.filter(key => checks[key] !== "yes").map(key => aidCopy.safety[key]);
 }

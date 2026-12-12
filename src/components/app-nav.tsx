@@ -1,5 +1,7 @@
 "use client";
 
+import { discreetCopy } from "@/content/zh-cn";
+import { toggleDiscreet, useDiscreetMode } from "@/lib/local-store/discreet-mode";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,6 +16,13 @@ const routes: { href: string; label: string; icon: IconName }[] = [
   { href: "/compare", label: copy.compare, icon: "compare" },
   { href: "/rent-map", label: copy.map, icon: "map" },
 ];
+
+export function DiscreetToggle() {
+  const active = useDiscreetMode();
+  return <button className="hf-discreet" type="button" aria-pressed={active} onClick={toggleDiscreet}>
+    {active ? discreetCopy.active : discreetCopy.enable}
+  </button>;
+}
 
 export function AppNav() {
   const path = usePathname();
@@ -40,8 +49,9 @@ export function AppNav() {
         <Link key={route.href} href={route.href} aria-current={current(route.href)}>{route.label}</Link>
       )}</nav>
       <div className="kt-actions">
+        <DiscreetToggle />
         <button type="button" className="kt-search" aria-label={copy.search} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="search" /><span>{copy.searchHint}</span><kbd>Ctrl K</kbd></button>
-        <Link href="/contract-review" className="kt-contract" aria-current={current("/contract-review")}><Icon name="contract" /><span className="kt-short">{copy.contractShort}</span><span className="kt-long">{copy.contract}</span></Link>
+        <Link href="/contract-review" className="kt-contract" aria-label={copy.contract} aria-current={current("/contract-review")}><Icon name="contract" /><span className="kt-short">{copy.contractShort}</span><span className="kt-long">{copy.contract}</span></Link>
         <Link href="/settings" aria-label={copy.settings} aria-current={current("/settings")}><Icon name="settings" /></Link>
         <Link href="/portfolio/new" className="kt-add hf-button hf-button-primary"><Icon name="plus" />{copy.add}</Link>
       </div>
