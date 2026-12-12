@@ -2018,6 +2018,32 @@ export const aiSurfaceCopy = {
 } as const;
 
 export const vaultCopy = {
+  title: "AI 进阶连接", subtitle: "用本地文件夹与自己的 AI 协作",
+  workspace: "本地工作区", connect: "连接工作区", disconnect: "断开连接", sync: "同步脱敏资料",
+  session: "仅在本页保留连接。断开后，文件仍保存在所选目录。",
+  connected: (folder: string) => "已连接 · " + folder,
+  connectedHint: "已连接。点击同步后，本次在选房源将替换文件夹里的上次资料。",
+  synced: (n: number, hits: number) => "已同步 " + n + " 套在选房源，已屏蔽 " + hits + " 处敏感信息。",
+  inbox: "待审提案", refresh: "刷新待审列表", preview: "预览并确认", ignore: "忽略", back: "返回列表",
+  empty: "暂无待审提案。助手完成整理后，刷新这里查看。",
+  waiting: "请逐份预览。只有确认后才会更新房源，忽略的提案会直接归档。",
+  refreshed: "已刷新待审列表，房源记录未改变。", ignored: "已忽略并归档，房源记录未改变。",
+  kind: { bundle: "房源资料", patch: "排查线索" },
+  review: { bundle: "核对房源资料", patch: "核对排查线索" },
+  reviewHint: { bundle: "请核对房源及费用变化，确认后将按下列方式保存。", patch: "仅追加可添加的线索，保留原报价、笔记和评分。" },
+  action: { new: "新增", merge: "合并更新", skip: "跳过" },
+  match: (title: string, strong: boolean) => (strong ? "对应房源 · " : "可能相似，分开保存 · ") + title,
+  rent: (amount: number) => "¥" + amount + " / 月",
+  confirm: { bundle: "确认导入", patch: "确认回写" },
+  saved: (kind: "bundle" | "patch", n: number, skipped: number) =>
+    (kind === "bundle" ? "已导入 " + n + " 套房源" : "已追加 " + n + " 条排查线索") +
+    (skipped ? "，跳过 " + skipped + " 项" : "") + "。提案已归档。",
+  busy: "正在处理…", cancelled: "已取消选择。", failed: "操作未完成，请检查文件夹权限和可用空间，再重新连接。",
+  fallback: "仍可手动选择房源，预览后交给自己的 AI。也可以在房源详情里点「请我的 AI 再帮查一遍」。",
+  guide: "如何配置本机助手（MCP）",
+  instructions: "先连接专用文件夹并同步。再在本机助手中选择标准输入输出方式，将下方两个示例路径分别换成脚本和同一工作区的绝对路径。",
+  command: 'node "/项目目录/packages/mcp-server/bin/housefolio-mcp.mjs" --vault "/工作区目录"',
+  reviewFlow: "助手读取上次同步的资料，只在 inbox 中新建提案。确认或忽略后文件会移入 processed。请保管好工作区。",
   privacy: "仅包含经过隐私处理的在选房源资料。请只向可信的本机助手开放此文件夹。",
   invalid: "文件名或内容不符合要求。请检查文件后再试。",
   large: "单份提案不能超过 5 MiB。",

@@ -1,8 +1,9 @@
+import { SettingsAiConnectionsPanel } from "@/components/settings-ai-connections-panel";
 import { SettingsE2eeSyncPanel } from "@/components/settings-e2ee-sync-panel";
 import { SettingsLocalDataPanel } from "@/components/settings-local-data-panel";
 import { SettingsPhotoDataPanel } from "@/components/settings-photo-data-panel";
 import { WorkLocationSettingsPanel } from "@/components/work-location-settings-panel";
-import { archiveCopy, syncCopy, zhCN } from "@/content/zh-cn";
+import { archiveCopy, syncCopy, vaultCopy, zhCN } from "@/content/zh-cn";
 
 export default async function SettingsPage({ searchParams }: {
   searchParams?: Promise<{ syncCode?: string | string[] }>;
@@ -26,12 +27,14 @@ export default async function SettingsPage({ searchParams }: {
         <nav className="mb-5 flex flex-wrap gap-2" aria-label={zhCN.settings.title}>
           {(["search", "anchors", "backup", "photos", "danger"] as const).map(key => <a key={key} className="hf-button min-h-11" href={"#" + key}>{archiveCopy[key]}</a>)}
           <a className="hf-button min-h-11" href="#sync">{syncCopy.title}</a>
+          <a className="hf-button min-h-11" href="#ai-connect">{vaultCopy.title}</a>
         </nav>
         <div className="space-y-6">
           <WorkLocationSettingsPanel />
           <SettingsLocalDataPanel />
           <SettingsPhotoDataPanel />
           <SettingsE2eeSyncPanel key={initialSyncCode} initialSyncCode={initialSyncCode} />
+          <SettingsAiConnectionsPanel />
         </div>
       </div>
     </div>
