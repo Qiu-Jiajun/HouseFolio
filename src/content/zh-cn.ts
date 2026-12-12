@@ -1,3 +1,4 @@
+import type { RentMapStatusSummary } from "@/lib/rent-map/map-summary";
 import type { PriceAndClaimSnapshot } from "@/types/listing-research";
 import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
 
@@ -886,7 +887,11 @@ export const zhCN = {
     }
   },
   portfolioFilters: {
-    quick: "快速筛选", allRentals: "全部", matchesOnly: "仅看符合底线",
+    quick: "快速筛选", allRentals: "全部", matchesOnly: "隐藏已知超限",
+    incomplete: "资料不全的房源仍会显示", noRules: "尚未设置找房底线 · 去设置",
+    active: (n: number) => `筛选生效中 · ${n} 项`, cancel: "取消", clearDraft: "清空草稿",
+    apply: (count: number) => `应用（${count} 套）`,
+    priced: (n: number, total: number) => `（${n}/${total} 套有报价）`,
     keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "基础月均成本上限（元）",
     district: "区域", rentalType: "出租方式", all: "不限", entire: "整租", shared: "合租",
     civil: "民水民电", elevator: "有电梯", clear: "清空筛选",
@@ -1370,7 +1375,8 @@ export const uiCopy = {
   emptyImage: "温馨客厅里的猫咪午睡", emptyTitle: "从第一套心动的房源开始", emptyBody: "记下你在其他渠道找到的房源，再慢慢补充照片、通勤和看房感受。",
   detailSections: { overview: "房源概览", cost: "真实成本与居住条件", notes: "笔记与感受", viewing: "看房记录", photos: "本机照片", commute: "通勤参考", score: "参考评分" },
   compareNext: "想比较这套房的取舍？", compareNextBody: "回到房源，选择 2–4 套进行横向比较，也可以在比较页主动使用 AI 辅助解释。",
-  compareNextAction: "去选择比较房源",
+  compareNextAction: "去选择比较房源", differenceHint: "下方明细仅显示不同项",
+  currentBaseline: (name: string) => "当前基准 · " + name,
   required: "必填", optional: "选填", formHint: "带“必填”的信息用于建立房源档案，其他内容可以稍后补充。",
   formErrors: "请检查下方标出的信息。", saving: "正在保存…", rentUnit: "元 / 月", areaUnit: "平方米",
   compareSummaries: "逐套查看房源摘要",
@@ -1384,6 +1390,21 @@ export const uiCopy = {
 } as const;
 
 export const mapPivotCopy = {
+  pendingRoute: "待算",
+  summary: (status: RentMapStatusSummary, dual: boolean) => {
+    const { kind, locatedCount, calculatedCount, intersectionCount, partialDualCount, unlocatedCount } = status;
+    const pending = unlocatedCount ? ` · ${unlocatedCount} 套待定位` : "";
+    switch (kind) {
+      case "empty": return "当前条件下没有候选房源";
+      case "unlocated": return `${unlocatedCount} 套待定位 · 暂无房源点`;
+      case "missing_anchor": return "请先确认通勤目的地" + pending;
+      case "uncalculated": return (calculatedCount ? `已算 ${calculatedCount} 套 · ${locatedCount - calculatedCount} 套待算`
+        : `已定位 ${locatedCount} 套 · 还没测通勤`) + pending;
+      case "partial_dual": return `${partialDualCount} 套只算了一方 · 另一方待算` + pending;
+      case "zero_intersection":
+      case "ready": return `已算 ${calculatedCount} 套 · ${dual ? "双方均" : ""}达标 ${intersectionCount} 套` + pending;
+    }
+  },
   back: "‹ 返回房源", filters: "筛选", apply: "查看结果", optional: "不启用 B", select: "选择工作地点",
   configure: "工作地点与通勤条件", headline: "双人通勤交集圈", intro: "从候选房源分别测算上班路线，找到两个人都能接受的位置。",
   budget: "基础月均上限（元）", allTypes: "全部", only: "只看交集达标", calculate: "测算候选房源通勤", empty: "当前条件下没有候选房源",
@@ -1399,7 +1420,7 @@ export const mapPivotCopy = {
   shareLocation: "路线与雷达查询会向位置服务发送必要坐标。",
   saveRouteError: "部分路线未能保存在本机，刷新后可能需要重新测算。",
   title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
-  schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
+  schematic: "本机坐标示意图", noKey: "当前显示本机坐标示意图，定位与周边雷达仍可使用。",
   failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",
   statuses: { intersection: "交集达标", single_only: "仅一方达标", outside: "超限", uncalculated: "未测算" },
 } as const;
@@ -1684,12 +1705,14 @@ export const fieldCopy = {
 } as const;
 
 export const fieldInspectionCopy = {
+  checked: "已查项目进度", autosave: "选择结果后自动保存到本机", retry: "重试保存",
   open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
   save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
   progress: (n: number) => `第 ${n} / 10 项`, savedPhotos: (n: number) => `已保存 ${n} 张瑕疵照片`,
 } as const;
 
 export const localViewingCopy = {
+  inBasket: "已在比较篮", fullBasket: "比较篮已满（4 套）",
   title: "对接人与口头承诺", privacy: "仅存本机 · 永不外发 AI", call: "拨打带看人",
   labels: { contactName: "带看人称呼", contactChannel: "联系电话或微信号", verbalPromises: "口头承诺" },
   overview: "概览", viewing: "看房", photos: "照片", commute: "通勤", notes: "笔记", checklist: "签前核对待办",
@@ -2017,6 +2040,7 @@ export const aiPatchCopy = {
 } as const;
 
 export const aiBridgeCopy = {
+  discreet: "防偷窥已开启：屏幕临时遮挡不影响导出内容，请在下方核对实际外发字段",
   entry: { detail: "请我的 AI 再帮查一遍", compare: "请我的 AI 综合帮查", portfolio: "帮查决赛圈" },
   close: "关闭", outbound: "准备发给 AI", inbound: "带回 AI 排查结论",
   local: "在本机整理。你决定是否复制，应用不会自动发送。",

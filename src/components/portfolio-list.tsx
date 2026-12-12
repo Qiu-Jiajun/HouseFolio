@@ -25,6 +25,7 @@ import { KeyTag } from "./ui/key-tag";
 import { Modal } from "./ui/modal";
 import { decisionLabels, decisionPreferencesCopy as prefsCopy, keytagCopy as copy, quickPasteIntakeCopy as intake, shellCopy, uiCopy, zhCN } from "@/content/zh-cn";
 import { filterListings, sortListings, type ListingSortKey, type PortfolioFilters } from "@/lib/algorithm/portfolio";
+import { evaluateListingThresholdState, hasActiveThresholdPreferences } from "@/lib/algorithm/veto";
 import { portfolioSegmentCounts } from "@/lib/keytag/listing-axes";
 import { createVersionedSnapshotStore } from "@/lib/keytag/versioned-snapshot";
 import { getLeaseHandovers } from "@/lib/local-store/lease-handovers";
@@ -37,6 +38,7 @@ import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 function readPortfolio() {
   try {
     const listings = getAllClientListings();
+    const preferences = getUserPreferences();
     const tags = getListingTagMap(listings);
     const records = new Map(getListingViewingRecords().map(record => [record.listingId, record]));
     const research = new Map(getListingResearchRecords().map(row => [row.listingId, row]));
@@ -48,10 +50,11 @@ function readPortfolio() {
       const evidence = deriveFieldEvidence(listing, study, record, reviews.get(listing.id));
       return [listing.id, { listing, tag: tags.get(listing.id)!, record, research: study,
         spread: spreads.get(listing.id),
+        threshold: evaluateListingThresholdState(listing, preferences, { minutes: listing.commuteMinutes }).state,
         recorded: recordedCount(evidence), verified: verifiedCount(evidence) }];
     }));
     const signedIds = new Set(getLeaseHandovers().map(record => record.listingId));
-    return { listings, entries, signedIds, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };
+    return { listings, entries, signedIds, preferences, counts: portfolioSegmentCounts(listings) };
   } catch { return "error" as const; }
 }
 const store = createVersionedSnapshotStore(readPortfolio, subscribeToListingChanges);
@@ -121,8 +124,6 @@ function Workbench() {
   const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getServerSnapshot);
   const data = snapshot && snapshot !== "error" ? snapshot : null;
   const [deck, setDeck] = useState<CardEntry[] | null>(null);
-  const candidates = [...(data?.entries.values() ?? [])].filter(({ listing, record }) =>
-    !isListingViewed(listing.status, record) && (listing.status === "draft" || listing.status === "watching"));
   const [quickOpen, setQuickOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [segment, setSegment] = useState<PortfolioSegment>("active");
@@ -130,6 +131,10 @@ function Workbench() {
   const [tableSort, setTableSort] = useState<{ column: Column; descending: boolean } | null>(null);
   const [criteria, setCriteria] = useState<PortfolioFilters>({});
   const [matchesOnly, setMatchesOnly] = useState(false);
+  const [draft, setDraft] = useState<PortfolioFilters>({});
+  const [draftExclude, setDraftExclude] = useState(false);
+  const hasRules = !!data && hasActiveThresholdPreferences(data.preferences);
+  const exclude = hasRules && matchesOnly;
   const [cache, setCache] = useState(makePortfolioCoverCache);
   useEffect(() => {
     const refreshCovers = () => setCache(makePortfolioCoverCache());
@@ -147,15 +152,30 @@ function Workbench() {
     if (picked.includes(id)) changeQuery("pick", picked.filter(p => p !== id));
     else if (picked.length < 4) changeQuery("pick", [...picked, id]);
   }
-  const filtered = filterListings(data?.listings ?? [], criteria).filter(l => (
-    segment === "rejected" ? l.status === "rejected" : segment === "prioritized" ? l.status === "shortlisted" : l.status !== "rejected"
-  ) && (!matchesOnly || !l.vetoReasons?.length));
-  const visible = sortListings(filtered, sortKey);
+  function results(filters: PortfolioFilters, hideViolations: boolean) {
+    return filterListings(data?.listings ?? [], filters).filter(l => (
+      segment === "rejected" ? l.status === "rejected" : segment === "prioritized" ? l.status === "shortlisted" : l.status !== "rejected"
+    ) && (!hideViolations || data?.entries.get(l.id)?.threshold !== "violated"));
+  }
+  const visible = sortListings(results(criteria, exclude), sortKey);
+  const candidates = visible.map(l => data!.entries.get(l.id)!).filter(({ listing, record }) =>
+    !isListingViewed(listing.status, record) && (listing.status === "draft" || listing.status === "watching"));
+  const draftCount = filterOpen ? results(draft, hasRules && draftExclude).length : 0;
   const rents = visible.flatMap(l => l.rent === undefined ? [] : [l.rent]);
   const average = rents.length ? copy.yuan(Math.round(rents.reduce((sum,r) => sum + r, 0) / rents.length)) : zhCN.common.pending;
   const districts = [...new Set(data?.listings.map(l => l.district).filter(Boolean))].sort();
-  const filterCount = Object.values(criteria).filter(v => v !== "" && v !== undefined && v !== false).length + Number(matchesOnly);
-  const update = (patch: PortfolioFilters) => setCriteria(c => ({ ...c, ...patch }));
+  const filterCount = Object.values(criteria).filter(v => v !== "" && v !== undefined && v !== false).length + Number(exclude);
+  const updateDraft = (patch: PortfolioFilters) => setDraft(current => ({ ...current, ...patch }));
+  function openFilters() {
+    setDraft(criteria);
+    setDraftExclude(exclude);
+    setFilterOpen(true);
+  }
+  function applyFilters() {
+    setCriteria({ ...draft, keyword: draft.keyword?.trim() });
+    setMatchesOnly(hasRules && draftExclude);
+    setFilterOpen(false);
+  }
   const reset = () => { setCriteria({}); setMatchesOnly(false); };
   const prefs = data && preferenceSummary(data.preferences);
   return <section className="kt-workbench">
@@ -175,33 +195,45 @@ function Workbench() {
         <div className="kt-tools">
           {candidates.length >= 5 && <button className="hf-button min-h-11" onClick={() => setDeck(candidates)}>{fieldCopy.triage} ({candidates.length})</button>}
           <SegmentedFilter value={segment} onChange={setSegment} counts={data.counts} />
-          <button className="hf-button" type="button" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}><Icon name="filter" />{copy.filter}{filterCount > 0 && " " + filterCount}</button>
+          <button className="hf-button" type="button" aria-haspopup="dialog" onClick={openFilters}><Icon name="filter" />{copy.filter}{filterCount > 0 && " " + filterCount}</button>
           <label className="kt-sort"><span className="sr-only">{zhCN.portfolioList.controls.sortBy}</span>
             <select value={sortKey} onChange={e => { setSortKey(e.target.value as ListingSortKey); setTableSort(null); }}>{Object.entries(sortOptions).map(([v,label]) => <option key={v} value={v}>{label}</option>)}</select></label>
         </div>
         <div className="kt-quick-filters" role="group" aria-label={cf.quick}>
           {([["", cf.allRentals], ["entire", cf.entire], ["shared", cf.shared]] as const).map(([value, label]) =>
             <button type="button" key={value} aria-pressed={(criteria.rentalType ?? "") === value}
-              onClick={() => update({ rentalType: value || undefined })}>{label}</button>)}
-          <button type="button" aria-pressed={matchesOnly} onClick={() => setMatchesOnly(value => !value)}>{cf.matchesOnly}</button>
+              onClick={() => setCriteria({ ...criteria, rentalType: value || undefined })}>{label}</button>)}
+          <button type="button" disabled={!hasRules} aria-pressed={exclude} className="disabled:opacity-60"
+            onClick={() => setMatchesOnly(value => !value)}>{cf.matchesOnly}</button>
+          {!hasRules && <Link href="/settings#search" className="hf-muted inline-flex min-h-11 items-center text-sm underline">{cf.noRules}</Link>}
         </div>
-        <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}</p>
+        {filterCount > 0 && <div className="mt-2 flex flex-wrap items-center gap-x-3 rounded-xl bg-[var(--brand-soft)] px-3 text-sm text-[var(--brand)]">
+          <strong>{cf.active(filterCount)}</strong>
+          <button type="button" className="min-h-11 underline" onClick={reset}>{cf.clear}</button>
+          {exclude && <span className="py-1">{cf.incomplete}</span>}
+        </div>}
+        <div className="kt-info"><p role="status">{uiCopy.visible} {visible.length}/{data.listings.length} · {uiCopy.average} {average}
+          {rents.length > 0 && rents.length < visible.length && cf.priced(rents.length, visible.length)}</p>
           <p><span data-private="">{decisionLabels.title} · {prefs}</span><span className="hf-covered">{discreetCopy.funds}</span> <Link href="/settings#search">{copy.edit}</Link></p>
           <AiDecisionBridge mode="portfolio" initialIds={picked} />
         </div>
         <Modal open={filterOpen} titleId="kt-filter-title" onClose={() => setFilterOpen(false)}>
           <section className="kt-filter"><h2 id="kt-filter-title">{copy.filter}</h2>
-            <label>{cf.keyword}<input data-modal-autofocus className="hf-field" type="text" inputMode="search" role="searchbox" value={criteria.keyword ?? ""} placeholder={cf.keywordHint} onChange={e => update({keyword:e.target.value})} /></label>
-            <label data-private="">{cf.budget}<input className="hf-field" type="number" min={0} value={criteria.maxMonthlyCost ?? ""} onChange={e => update({maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined})} /></label>
-            <label>{cf.district}<select className="hf-field" value={criteria.district ?? ""} onChange={e => update({district:e.target.value})}><option value="">{cf.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
-            <label>{cf.rentalType}<select className="hf-field" value={criteria.rentalType ?? ""} onChange={e => update({rentalType:e.target.value as PortfolioFilters["rentalType"]})}><option value="">{cf.all}</option><option value="entire">{cf.entire}</option><option value="shared">{cf.shared}</option></select></label>
+            <label>{cf.keyword}<input data-modal-autofocus className="hf-field" type="text" inputMode="search" role="searchbox" value={draft.keyword ?? ""} placeholder={cf.keywordHint} onChange={e => updateDraft({keyword:e.target.value})} /></label>
+            <label data-private="">{cf.budget}<input className="hf-field" type="number" min={0} value={draft.maxMonthlyCost ?? ""} onChange={e => updateDraft({maxMonthlyCost: e.target.value ? e.target.valueAsNumber : undefined})} /></label>
+            <label>{cf.district}<select className="hf-field" value={draft.district ?? ""} onChange={e => updateDraft({district:e.target.value})}><option value="">{cf.all}</option>{districts.map(d => <option key={d}>{d}</option>)}</select></label>
+            <label>{cf.rentalType}<select className="hf-field" value={draft.rentalType ?? ""} onChange={e => updateDraft({rentalType:e.target.value as PortfolioFilters["rentalType"]})}><option value="">{cf.all}</option><option value="entire">{cf.entire}</option><option value="shared">{cf.shared}</option></select></label>
             <div className="kt-filter-checks">
-              <label><input type="checkbox" checked={!!criteria.civilUtilities} onChange={e => update({civilUtilities:e.target.checked})} />{cf.civil}</label>
-              <label><input type="checkbox" checked={!!criteria.elevator} onChange={e => update({elevator:e.target.checked})} />{cf.elevator}</label>
-              <label><input type="checkbox" checked={matchesOnly} onChange={e => setMatchesOnly(e.target.checked)} />{decisionLabels.only}</label>
+              <label><input type="checkbox" checked={!!draft.civilUtilities} onChange={e => updateDraft({civilUtilities:e.target.checked})} />{cf.civil}</label>
+              <label><input type="checkbox" checked={!!draft.elevator} onChange={e => updateDraft({elevator:e.target.checked})} />{cf.elevator}</label>
+              <label><input type="checkbox" disabled={!hasRules} checked={hasRules && draftExclude} onChange={e => setDraftExclude(e.target.checked)} />{cf.matchesOnly}</label>
             </div>
             <p><span data-private="">{decisionLabels.title} · {prefs}</span><span className="hf-covered">{discreetCopy.funds}</span> <Link href="/settings#search">{copy.edit}</Link></p>
-            <div className="kt-filter-actions"><button type="button" className="hf-button" onClick={reset}>{cf.clear}</button><button type="button" className="hf-button hf-button-primary" onClick={() => setFilterOpen(false)}>{copy.apply} ({visible.length})</button></div>
+            <div className="kt-filter-actions">
+              <button type="button" className="hf-button" onClick={() => setFilterOpen(false)}>{cf.cancel}</button>
+              <button type="button" className="hf-button" onClick={() => { setDraft({}); setDraftExclude(false); }}>{cf.clearDraft}</button>
+              <button type="button" className="hf-button hf-button-primary" onClick={applyFilters}>{cf.apply(draftCount)}</button>
+            </div>
           </section>
         </Modal>
         {!visible.length ? <div className="kt-empty"><h2>{uiCopy.noResults}</h2><p>{uiCopy.noResultsBody}</p><button type="button" className="hf-button" onClick={() => { reset(); setSegment("active"); }}>{uiCopy.resetFilters}</button></div> :

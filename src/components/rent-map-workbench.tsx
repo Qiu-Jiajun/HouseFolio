@@ -19,6 +19,7 @@ import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
 import { calculateMapCommute, RentMapRequestError } from "@/lib/rent-map/client";
 import { computeDualAnchorCorridor, evaluateDualCommuteIntersection } from "@/lib/rent-map/commute-intersection";
+import { buildRentMapStatusSummary } from "@/lib/rent-map/map-summary";
 import { buildMapRouteKey, hydrateMapRoutesFromStore, resolveDefaultAnchorLimit, resolveMapLimitOptions } from "@/lib/rent-map/commute-hydration";
 import type { CalculateCommuteResult } from "@/lib/lbs/provider";
 import { getTransitReferenceRange } from "@/lib/rent-map/map-view";
@@ -124,7 +125,13 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
     && (!budget || (cost !== undefined && cost <= Number(budget))));
   const visible = filtered.filter(row => !only || row.status === "intersection");
   const selected = evaluated.find(row => row.listing.id === selectedId);
-  const count = filtered.filter(row => row.status === "intersection").length;
+  const summary = buildRentMapStatusSummary({
+    rows: (only && visible.length ? visible : filtered).map(({ listing, minutesA, minutesB, status }) => ({
+      located: isMapLocationRef(listing.locationRef), minutesA, minutesB, status,
+    })),
+    hasAnchor: isMapLocationRef(locations.A) && (!hasB || isMapLocationRef(locations.B)),
+    dual: hasB,
+  });
   function choose(id: string) {
     setSelected(id); setMidOnly(false); setFilterOpen(false);
     setSnap(current => current === "full" ? current : "half");
@@ -206,7 +213,8 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
   function timeLabel(listing: Listing, side: Side) {
     const r = result(listing, side);
     return !listing.locationRef ? old.notLocated : r?.state === "error" ? r.message || old.failed : r?.durationMinutes === undefined
-      ? old.notCalculated : c.minutes(r.durationMinutes) + (r.isMock ? " · " + old.mock : "");
+      ? hasB && result(listing, side === "A" ? "B" : "A")?.durationMinutes !== undefined ? c.pendingRoute : old.notCalculated
+      : c.minutes(r.durationMinutes) + (r.isMock ? " · " + old.mock : "");
   }
 
   const statusLabel = (status: keyof typeof c.statuses) => status === "intersection" && !hasB ? c.singlePass : c.statuses[status];
@@ -227,7 +235,7 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
         rangeA: ranges[rangeKey("A")], rangeB: ranges[rangeKey("B")], selectedId }} interactive={!sheetHeight || snap !== "full"}
         bottomPadding={sheetHeight} onPoint={choose} onMidpoint={() => { choose(""); setMidOnly(true); }}/>
       {snap === "full" && <button type="button" className="hf-map-edge" aria-label={c.collapse} onClick={() => changeSnap("half")} />}
-      <RentMapSheet snap={snap} onSnap={changeSnap} heightChange={setSheetHeight} summary={c.candidates(visible.length, count)}
+      <RentMapSheet snap={snap} onSnap={changeSnap} heightChange={setSheetHeight} summary={c.summary(summary, hasB)}
         filterOpen={filterOpen} toggleFilters={toggleFilters} contentKey={selectedId || (midOnly ? "midpoint" : "list")}>
         {filterOpen ? <div className="hf-map-filters">
           <h2>{c.configure}</h2>

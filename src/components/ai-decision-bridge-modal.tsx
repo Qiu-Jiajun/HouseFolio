@@ -5,6 +5,7 @@ import { aiBridgeCopy as copy, aiPatchCopy as patch } from "@/content/zh-cn";
 import { AI_BRIEF_LIMIT, buildAiDecisionBrief } from "@/lib/ai/decision-context-export";
 import { applyAiReviewPatch, parseAiReviewPatch } from "@/lib/ai/review-patch-import";
 import { downloadShareBlob } from "@/lib/compare/share-export";
+import { useDiscreetMode } from "@/lib/local-store/discreet-mode";
 import { getAllClientListings } from "@/lib/local-store/listing-lookup";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import type { ReviewPreviewItem } from "@/types/ai-review-patch";
@@ -26,7 +27,8 @@ export function AiDecisionBridge(props: BridgeProps) {
 function BridgeModal({ mode, initialIds, onClose }: BridgeProps & { onClose: () => void }) {
   const titleId = useId();
   const [inbound, setInbound] = useState(false);
-  const [withNotes, setWithNotes] = useState(true);
+  const discreet = useDiscreetMode();
+  const [withNotes, setWithNotes] = useState(false);
   const [choices] = useState(() => {
     const all = getAllClientListings();
     const tags = getListingTagMap(all);
@@ -50,6 +52,7 @@ function BridgeModal({ mode, initialIds, onClose }: BridgeProps & { onClose: () 
         <button type="button" aria-pressed={inbound} onClick={() => setInbound(true)}>{copy.inbound}</button>
       </div>
       {inbound ? <BringBack draft={draft} onChange={setDraft} onClose={onClose} /> : <>
+        {discreet && <p role="status" className="rounded-xl bg-[var(--hf-warn-bg)] p-3 font-medium text-[var(--hf-warn-ink)]">{copy.discreet}</p>}
         <p className="hf-muted">{copy.local}</p>
         {mode !== "detail" && <section>
           <div className="hf-bridge-line"><h3>{copy.pick}</h3><strong>{copy.selected(ids.length)}</strong></div>

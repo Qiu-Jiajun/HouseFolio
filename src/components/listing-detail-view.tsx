@@ -26,6 +26,7 @@ import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
+import { buildPortfolioPickHref } from "@/lib/compare/compare-picks";
 import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -194,13 +195,25 @@ const detailTabs = ["overview", "viewing", "photos", "commute", "notes"] as cons
 export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const router = useRouter();
   const [hash, setHash] = useState("");
+  const [search, setSearch] = useState("");
+  const pick = buildPortfolioPickHref(search, listingId);
+  const pickHint = pick.status === "already_picked" ? localViewingCopy.inBasket
+    : pick.status === "limit_reached" ? localViewingCopy.fullBasket : undefined;
   const [photoCount, setPhotoCount] = useState(0);
   const tab = detailTabs.find(id => "#detail-" + id === hash) ?? "overview";
   useEffect(() => {
-    const sync = () => setHash(window.location.hash);
+    const sync = () => {
+      setHash(window.location.hash);
+      setSearch(window.location.search);
+    };
     const timer = window.setTimeout(sync, 0);
     window.addEventListener("hashchange", sync);
-    return () => { clearTimeout(timer); window.removeEventListener("hashchange", sync); };
+    window.addEventListener("popstate", sync);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
   }, [listingId]);
   useEffect(() => {
     let active = true;
@@ -380,7 +393,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
       <AiDecisionBridge mode="detail" initialIds={[listing.id]} />
       <QuickTempListingModal sourceListing={listing} />
-      <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
+      <Link className="hf-button min-h-11" href={pick.href}>{pickHint ?? localViewingCopy.compare}</Link>
     </div>
     <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
       {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
@@ -412,8 +425,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           <p className="hf-muted mt-2 text-sm leading-7">
             {uiCopy.compareNextBody}
           </p>
-          <Link href={"/portfolio?pick=" + encodeURIComponent(listing.id)} className="hf-button mt-4">
-            {uiCopy.compareNextAction}
+          <Link href={pick.href} className="hf-button mt-4">
+            {pickHint ?? uiCopy.compareNextAction}
           </Link>
         </div>
 

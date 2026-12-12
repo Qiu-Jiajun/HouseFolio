@@ -104,7 +104,8 @@ export function RentMapCanvas({ city, state, onPoint, onMidpoint, interactive = 
       focus={focus} onPoint={id => { setFocus(state.points.find(p => p.id === id)?.location); onPoint(id); }} onMidpoint={onMidpoint}/>}
     <div className="hf-map-tools">
       {failed && <button type="button" onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>{rentMapCopy.mapRetry}</button>}
-      <button type="button" onClick={() => { setFocus(undefined); view.current?.fitAll(bottomPadding); }}>{c.all}</button>
+      {(state.points.length > 0 || state.anchorA || state.anchorB || state.midpoint) &&
+        <button type="button" onClick={() => { setFocus(undefined); view.current?.fitAll(bottomPadding); }}>{c.all}</button>}
     </div>
     {!ready && <div className="hf-map-footnote" style={{ bottom: bottomPadding + 5 }}>{!hasKey ? c.noKey : failed ? c.failedMap : rentMapCopy.mapLoading}</div>}
   </div>;

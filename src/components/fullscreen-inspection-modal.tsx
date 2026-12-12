@@ -28,7 +28,8 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   const read = () => getListingViewingRecord(listingId)?.inspectionChecks ?? {};
   const version = () => JSON.stringify(getListingViewingRecord(listingId));
   const [checks, setChecks] = useState<InspectionChecks>(read);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    Math.max(0, inspectionItemIds.findIndex(key => !checks[key] || checks[key] === "na")));
   const [guardOpen, setGuardOpen] = useState(false);
   const [overview, setOverview] = useState(false);
   const [pending, setPending] = useState(false);
@@ -36,7 +37,12 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [photos, setPhotos] = useState(0);
-  const editor = useLocalEditor(version, () => { setChecks(read()); setPending(false); });
+  const editor = useLocalEditor(version, () => {
+    setChecks(read());
+    setPending(false);
+    setMessage("");
+    setError("");
+  });
   const { reset } = editor;
   useEffect(() => { reset(JSON.stringify(getListingViewingRecord(listingId))); }, [listingId, reset]);
   const id = inspectionItemIds[index];
@@ -48,7 +54,7 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
       saveListingViewingRecord({ listingId, inspectionChecks: next });
       editor.reset(version()); setPending(false); setMessage(uiCopy.saved); setError("");
       return true;
-    } catch { setError(uiCopy.saveError); return false; }
+    } catch { setMessage(""); setError(uiCopy.saveError); return false; }
   }
   function choose(value: InspectionState) {
     const next = { ...checks, [id]: value };
@@ -77,7 +83,7 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
     {guardOpen ? <><h2 id={titleId} className="my-3 text-2xl font-semibold">{chinaSafetyCopy.depositGuard.title}</h2>
       <AntiDepositPressureCard expanded /></> : <>
     <p className="mt-4">{copy.progress(index + 1)} · {inspectionCopy.summary(summary.checked, summary.issueIds.length)}</p>
-    <progress className="my-2 w-full" max={inspectionItemIds.length} value={index + 1} />
+    <progress className="my-2 w-full" max={inspectionItemIds.length} value={summary.checked} aria-label={copy.checked} />
     <button type="button" className="hf-button self-start" onClick={() => setOverview(!overview)}>{overview ? copy.back : copy.overview}</button>
     <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : inspectionCopy.items[id].title}
       {!overview && focus?.includes(id) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</h2>
@@ -96,10 +102,10 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
         onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void addPhotos(files); }} />
       <button type="button" disabled={working} className="hf-button w-full" data-defect={checks[id] === "issue"} onClick={() => fileInput.current?.click()}>
         {working ? copy.processing : copy.photo}</button>
-      <p aria-live="polite">{photos > 0 && copy.savedPhotos(photos)} {message}</p>
+      <p className="text-sm" aria-live="polite">{photos > 0 && copy.savedPhotos(photos)} {message || (!pending && copy.autosave)}</p>
       <div className="flex flex-wrap justify-between gap-1">
         <button type="button" className="hf-button" disabled={!index} onClick={() => setIndex(index - 1)}>{copy.previous}</button>
-        <button type="button" className="hf-button" onClick={() => persist(checks)}>{copy.save}</button>
+        {pending && !editor.conflict && <button type="button" className="hf-button" onClick={() => persist(checks)}>{copy.retry}</button>}
         {index < inspectionItemIds.length - 1 ? <button type="button" className="hf-button" onClick={() => setIndex(index + 1)}>{copy.next}</button>
           : <button type="button" className="hf-button" disabled={working} onClick={close}>{copy.finish}</button>}
       </div>
