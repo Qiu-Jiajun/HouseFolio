@@ -1,5 +1,6 @@
 "use client";
 
+import { byokHeaders, getByokCredentials } from "@/lib/local-store/byok-credentials";
 import { useSelectedCityCode } from "@/components/use-selected-city";
 import {
   useEffect,
@@ -66,6 +67,7 @@ export function LocationSuggestionInput({
   const selectedValueRef = useRef<string | null>(null);
   const requestControllerRef = useRef<AbortController | null>(null);
   const requestGenerationRef = useRef(0);
+  const typed = useRef("");
   const isFocusedRef = useRef(false);
   const [responseCity, setResponseCity] = useState("");
   const [receivedSuggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
@@ -89,7 +91,7 @@ export function LocationSuggestionInput({
       return () => window.clearTimeout(resetId);
     }
 
-    if (!suggest || keywords.length < 2) {
+    if (!suggest || keywords.length < 2 || (getByokCredentials().amapWebKey && typed.current !== JSON.stringify([city, value]))) {
       const resetId = window.setTimeout(() => {
         setSuggestions([]);
         setStatus("idle");
@@ -112,9 +114,7 @@ export function LocationSuggestionInput({
       try {
         const response = await fetch("/api/lbs/poi/tips", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          mode: "same-origin", redirect: "error", headers: byokHeaders("amap"),
           body: JSON.stringify({
             keywords,
             city,
@@ -241,6 +241,7 @@ export function LocationSuggestionInput({
         id={id}
         value={value}
         onChange={(event) => {
+          typed.current = JSON.stringify([city, event.target.value]);
           requestGenerationRef.current += 1;
           requestControllerRef.current?.abort();
           selectedValueRef.current = null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { VisionRedactionModal } from "./vision-redaction-modal";
@@ -292,9 +293,7 @@ export function ContractReviewPanel() {
     try {
       const response = await fetch("/api/ai/contract-review-explanation", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-        },
+        mode: "same-origin", redirect: "error", headers: byokHeaders("text"),
         body: JSON.stringify(aiPreviewInput),
       });
 

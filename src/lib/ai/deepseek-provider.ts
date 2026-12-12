@@ -1,3 +1,8 @@
+import { lookup } from "node:dns/promises";
+import { request as httpsRequest } from "node:https";
+import { isIP } from "node:net";
+import { InvalidByok, isPublicAddress, readByokFromRequest } from "@/lib/byok/byok-headers";
+import type { ModelCredentials } from "@/types/byok";
 import { DEFAULT_DEEPSEEK_MODEL, getConfiguredDeepSeekModel } from "./deepseek-config";
 import { buildCompareExplanationPrompt } from "@/lib/ai/compare-explanation-prompt";
 import type { CompareExplanationProvider } from "@/lib/ai/provider";
@@ -30,7 +35,8 @@ export class DeepSeekProviderError extends Error {
 
 export type DeepSeekCompareExplanationProviderConfig = {
   baseUrl?: string;
-  model?: DeepSeekChatModel;
+  model?: string;
+  compatible?: boolean;
   secretKey?: string;
   timeoutMs?: number;
   fetcher?: typeof fetch;
@@ -169,9 +175,7 @@ async function callDeepSeekChatCompletion(
         response_format: {
           type: "json_object",
         },
-        thinking: {
-          type: "disabled",
-        },
+        ...(!config.compatible && { thinking: { type: "disabled" } }),
         stream: false,
         temperature: 0.2,
       }),
@@ -238,3 +242,53 @@ export function createDeepSeekCompareExplanationProvider(
 
 export const deepSeekCompareExplanationProvider =
   createDeepSeekCompareExplanationProvider();
+
+export type RequestModel = ModelCredentials & { fetcher: typeof fetch };
+
+// Resolve once per request. Connect to a checked address while retaining the
+// original TLS identity and Host. Never follow a redirect with the credential.
+export async function requestModel(request: Request, scope: "text" | "vision"): Promise<RequestModel | undefined> {
+  const config = readByokFromRequest(request, scope);
+  if (!config) return;
+  const url = new URL(config.baseUrl + "/chat/completions");
+  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  const local = url.protocol === "http:";
+  const addresses = local ? [] : await lookup(hostname, { all: true }).catch(() => []);
+  if (!local && (!addresses.length || addresses.some(({ address }) => !isPublicAddress(address)))) {
+    throw new InvalidByok();
+  }
+  const fetcher: typeof fetch = async (_, init) => {
+    const body = String(init?.body);
+    const headers = { "Content-Type": "application/json", Authorization: "Bearer " + config.apiKey };
+    let result: Response;
+    if (local) {
+      url.hostname = "127.0.0.1";
+      result = await fetch(url, { method: "POST", headers, body, redirect: "error", cache: "no-store", signal: init?.signal });
+    } else {
+      result = await new Promise<Response>((resolve, reject) => {
+        const req = httpsRequest({
+          hostname: addresses[0].address, port: url.port || 443, path: url.pathname, method: "POST",
+          servername: isIP(hostname) ? undefined : hostname, agent: false, signal: init?.signal ?? undefined,
+          headers: { ...headers, Host: url.host },
+        }, res => {
+          const status = res.statusCode ?? 502;
+          const chunks: Buffer[] = [];
+          res.on("data", chunk => chunks.push(chunk));
+          res.on("end", () => resolve(new Response(status === 200 ? Buffer.concat(chunks) : null, { status })));
+          res.on("error", reject);
+        });
+        req.on("error", reject);
+        req.end(body);
+      });
+    }
+    if (!result.ok) return new Response(null, { status: result.status });
+    const payload = await result.text();
+    if (config.apiKey !== "ollama" && payload.includes(config.apiKey)) throw new InvalidByok();
+    return new Response(payload);
+  };
+  return { ...config, fetcher };
+}
+
+export function modelOptions(model: RequestModel) {
+  return { baseUrl: model.baseUrl, model: model.model, secretKey: model.apiKey, fetcher: model.fetcher, compatible: true };
+}

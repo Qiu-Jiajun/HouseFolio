@@ -1,4 +1,6 @@
 "use client";
+import { byokHeaders, getByokCredentials } from "@/lib/local-store/byok-credentials";
+import { byokCopy } from "@/content/zh-cn";
 import { VisionRedactionModal } from "./vision-redaction-modal";
 import { localViewingCopy, quickListingCopy, visionPanelCopy } from "@/content/zh-cn";
 
@@ -32,6 +34,7 @@ const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
 export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
   const city = useSelectedCityCode();
   const [visionOpen,setVisionOpen] = useState(false);
+  const [mapConsent, setMapConsent] = useState("");
   const [raw,setRaw] = useState("");
   const [parsed,setParsed] = useState<LocalIntakeParseResult>();
   const [lookup,setLookup] = useState<{key:string; data?:PoiResolveResponseBody}>();
@@ -51,6 +54,7 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
   }, [focusOnMount]);
 
   function change(text:string) {
+    setMapConsent("");
     setRaw(text);
     clearTimeout(timer.current);
     aiRequest.current?.abort();
@@ -77,7 +81,9 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
   const query = parsed?.draft.communityQuery;
   const hint = parsed?.draft.district;
   const queryKey = JSON.stringify([city,query,hint]);
+  const mapApproved = queryKey === mapConsent;
   useEffect(() => {
+    if (!mapApproved && getByokCredentials().amapWebKey) return;
     if (!query || query.length < 2) return;
     const controller = new AbortController();
     const timeout = setTimeout(async()=>{
@@ -85,7 +91,7 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
         let data = places.get(queryKey);
         if (!data) {
           const res = await fetch("/api/lbs/poi/resolve", {method:"POST", signal:controller.signal,
-            headers:{"Content-Type":"application/json"}, body:JSON.stringify({city,query,districtHint:hint})});
+            mode: "same-origin", redirect: "error", headers: byokHeaders("amap"), body:JSON.stringify({city,query,districtHint:hint})});
           if (!res.ok) throw new Error();
           data = await res.json() as PoiResolveResponseBody;
           places.set(queryKey,data);
@@ -97,10 +103,11 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
       } catch { if (!controller.signal.aborted) setLookup({key:queryKey}); }
     },400);
     return ()=> { clearTimeout(timeout); controller.abort(); };
-  },[city,query,hint,queryKey,onPlace]);
+  },[city,query,hint,queryKey,onPlace,mapApproved]);
   const pickedMatches = lookup?.key === queryKey && picked && addressHint === (picked.address || picked.name) && (!picked.district || district === picked.district);
   const placeMatches = Boolean(locationRef || pickedMatches);
   useEffect(()=>{
+    if (!mapApproved && getByokCredentials().amapWebKey) return;
     if (!placeMatches || !anchors.length) return;
     const controller = new AbortController();
     const origin = {addressHint,district,locationRef};
@@ -111,7 +118,7 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
       setPreview(next); onPreview(next);
     }).catch(()=>{});
     return ()=>controller.abort();
-  },[city,placeMatches,addressHint,district,locationRef,anchors,onPreview]);
+  },[city,mapApproved,placeMatches,addressHint,district,locationRef,anchors,onPreview]);
 
   async function askAI() {
     if (!parsed) return;
@@ -120,7 +127,7 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
     setConfirm(false); setAiStatus(copy.aiBusy);
     try {
       const res = await fetch("/api/ai/listing-intake-parse",{method:"POST",signal:controller.signal,
-        headers:{"Content-Type":"application/json"}, body:JSON.stringify({redactedText:parsed.redactedText.slice(0,3000)})});
+        mode: "same-origin", redirect: "error", headers: byokHeaders("text"), body:JSON.stringify({redactedText:parsed.redactedText.slice(0,3000)})});
       if (!res.ok) throw new Error();
       const {fields,isMock} = await res.json();
       if (controller.signal.aborted) return;
@@ -170,6 +177,8 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
       {parsed.missingCoreFields.length>0 && <p className="hf-muted text-sm">{copy.missing} · {parsed.missingCoreFields.map(k=>copy.field[k]).join("、")}</p>}
       {parsed.redactedPiiTypes.length>0 && <p className="hf-muted text-sm">{copy.masked} · {parsed.redactedPiiTypes.map(k=>copy.pii[k]).join("、")}</p>}
       {duplicates.length>0 && <p role="status">{copy.duplicate} · {duplicates.join("、")}</p>}
+      {query && !mapApproved && lookup?.key !== queryKey && <button type="button" className="hf-button min-h-11 justify-self-start"
+        onClick={() => setMapConsent(queryKey)}>{byokCopy.locate}</button>}
       {query && lookup?.key === queryKey && <div className="grid gap-2">
         <p>{copy.place} · {pickedMatches ? <span className={tag}>{picked.name}{data?.isMock && " · "+copy.mock}</span> : data?.candidates.length ? copy.choose : copy.noPlace}</p>
         {pickedMatches && (data?.candidates.length ?? 0)>1 && <button type="button" className="hf-button justify-self-start" onClick={()=>setExpanded(!expanded)}>{copy.otherPlaces}</button>}

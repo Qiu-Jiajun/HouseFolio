@@ -1,3 +1,4 @@
+import type { RequestModel } from "./deepseek-provider";
 import { getConfiguredDeepSeekModel } from "./deepseek-config";
 import { zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
@@ -42,14 +43,15 @@ export async function mockListingIntakeProvider(text: string) {
   const {draft} = parseListingTextLocal(text.replace(/每月付|一个月收/g, "月租").replace(/建筑面积约\s*(\d+)\s*个平方/g, "$1平方米"));
   return validateIntakeFields(draft);
 }
-export async function deepSeekListingIntakeProvider(text: string) {
-  const response = await fetch("https://api.deepseek.com/chat/completions", {
+export async function deepSeekListingIntakeProvider(text: string, override?: RequestModel) {
+  const send = override?.fetcher ?? fetch;
+  const response = await send((override?.baseUrl ?? "https://api.deepseek.com") + "/chat/completions", {
     method: "POST", cache: "no-store", signal: AbortSignal.timeout(15000),
-    headers: {"Content-Type":"application/json", Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY?.trim()},
+    headers: {"Content-Type":"application/json", Authorization: "Bearer " + (override?.apiKey ?? process.env.DEEPSEEK_API_KEY?.trim())},
     body: JSON.stringify({
-      model: getConfiguredDeepSeekModel("intake"),
+      model: override?.model ?? getConfiguredDeepSeekModel("intake"),
       messages: [{role:"system", content:listingIntakeInstruction}, {role:"user", content:buildListingIntakePrompt(text)}],
-      response_format:{type:"json_object"}, thinking:{type:"disabled"}, temperature:0.1,
+      response_format:{type:"json_object"}, ...(!override && {thinking:{type:"disabled"}}), temperature:0.1,
     }),
   });
   if (!response.ok) throw new Error("intake_provider_unavailable");

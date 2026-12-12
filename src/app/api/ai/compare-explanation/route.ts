@@ -1,3 +1,4 @@
+import { byokCopy } from "@/content/zh-cn";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { zhCN } from "@/content/zh-cn";
 import { NextResponse } from "next/server";
@@ -6,6 +7,7 @@ import {
   generateMockCompareExplanation,
 } from "@/lib/ai/compare-explanation";
 import {
+  createDeepSeekCompareExplanationProvider, requestModel, modelOptions, type RequestModel,
   deepSeekCompareExplanationProvider,
   DeepSeekProviderError,
 } from "@/lib/ai/deepseek-provider";
@@ -511,19 +513,20 @@ export function getServerConfiguredProviderName(): CompareExplanationProviderNam
     providerName
       ? "invalid_provider_configuration"
       : "missing_provider_configuration",
-    "当前 AI 服务配置暂不可用。",
+    byokCopy.offline,
   );
 }
 
 async function generateRouteOutput(
   input: CompareExplanationInput,
+  override?: RequestModel,
 ): Promise<ApiSuccessResponse> {
-  const providerName = getServerConfiguredProviderName();
+  const providerName = override ? "deepseek" : getServerConfiguredProviderName();
 
   if (providerName === "deepseek") {
     const output = await generateCompareExplanation(
       input,
-      deepSeekCompareExplanationProvider,
+      override ? createDeepSeekCompareExplanationProvider(modelOptions(override)) : deepSeekCompareExplanationProvider,
     );
 
     return {
@@ -579,6 +582,12 @@ export async function POST(request: Request): Promise<NextResponse<ApiResponse>>
     );
   }
 
+  let override;
+  try {
+    override = await requestModel(request, "text");
+  } catch {
+    return jsonError("invalid_input", byokCopy.invalid, 400);
+  }
   let body: unknown;
 
   try {
@@ -598,7 +607,7 @@ export async function POST(request: Request): Promise<NextResponse<ApiResponse>>
   }
 
   try {
-    return NextResponse.json(await generateRouteOutput(input));
+    return NextResponse.json(await generateRouteOutput(input, override), { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return mapGenerationError(error);
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { Modal } from "./ui/modal";
 import { visionCopy, visionPanelCopy as copy, zhCN } from "@/content/zh-cn";
@@ -101,7 +102,7 @@ function VisionSession({ mode, cityCode, onClose, onListingExtracted, onContract
     try {
       const body = JSON.stringify({mode, images:ready.images, cityCode:mode === "listing" ? cityCode : undefined});
       if (body.length > 6 * 1024 ** 2) throw new Error(visionCopy.bodyLarge);
-      const res = await fetch("/api/ai/vision-extract", {method:"POST", signal:controller.signal, headers:{"Content-Type":"application/json"}, body});
+      const res = await fetch("/api/ai/vision-extract", {method:"POST", signal:controller.signal, mode: "same-origin", redirect: "error", headers: byokHeaders("vision"), body});
       if (!res.ok) throw new Error(res.status === 429 ? zhCN.rateLimited : res.status === 503 ? visionCopy.noConfig : res.status === 413 ? visionCopy.bodyLarge : visionCopy.unavailable);
       const result = await res.json();
       if (controller.signal.aborted) return;

@@ -1,4 +1,5 @@
 "use client";
+import { byokHeaders } from "@/lib/local-store/byok-credentials";
 import Link from "next/link";
 import type { ExternalCommuteRoute } from "@/types/listing-research";
 import { localViewingCopy, researchCopy } from "@/content/zh-cn";
@@ -228,9 +229,7 @@ export function ListingCommutePanel({
     try {
       const response = await fetch("/api/lbs/commute/transit", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        mode: "same-origin", redirect: "error", headers: byokHeaders("amap"),
         body: JSON.stringify({
           listing: {
             id: listingId,

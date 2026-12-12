@@ -1,3 +1,4 @@
+import { byokHeaders, getByokCredentials } from "@/lib/local-store/byok-credentials";
 import { getDefaultCommuteDepartureTime, getSelectedCityCode } from "@/lib/local-store/user-preferences";
 import type { Listing } from "@/types/listing";
 import type { WorkLocation } from "@/types/work-location";
@@ -20,9 +21,9 @@ export function commutePreviewKey(origin: Origin, anchors: Anchor[], city = getS
 export async function previewTransitCommute({addressHint,district,locationRef,workLocations,city,signal}: Origin & {
   workLocations: Anchor[]; city?: string; signal?: AbortSignal;
 }): Promise<SaveCommuteResultInput[]> {
-  if (serviceUnavailableInSession || !workLocations.length || !(addressHint || locationRef)) return [];
+  if ((serviceUnavailableInSession && !getByokCredentials().amapWebKey) || !workLocations.length || !(addressHint || locationRef)) return [];
   const res = await fetch("/api/lbs/commute/transit", {
-    method: "POST", signal, headers: {"Content-Type":"application/json"},
+    method: "POST", signal, mode: "same-origin", redirect: "error", headers: byokHeaders("amap"),
     body: JSON.stringify({listing: {id:"intake-preview", title:"通勤", addressHint: addressHint || locationRef?.label, district, locationRef},
       workLocations: workLocations.slice(0,3).map(publicAnchor), city: city ?? getSelectedCityCode(), mode:"transit", departureTime: getDefaultCommuteDepartureTime()}),
   });
@@ -38,7 +39,7 @@ export async function ensureAutoTransitCommuteForListing(listing: Origin & Pick<
   const anchors = loadWorkLocations().slice(0,3).filter(a => !cached.some(r => r.mode === "transit" && r.anchorId === a.id));
   const departureTime = getDefaultCommuteDepartureTime();
   const key = listing.id + commutePreviewKey(listing, anchors, city, departureTime);
-  if (serviceUnavailableInSession || !(listing.addressHint || listing.locationRef) || !anchors.length || inFlightKeys.has(key))
+  if (getByokCredentials().amapWebKey || serviceUnavailableInSession || !(listing.addressHint || listing.locationRef) || !anchors.length || inFlightKeys.has(key))
     return {status:"skipped"} as const;
   inFlightKeys.add(key);
   try {

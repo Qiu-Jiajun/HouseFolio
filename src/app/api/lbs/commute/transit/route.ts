@@ -1,11 +1,13 @@
+import type { LbsProvider } from "@/lib/lbs/provider";
+import { readByokFromRequest } from "@/lib/byok/byok-headers";
+import { byokCopy } from "@/content/zh-cn";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { zhCN } from "@/content/zh-cn";
 import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
 import { isMapLocationRef, type MapLocationRef } from "@/types/map-location";
 import { NextResponse } from "next/server";
-import { calculateCommute, geocodeAddress, getLbsProvider } from "@/lib/lbs/service";
-import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
+import { LbsProviderConfigurationError, resolveLbsProvider } from "@/lib/lbs/registry";
 import type {
   GeocodeAddressResult,
   LbsTravelMode,
@@ -90,13 +92,13 @@ function isValidWorkLocation(
   );
 }
 
-async function resolveEndpoint(endpoint: { addressHint: string; locationRef?: MapLocationRef }, city: string): Promise<GeocodeAddressResult> {
+async function resolveEndpoint(provider: LbsProvider, endpoint: { addressHint: string; locationRef?: MapLocationRef }, city: string): Promise<GeocodeAddressResult> {
   const pin = endpoint.locationRef;
-  if (isMapLocationRef(pin) && getLbsProvider().name === "amap") {
+  if (isMapLocationRef(pin) && provider.name === "amap") {
     return { provider: "amap", isMock: false, addressHint: endpoint.addressHint, formattedAddress: pin.label,
       precision: "poi", confidence: 1, coordinate: {longitude: pin.longitude, latitude: pin.latitude} };
   }
-  return geocodeAddress({addressHint: endpoint.addressHint, city});
+  return provider.geocodeAddress({addressHint: endpoint.addressHint, city});
 }
 
 function getGenericGeocodeFailureReason(): string {
@@ -168,7 +170,7 @@ function createResolvedLocation(
 function createSaveInput(
   listing: TransitCommuteListing,
   workLocation: TransitCommuteWorkLocation,
-  commute: Awaited<ReturnType<typeof calculateCommute>>,
+  commute: Awaited<ReturnType<LbsProvider["calculateCommute"]>>,
 ): SaveCommuteResultInput {
   return {
     listingId: listing.id,
@@ -187,6 +189,12 @@ function createSaveInput(
 }
 
 export async function POST(request: Request) {
+  let override;
+  try {
+    override = readByokFromRequest(request, "amap");
+  } catch {
+    return Response.json({ message: byokCopy.invalid }, { status: 400 });
+  }
   const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsCommute);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -318,10 +326,12 @@ export async function POST(request: Request) {
   const failures: TransitCommuteFailure[] = [];
   const resolvedLocations: ResolvedCommuteLocation[] = [];
 
+  let provider: LbsProvider;
   let listingGeocode;
 
   try {
-    listingGeocode = await resolveEndpoint(listing, city);
+    provider = resolveLbsProvider(override).provider;
+    listingGeocode = await resolveEndpoint(provider, listing, city);
   } catch (error) {
     if (error instanceof LbsProviderConfigurationError) {
       return createConfigurationFailureResponse(
@@ -358,7 +368,7 @@ export async function POST(request: Request) {
 
   for (const workLocation of validWorkLocations) {
     try {
-      const anchorGeocode = await resolveEndpoint(workLocation, city);
+      const anchorGeocode = await resolveEndpoint(provider, workLocation, city);
 
       resolvedLocations.push(
         createResolvedLocation(
@@ -369,7 +379,7 @@ export async function POST(request: Request) {
         ),
       );
 
-      const commute = await calculateCommute({
+      const commute = await provider.calculateCommute({
         origin: listingGeocode.coordinate,
         destination: anchorGeocode.coordinate,
         mode,

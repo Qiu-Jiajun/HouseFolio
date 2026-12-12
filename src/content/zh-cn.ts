@@ -2054,6 +2054,15 @@ export const vaultCopy = {
 } as const;
 
 export const byokCopy = {
+  title: "本机自定义服务凭证（可选）", short: "本机服务", locate: "联网查找位置与通勤",
+  privacy: "仅存本机隔离区，永不进备份与外发。",
+  note: "凭证保存在此浏览器，未加密。仅在你发起查询时，由本站转交给所选服务。使用对方的额度，可能产生费用。请只在信任的设备和站点上填写。",
+  hint: "不填也能离线整理、对比和看房。切换模板会清空这一项的密钥。本机地址指运行本站服务的设备。",
+  offline: "暂未连接服务，仍可离线使用。也可以在设置中填写本机服务凭证。",
+  text: "文字助手", vision: "图片识别", map: "高德地图服务密钥", preset: "快捷模板",
+  presets: { custom: "自行填写", deepseek: "DeepSeek", kimi: "Kimi", doubao: "豆包", openai: "OpenAI", ollama: "本机 Ollama" },
+  baseUrl: "服务地址", apiKey: "密钥", model: "模型名", local: "本机服务可不填密钥",
+  save: "保存本机凭证", clear: "清空全部凭证", saved: "已保存到此浏览器。", cleared: "已清空本机凭证。",
   invalid: "请检查服务地址、密钥和模型名。仅支持公开的 HTTPS 地址或本机回环地址，不能包含账号、查询参数或片段。",
   storageError: "无法更新本机凭证，请检查浏览器的存储权限。",
 } as const;

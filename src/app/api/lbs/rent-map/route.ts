@@ -1,12 +1,19 @@
+import { readByokFromRequest } from "@/lib/byok/byok-headers";
+import { byokCopy } from "@/content/zh-cn";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { rentMapCopy } from "@/content/zh-cn";
 import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { resolveCityCode } from "@/lib/lbs/city-config";
-import { calculateCommute, geocodeAddress } from "@/lib/lbs/service";
-import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
+import { LbsProviderConfigurationError, resolveLbsProvider } from "@/lib/lbs/registry";
 import { isMapLocationRef } from "@/types/map-location";
 
 export async function POST(request: Request) {
+  let override;
+  try {
+    override = readByokFromRequest(request, "amap");
+  } catch {
+    return Response.json({ message: byokCopy.invalid }, { status: 400 });
+  }
   const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsRentMap);
   if (!limit.allowed) {
     return Response.json(
@@ -28,7 +35,7 @@ export async function POST(request: Request) {
     if (body.action === "locate") {
       if (typeof body.addressHint !== "string" || body.addressHint.trim().length < 2 || body.addressHint.length > 150)
         return Response.json({ message: "请填写 2–150 字的位置。" }, { status: 400 });
-      const result = await geocodeAddress({ addressHint: body.addressHint.trim(), city });
+      const result = await resolveLbsProvider(override).provider.geocodeAddress({ addressHint: body.addressHint.trim(), city });
       if (result.isMock) return Response.json({ message: "演示位置不能用作真实地图定位。" }, { status: 503 });
       return Response.json({ location: {
         ...result.coordinate, provider: "amap", coordinateSystem: "GCJ-02",
@@ -39,7 +46,7 @@ export async function POST(request: Request) {
       !["transit", "driving"].includes(body.mode) ||
       (body.departureTime !== undefined && !isValidDepartureTime(body.departureTime)))
       return Response.json({ message: "路线参数无效。" }, { status: 400 });
-    const result = await calculateCommute({
+    const result = await resolveLbsProvider(override).provider.calculateCommute({
       origin: body.origin, destination: body.destination, mode: body.mode,
       city, destinationCity: city,
       departureTime: body.mode === "transit" ? body.departureTime ?? DEFAULT_COMMUTE_DEPARTURE_TIME : undefined,

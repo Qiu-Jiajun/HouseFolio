@@ -1,9 +1,10 @@
+import { readByokFromRequest } from "@/lib/byok/byok-headers";
+import { byokCopy } from "@/content/zh-cn";
 import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
 import { zhCN } from "@/content/zh-cn";
 import { resolveCityCode } from "@/lib/lbs/city-config";
 import { NextResponse } from "next/server";
-import { suggestLocations } from "@/lib/lbs/service";
-import { LbsProviderConfigurationError } from "@/lib/lbs/registry";
+import { LbsProviderConfigurationError, resolveLbsProvider } from "@/lib/lbs/registry";
 import type {
   LocationSuggestionRequestBody,
   LocationSuggestionResponseBody,
@@ -24,6 +25,12 @@ function createErrorResponse(message: string): LocationSuggestionResponseBody {
 }
 
 export async function POST(request: Request) {
+  let override;
+  try {
+    override = readByokFromRequest(request, "amap");
+  } catch {
+    return Response.json({ message: byokCopy.invalid }, { status: 400 });
+  }
   const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsPoiTips);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -79,7 +86,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await suggestLocations({
+    const result = await resolveLbsProvider(override).provider.suggestLocations({
       keywords,
       city,
       cityLimit: true,

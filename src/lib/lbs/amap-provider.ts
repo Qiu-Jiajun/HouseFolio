@@ -157,8 +157,8 @@ export class AmapProviderNotImplementedError extends Error {
 
 export { AmapProviderError };
 
-function getAmapApiKey(): string {
-  const key = process.env.AMAP_API_KEY?.trim();
+function getAmapApiKey(override?: string): string {
+  const key = override ?? process.env.AMAP_API_KEY?.trim();
 
   if (!key) {
     throw new AmapProviderError("AMAP_API_KEY is not configured.");
@@ -275,10 +275,10 @@ function calculateConfidence(item: AmapGeocodeItem): number {
   return 0.7;
 }
 
-function createGeocodeUrl(input: GeocodeAddressInput): string {
+function createGeocodeUrl(input: GeocodeAddressInput, key?: string): string {
   const url = new URL("https://restapi.amap.com/v3/geocode/geo");
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("address", input.addressHint);
   url.searchParams.set("output", "JSON");
 
@@ -289,10 +289,10 @@ function createGeocodeUrl(input: GeocodeAddressInput): string {
   return url.toString();
 }
 
-function createInputTipsUrl(input: SuggestLocationsInput): string {
+function createInputTipsUrl(input: SuggestLocationsInput, key?: string): string {
   const url = new URL("https://restapi.amap.com/v3/assistant/inputtips");
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("keywords", input.keywords.trim());
   url.searchParams.set("datatype", "poi");
   url.searchParams.set("output", "JSON");
@@ -308,11 +308,11 @@ function createInputTipsUrl(input: SuggestLocationsInput): string {
   return url.toString();
 }
 
-function createTransitCommuteUrl(input: CalculateCommuteInput, now?: Date): string {
+function createTransitCommuteUrl(input: CalculateCommuteInput, key?: string, now?: Date): string {
   const url = new URL("https://restapi.amap.com/v3/direction/transit/integrated");
   const city = input.city?.trim() || DEFAULT_CITY_CODE;
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("origin", formatCoordinate(input.origin));
   url.searchParams.set("destination", formatCoordinate(input.destination));
   url.searchParams.set("city", city);
@@ -326,10 +326,10 @@ function createTransitCommuteUrl(input: CalculateCommuteInput, now?: Date): stri
   return url.toString();
 }
 
-function createWalkingCommuteUrl(input: CalculateCommuteInput): string {
+function createWalkingCommuteUrl(input: CalculateCommuteInput, key?: string): string {
   const url = new URL("https://restapi.amap.com/v3/direction/walking");
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("origin", formatCoordinate(input.origin));
   url.searchParams.set("destination", formatCoordinate(input.destination));
   url.searchParams.set("output", "JSON");
@@ -337,10 +337,10 @@ function createWalkingCommuteUrl(input: CalculateCommuteInput): string {
   return url.toString();
 }
 
-function createCyclingCommuteUrl(input: CalculateCommuteInput): string {
+function createCyclingCommuteUrl(input: CalculateCommuteInput, key?: string): string {
   const url = new URL("https://restapi.amap.com/v4/direction/bicycling");
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("origin", formatCoordinate(input.origin));
   url.searchParams.set("destination", formatCoordinate(input.destination));
   url.searchParams.set("output", "JSON");
@@ -348,10 +348,10 @@ function createCyclingCommuteUrl(input: CalculateCommuteInput): string {
   return url.toString();
 }
 
-function createDrivingCommuteUrl(input: CalculateCommuteInput): string {
+function createDrivingCommuteUrl(input: CalculateCommuteInput, key?: string): string {
   const url = new URL("https://restapi.amap.com/v3/direction/driving");
 
-  url.searchParams.set("key", getAmapApiKey());
+  url.searchParams.set("key", getAmapApiKey(key));
   url.searchParams.set("origin", formatCoordinate(input.origin));
   url.searchParams.set("destination", formatCoordinate(input.destination));
   url.searchParams.set("extensions", "base");
@@ -410,10 +410,10 @@ function matchesNearbyCategory(category: PoiCategory, typecode: string, name: st
   }
 }
 
-async function searchNearbyCategory(center: LbsCoordinate, radius: number, category: PoiCategory): Promise<PoiCategorySummary> {
+async function searchNearbyCategory(center: LbsCoordinate, radius: number, category: PoiCategory, key?: string): Promise<PoiCategorySummary> {
   const url = new URL("https://restapi.amap.com/v3/place/around");
   url.search = new URLSearchParams({
-    key: getAmapApiKey(), location: [center.longitude.toFixed(6), center.latitude.toFixed(6)].join(","),
+    key: getAmapApiKey(key), location: [center.longitude.toFixed(6), center.latitude.toFixed(6)].join(","),
     radius: String(radius), offset: "10", extensions: "base", sortrule: "distance", ...nearbyQueries[category],
   }).toString();
   const result = await fetchJson<{ status?: string; pois?: {
@@ -438,11 +438,11 @@ async function searchNearbyCategory(center: LbsCoordinate, radius: number, categ
   return { category, count: ids.size, score: Math.min(10, ids.size), nearestMeters, nearestName };
 }
 
-export const amapLbsProvider: LbsProvider = {
+export const createAmapLbsProvider = (amapKeyOverride?: string): LbsProvider => ({
   name: "amap",
 
   async geocodeAddress(input: GeocodeAddressInput): Promise<GeocodeAddressResult> {
-    const data = await fetchJson<AmapGeocodeResponse>(createGeocodeUrl(input));
+    const data = await fetchJson<AmapGeocodeResponse>(createGeocodeUrl(input, amapKeyOverride));
 
     if (data.status !== "1") {
       throw new AmapProviderError(`Amap geocode request failed: ${data.info ?? "unknown error"}.`);
@@ -474,7 +474,7 @@ export const amapLbsProvider: LbsProvider = {
   async resolveLocationCandidates(input) {
     const data = await fetchJson<AmapInputTipsResponse>(createInputTipsUrl({
       keywords: input.query, city: input.city, cityLimit: true,
-    }));
+    }, amapKeyOverride));
     if (data.status !== "1") throw new AmapProviderError("POI lookup unavailable");
     const items: ResolvedPoiCandidate[] = [];
     for (const tip of data.tips ?? []) {
@@ -499,7 +499,7 @@ export const amapLbsProvider: LbsProvider = {
   },
 
   async suggestLocations(input: SuggestLocationsInput): Promise<SuggestLocationsResult> {
-    const data = await fetchJson<AmapInputTipsResponse>(createInputTipsUrl(input));
+    const data = await fetchJson<AmapInputTipsResponse>(createInputTipsUrl(input, amapKeyOverride));
 
     if (data.status !== "1") {
       throw new AmapProviderError(
@@ -546,7 +546,7 @@ export const amapLbsProvider: LbsProvider = {
 
   async calculateCommute(input: CalculateCommuteInput): Promise<CalculateCommuteResult> {
     if (input.mode === "transit") {
-      const data = await fetchJson<AmapTransitResponse>(createTransitCommuteUrl(input));
+      const data = await fetchJson<AmapTransitResponse>(createTransitCommuteUrl(input, amapKeyOverride));
 
       if (data.status !== "1") {
         throw new AmapProviderError(
@@ -588,7 +588,7 @@ export const amapLbsProvider: LbsProvider = {
     }
 
     if (input.mode === "walking") {
-      const data = await fetchJson<AmapWalkingResponse>(createWalkingCommuteUrl(input));
+      const data = await fetchJson<AmapWalkingResponse>(createWalkingCommuteUrl(input, amapKeyOverride));
 
       if (data.status !== "1") {
         throw new AmapProviderError(
@@ -622,7 +622,7 @@ export const amapLbsProvider: LbsProvider = {
     }
 
     if (input.mode === "cycling") {
-      const data = await fetchJson<AmapCyclingResponse>(createCyclingCommuteUrl(input));
+      const data = await fetchJson<AmapCyclingResponse>(createCyclingCommuteUrl(input, amapKeyOverride));
 
       if (data.errcode !== 0) {
         throw new AmapProviderError(
@@ -656,7 +656,7 @@ export const amapLbsProvider: LbsProvider = {
     }
 
     if (input.mode === "driving") {
-      const data = await fetchJson<AmapDrivingResponse>(createDrivingCommuteUrl(input));
+      const data = await fetchJson<AmapDrivingResponse>(createDrivingCommuteUrl(input, amapKeyOverride));
 
       if (data.status !== "1") {
         throw new AmapProviderError(
@@ -698,19 +698,20 @@ export const amapLbsProvider: LbsProvider = {
     if (!Number.isFinite(radius)) throw new AmapProviderError("Invalid radar radius.");
     const radiusMeters = Math.min(3000, Math.max(100, Math.round(radius)));
     const requested = input.categories?.length ? [...new Set(input.categories)] : [...radarAmenities, ...radarNuisances];
-    const categories = await cachedAmapRadar({ center: input.center, radiusMeters, categories: requested }, async () => {
+    const scan = async () => {
       const rows: PoiCategorySummary[] = [];
       for (let start = 0; start < requested.length; start += 3) {
         rows.push(...await Promise.all(requested.slice(start, start + 3).map(category =>
-          searchNearbyCategory(input.center, radiusMeters, category))));
+          searchNearbyCategory(input.center, radiusMeters, category, amapKeyOverride))));
       }
       return rows;
-    });
+    };
+    const categories = amapKeyOverride ? await scan() : await cachedAmapRadar(
+      { center: input.center, radiusMeters, categories: requested }, scan,
+    );
     return { provider: "amap", isMock: false, radiusMeters, categories,
       lifeCircleScore: categories.reduce((sum, item) => sum + item.score, 0) / categories.length };
   },
-};
+});
 
-export function createAmapLbsProvider(): LbsProvider {
-  return amapLbsProvider;
-}
+export const amapLbsProvider = createAmapLbsProvider();

@@ -1,3 +1,5 @@
+import { readByokFromRequest } from "@/lib/byok/byok-headers";
+import { byokCopy } from "@/content/zh-cn";
 import { zhCN } from "@/content/zh-cn";
 import { radarAmenities, radarNuisances, validRadarCoordinate, type PoiRadarResponse } from "@/lib/lbs/provider";
 import { LbsProviderConfigurationError, resolveLbsProvider } from "@/lib/lbs/registry";
@@ -5,6 +7,12 @@ import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/l
 
 const maxBytes = 2048;
 export async function POST(request: Request) {
+  let override;
+  try {
+    override = readByokFromRequest(request, "amap");
+  } catch {
+    return Response.json({ message: byokCopy.invalid }, { status: 400 });
+  }
   const quota = checkRateLimit(request, RATE_LIMIT_POLICIES.lbsPoiRadar);
   const headers = createRateLimitHeaders(quota);
   const error = (status: number, code: string) => Response.json({ error: code }, { status, headers });
@@ -33,7 +41,7 @@ export async function POST(request: Request) {
     || !validRadarCoordinate(body.center) || Object.keys(body.center).length !== 2
     || (body.radiusMeters !== undefined && body.radiusMeters !== 500 && body.radiusMeters !== 1000)) return error(400, "invalid_body");
   try {
-    const { provider } = resolveLbsProvider();
+    const { provider } = resolveLbsProvider(override);
     const result = await provider.searchNearbyPoi({ center: body.center, radiusMeters: body.radiusMeters ?? 500,
       categories: [...radarAmenities, ...radarNuisances] });
     const rows = result.categories.map(({ category, count, nearestMeters, nearestName }) => ({ category, count, nearestMeters, nearestName }));
