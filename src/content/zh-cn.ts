@@ -1862,6 +1862,12 @@ export const quickDraftCopy = {
 };
 
 export const researchCopy = {
+  history: "报价与费用变化", nearby: "周边线索", precheck: "初筛线索", routes: "外部实测路线",
+  channels: "同户型价差", severity: { info: "留意", warn: "待确认", risk: "重点核实" },
+  hint: "根据通勤路线、看房记录和合同核对结果自动更新。点选可修正，合同内容请以原文为准。",
+  failed: "调整未保存，请检查本机可用空间后再试。", choose: (level: string) => "改为" + level,
+  progress: (n: number) => "已核实 " + n + "/8 · " + (8 - n) + " 项待核",
+  mode: { transit: "公共交通", walking: "步行", cycling: "骑行", driving: "驾车" },
   invalid: "房源核实记录的格式有误，请检查后重试。",
 } as const;
 

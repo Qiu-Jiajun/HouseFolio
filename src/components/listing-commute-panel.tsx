@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { localViewingCopy } from "@/content/zh-cn";
+import type { ExternalCommuteRoute } from "@/types/listing-research";
+import { localViewingCopy, researchCopy } from "@/content/zh-cn";
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { calculateMonthlyTransitFare, isLongCommuteWalk } from "@/lib/algorithm/cost";
@@ -34,6 +35,7 @@ type ListingCommutePanelProps = {
   district: string;
   commuteMinutes?: number;
   commuteSource?: ListingCommuteSource;
+  externalCommute?: ExternalCommuteRoute[];
 };
 
 function formatCalculatedAt(value: string) {
@@ -61,15 +63,7 @@ function formatDistanceMeters(value: number): string {
 }
 
 function formatCommuteSource(source: ListingCommuteSource | undefined): string | null {
-  if (source === "cachedTransit") {
-    return zhCN.listingDetailView.l1.commuteSource.cachedTransit;
-  }
-
-  if (source === "listing") {
-    return zhCN.listingDetailView.l1.commuteSource.listing;
-  }
-
-  return null;
+  return source ? zhCN.listingDetailView.l1.commuteSource[source] : null;
 }
 
 const TRAVEL_MODES: LbsTravelMode[] = [
@@ -116,7 +110,7 @@ export function ListingCommutePanel({
   addressHint,
   district,
   commuteMinutes,
-  commuteSource,
+  commuteSource, externalCommute,
 }: ListingCommutePanelProps) {
   const [commuteResults, setCommuteResults] = useState<StoredCommuteResult[]>(
     [],
@@ -331,6 +325,18 @@ export function ListingCommutePanel({
       </div>
 
       <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950 p-4">
+        {!!externalCommute?.length && <section id="detail-routes" className="mb-5 space-y-3 [overflow-wrap:anywhere]">
+          <h3 className="font-semibold">{researchCopy.routes}</h3>
+          <ol className="grid gap-3 md:grid-cols-2">
+            {externalCommute.map((route, i) => <li key={i} className="rounded-xl bg-white p-4 text-sm leading-6">
+              <strong className="text-emerald-800">{[route.durationMinutes + zhCN.common.minute,
+                route.mode && researchCopy.mode[route.mode], route.anchorName].filter(Boolean).join(" · ")}</strong>
+              <p className="mt-1">{route.summary}</p>
+              <p className="hf-muted">{transitDetailText(route)}</p>
+              <p className="hf-muted">{[route.sourceNote, route.measuredAt?.slice(0, 10)].filter(Boolean).join(" · ")}</p>
+            </li>)}
+          </ol>
+        </section>}
         {hasWorkLocations ? (
           <fieldset
             disabled={isCalculating}
