@@ -1977,3 +1977,10 @@ export const aiBriefCopy = {
   reply: "最后单独输出一段可带回的内容。沿用实际房签，每条写一个要点。kind 可选 risk、question、bargain、tradeoff、clue，severity 可选 risk、warn、info。请填写助手名称和生成时间，来源只写可核实的依据。格式如下",
   example: { assistantLabel: "我的助手", title: "待核实的问题", detail: "依据和下一步", suggestedQuestion: "可以提供最近一期账单吗？" },
 } as const;
+
+export const aiPatchCopy = {
+  external: "外部 AI 排查",
+  invalid: "没有读到可带回的排查结论。请粘贴助手回复末尾的完整内容，检查房签和标题。",
+  status: { ready: "可以添加", unmatched: "房签未匹配，已跳过", invalid: "缺少标题，已跳过", duplicate: "已有相同线索", full: "这套房已有 60 条线索" },
+  kind: { risk: "风险提示", question: "门店追问", bargain: "议价建议", tradeoff: "多套权衡", clue: "排查线索" },
+} as const;
