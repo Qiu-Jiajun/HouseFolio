@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const load = createJiti(import.meta.url, { alias: { "@": fileURLToPath(new URL("../src", import.meta.url)) } });
 const { amapLbsProvider } = load("@/lib/lbs/amap-provider");
+const { resetAmapThrottleForTests } = load("@/lib/lbs/amap-throttle");
 const { mockLbsProvider } = load("@/lib/lbs/mock-provider");
 const { POST } = load("@/app/api/lbs/poi/radar/route");
 const { computeDualAnchorCorridor, evaluateDualCommuteIntersection } = load("@/lib/rent-map/commute-intersection");
@@ -18,6 +19,7 @@ function env(t, key, value) {
 }
 
 test("AMap around searches discard raw fields, deduplicate keyword matches and select closest within radius", async t => {
+  t.after(resetAmapThrottleForTests);
   env(t, "AMAP_API_KEY", "test-fixture");
   const queries = [];
   t.mock.method(globalThis, "fetch", async input => {
@@ -33,7 +35,7 @@ test("AMap around searches discard raw fields, deduplicate keyword matches and s
     ] });
   });
   const result = await amapLbsProvider.searchNearbyPoi({ center, categories: ["subway", "railway"] });
-  assert.ok(queries.includes("150500") && queries.includes("铁路"));
+  assert.ok(queries.includes("150500") && queries.includes("铁路|车辆段"));
   for (const row of result.categories) assert.deepEqual(row, { category: row.category, count: 2, score: 2, nearestMeters: 105, nearestName: "sample2" });
   assert.doesNotMatch(JSON.stringify(result), /private-fixture|too far/);
 });

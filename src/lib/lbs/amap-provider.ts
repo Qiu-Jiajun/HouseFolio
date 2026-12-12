@@ -1,5 +1,6 @@
 import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime, getNextWeekdayShanghaiDate } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE } from "@/lib/lbs/city-config";
+import { AmapProviderError, cachedAmapRadar, fetchAmapJsonWithRetry } from "./amap-throttle";
 import { rankPoiCandidates } from "./rank-poi";
 import { radarAmenities, radarNuisances, validRadarCoordinate, type PoiCategory, type PoiCategorySummary } from "./provider";
 import type { ResolvedPoiCandidate } from "@/types/listing-intake";
@@ -154,12 +155,7 @@ export class AmapProviderNotImplementedError extends Error {
   }
 }
 
-export class AmapProviderError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AmapProviderError";
-  }
-}
+export { AmapProviderError };
 
 function getAmapApiKey(): string {
   const key = process.env.AMAP_API_KEY?.trim();
@@ -365,18 +361,8 @@ function createDrivingCommuteUrl(input: CalculateCommuteInput): string {
   return url.toString();
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, {
-    method: "GET",
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
-
-  if (!response.ok) {
-    throw new AmapProviderError(`Amap request failed with HTTP ${response.status}.`);
-  }
-
-  return (await response.json()) as T;
+function fetchJson<T>(url: string): Promise<T> {
+  return fetchAmapJsonWithRetry<T>(url);
 }
 
 function createCommuteSummary(
@@ -397,38 +383,34 @@ function createCommuteSummary(
   return `${anchorText}${modeTextByMode[mode]}约 ${durationMinutes} 分钟，路线距离约 ${(distanceMeters / 1000).toFixed(1)} 公里`;
 }
 
-const nearbyQueries: Record<PoiCategory, { types: string } | { keywords: string[] }> = {
+const nearbyQueries: Record<PoiCategory, { types: string } | { keywords: string }> = {
   subway: { types: "150500" }, bus_stop: { types: "150700" }, convenience_store: { types: "060200" },
   supermarket: { types: "060400" }, hospital: { types: "090100" }, restaurant: { types: "050000" },
   park: { types: "110101" }, school: { types: "141200" },
-  elevated_road: { keywords: ["高架", "快速路", "立交桥"] }, railway: { keywords: ["铁路", "车辆段"] },
-  construction: { keywords: ["工地", "施工围挡"] }, nightlife_market: { keywords: ["夜市", "烧烤", "酒吧", "早市"] },
+  elevated_road: { keywords: "高架|快速路|立交桥" }, railway: { keywords: "铁路|车辆段" },
+  construction: { keywords: "工地|施工围挡" }, nightlife_market: { keywords: "夜市|烧烤|酒吧|早市" },
 };
 
 async function searchNearbyCategory(center: LbsCoordinate, radius: number, category: PoiCategory): Promise<PoiCategorySummary> {
-  const query = nearbyQueries[category];
-  const terms = "types" in query ? [{ key: "types", value: query.types }] : query.keywords.map(value => ({ key: "keywords", value }));
+  const url = new URL("https://restapi.amap.com/v3/place/around");
+  url.search = new URLSearchParams({
+    key: getAmapApiKey(), location: [center.longitude.toFixed(6), center.latitude.toFixed(6)].join(","),
+    radius: String(radius), offset: "10", extensions: "base", sortrule: "distance", ...nearbyQueries[category],
+  }).toString();
+  const result = await fetchJson<{ status?: string; pois?: { id?: string; location?: string; name?: string; distance?: string }[] }>(url.toString());
+  if (result.status !== "1" || !Array.isArray(result.pois)) throw new AmapProviderError("Nearby POI search failed.");
   const ids = new Set<string>();
   let nearestMeters: number | undefined;
   let nearestName: string | undefined;
-  for (const term of terms) {
-    const url = new URL("https://restapi.amap.com/v3/place/around");
-    url.search = new URLSearchParams({
-      key: getAmapApiKey(), location: [center.longitude.toFixed(6), center.latitude.toFixed(6)].join(","),
-      radius: String(radius), offset: "10", extensions: "base", sortrule: "distance", [term.key]: term.value,
-    }).toString();
-    const result = await fetchJson<{ status?: string; pois?: { id?: string; location?: string; name?: string; distance?: string }[] }>(url.toString());
-    if (result.status !== "1" || !Array.isArray(result.pois)) throw new AmapProviderError("Nearby POI search failed.");
-    for (const poi of result.pois) {
-      const distance = optionalNonnegative(poi.distance);
-      if (distance !== undefined && distance > radius) continue;
-      const name = normalizeAmapText(poi.name);
-      if (!poi.id && !name) continue;
-      ids.add(poi.id || [name, poi.location].join(":"));
-      if (distance !== undefined && (nearestMeters === undefined || distance < nearestMeters)) {
-        nearestMeters = Math.round(distance);
-        nearestName = name || undefined;
-      }
+  for (const poi of result.pois) {
+    const distance = optionalNonnegative(poi.distance);
+    if (distance !== undefined && distance > radius) continue;
+    const name = normalizeAmapText(poi.name);
+    if (!poi.id && !name) continue;
+    ids.add(poi.id || [name, poi.location].join(":"));
+    if (distance !== undefined && (nearestMeters === undefined || distance < nearestMeters)) {
+      nearestMeters = Math.round(distance);
+      nearestName = name || undefined;
     }
   }
   return { category, count: ids.size, score: Math.min(10, ids.size), nearestMeters, nearestName };
@@ -694,11 +676,14 @@ export const amapLbsProvider: LbsProvider = {
     if (!Number.isFinite(radius)) throw new AmapProviderError("Invalid radar radius.");
     const radiusMeters = Math.min(3000, Math.max(100, Math.round(radius)));
     const requested = input.categories?.length ? [...new Set(input.categories)] : [...radarAmenities, ...radarNuisances];
-    const categories: PoiCategorySummary[] = [];
-    for (let start = 0; start < requested.length; start += 3) {
-      categories.push(...await Promise.all(requested.slice(start, start + 3).map(category =>
-        searchNearbyCategory(input.center, radiusMeters, category))));
-    }
+    const categories = await cachedAmapRadar({ center: input.center, radiusMeters, categories: requested }, async () => {
+      const rows: PoiCategorySummary[] = [];
+      for (let start = 0; start < requested.length; start += 3) {
+        rows.push(...await Promise.all(requested.slice(start, start + 3).map(category =>
+          searchNearbyCategory(input.center, radiusMeters, category))));
+      }
+      return rows;
+    });
     return { provider: "amap", isMock: false, radiusMeters, categories,
       lifeCircleScore: categories.reduce((sum, item) => sum + item.score, 0) / categories.length };
   },
