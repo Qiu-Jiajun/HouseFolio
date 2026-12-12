@@ -3,7 +3,7 @@ import { LEASE_HANDOVERS_STORAGE_KEY, normalizeLeaseHandovers } from "@/lib/loca
 import { CONTRACT_REVIEWS_STORAGE_KEY, normalizeContractReviews } from "@/lib/local-store/listing-contract-reviews";
 import { contactLimits } from "@/lib/local-store/listing-viewing-records";
 import { CONTRACT_CHECKLIST_KEY, normalizeContractChecklists } from "@/lib/local-store/listing-contract-checklists";
-import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks, validateFormaldehydeChecks, validateSharedHousingChecks } from "@/lib/viewing/china-safety";
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks, validateFormaldehydeChecks, validateSharedHousingChecks, normalizeSoloSafetyChecks, validateSoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
@@ -98,6 +98,10 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (row.formaldehydeChecks !== undefined) {
           if (!validateFormaldehydeChecks(row.formaldehydeChecks)) return invalid();
           row.formaldehydeChecks = normalizeFormaldehydeChecks(row.formaldehydeChecks);
+        }
+        if (row.soloSafetyChecks !== undefined) {
+          if (!validateSoloSafetyChecks(row.soloSafetyChecks)) return invalid();
+          row.soloSafetyChecks = normalizeSoloSafetyChecks(row.soloSafetyChecks);
         }
         if (row.sharedHousingChecks !== undefined) {
           if (!validateSharedHousingChecks(row.sharedHousingChecks)) return invalid();

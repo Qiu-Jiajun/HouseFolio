@@ -26,10 +26,11 @@ export function normalizeUserPreferences(input: unknown): UserDecisionPreference
     if (typeof code !== "string" || findCityConfig(code)?.code !== code) return invalid();
     result.selectedCityCode = code;
   }
-  for (const key of ["maxMonthlyCost", "maxCommuteMinutes"] as const) {
+  for (const key of ["maxMonthlyCost", "maxCommuteMinutes", "availableCash"] as const) {
     const value = row[key];
     if (value === undefined) continue;
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return invalid();
+    if (key === "availableCash" && value > 10_000_000) return invalid();
     result[key] = value;
   }
   for (const key of ["requireCivilUtilities", "requireElevator", "excludeSublease", "housingFundFullForPublicRental"] as const) {

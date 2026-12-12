@@ -2066,3 +2066,22 @@ export const byokCopy = {
   invalid: "请检查服务地址、密钥和模型名。仅支持公开的 HTTPS 地址或本机回环地址，不能包含账号、查询参数或片段。",
   storageError: "无法更新本机凭证，请检查浏览器的存储权限。",
 } as const;
+
+export const aidCopy = {
+  loan: "手头余量偏少，可以先谈谈短付。请警惕租金贷与分期付陷阱，签字前核对总费用和收款方。",
+  disclaimer: "我们并非执业律师。这是沟通与留证参考，不构成正式法律意见，也不能替代执业律师的专业判断。",
+  safety: {
+    lockCoreReplacement: "已约定能否更换锁芯",
+    peepholeAndDoorStop: "猫眼和门阻或反锁可用",
+    windowLocksAndFloor: "已检查窗锁与低层防护",
+    nightLightingAndAccess: "晚归路灯和单元门禁可用",
+    counterpartyIdVerified: "已核对出租人身份、产证或委托书",
+  },
+  letter: {
+    hello: "您好！谢谢您带我了解这套房。签约前想和您核对几件事，方便的话请用文字回复一下。",
+    rent: "月租与押付", fees: "中介费", service: "服务费", property: "物业费", heating: "取暖",
+    utility: "水电口径", free: "免租期", filing: "网签备案", move: "入住日期", promises: "看房时商量的事项",
+    unknown: "待确认", months: "个月租金", monthly: "元/月", annual: "元/年", days: "天", money: "元",
+    thanks: "如果有理解不准确的地方，也请您帮忙更正。确认后我们再一起核对合同，谢谢！",
+  },
+} as const;

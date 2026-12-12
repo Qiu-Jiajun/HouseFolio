@@ -1,4 +1,4 @@
-import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
+import type { FormaldehydeChecks, SharedHousingChecks, SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import type { InspectionChecks } from "@/lib/viewing/inspection-checklist";
 
 export type ListingViewingRecord = {
@@ -8,6 +8,7 @@ export type ListingViewingRecord = {
   verbalPromises?: string;
   formaldehydeChecks?: FormaldehydeChecks;
   sharedHousingChecks?: SharedHousingChecks;
+  soloSafetyChecks?: SoloSafetyChecks;
   inspectionChecks?: InspectionChecks;
   expectedRating?: number;
   overallRating?: number;
