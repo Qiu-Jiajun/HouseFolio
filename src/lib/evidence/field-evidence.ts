@@ -1,9 +1,12 @@
-import type { Listing } from "@/types/listing";
+import type { Listing, ListingStatus } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 import { CORE_EVIDENCE_FIELDS, type CoreEvidenceField, type EvidenceLevel, type ListingResearchRecord } from "@/types/listing-research";
-import type { ListingContractReviewSummary } from "@/lib/local-store/listing-contract-reviews";
-import { isListingViewed } from "@/lib/local-store/viewing-state";
+import type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 import type { InspectionItemId } from "@/lib/viewing/inspection-checklist";
+
+export function isListingViewed(status: ListingStatus, record: ListingViewingRecord | null) {
+  return Boolean(record?.viewedAt || record?.viewedWithoutTime || status === "visited");
+}
 
 const siteChecks: Partial<Record<CoreEvidenceField, InspectionItemId>> = {
   utilityType: "water_pressure", area: "daylight_view", totalMonthlyFees: "appliances", hasElevator: "neighborhood_night",

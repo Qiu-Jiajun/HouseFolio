@@ -1,3 +1,5 @@
+import type { UserDecisionPreferences } from "@/lib/core/decision-types";
+export type { UserDecisionPreferences } from "@/lib/core/decision-types";
 import { DEFAULT_COMMUTE_DEPARTURE_TIME, isValidDepartureTime } from "@/lib/lbs/commute-schedule";
 import { DEFAULT_CITY_CODE, findCityConfig } from "@/lib/lbs/city-config";
 import { zhCN } from "@/content/zh-cn";
@@ -7,23 +9,6 @@ import { isTagNo } from "@/lib/keytag/tag-numbers";
 export const USER_PREFERENCES_KEY = "housefolio:user-preferences";
 
 export const iitMarginalRates = [0, 3, 10, 20, 25, 30, 35, 45] as const;
-export type UserDecisionPreferences = {
-  selectedCityCode?: string;
-  defaultCommuteDepartureTime?: string;
-  housingFundMonthlyCap?: number;
-  housingFundFullForPublicRental?: boolean;
-  iitDeductionTier?: "none" | "1500" | "1100" | "800";
-  iitMarginalTaxRate?: number;
-  maxMonthlyCost?: number;
-  maxCommuteMinutes?: number;
-  requireCivilUtilities?: boolean;
-  requireElevator?: boolean;
-  excludeSublease?: boolean;
-  commuteAggregationMode?: "single_primary" | "dual_max" | "dual_sum";
-  primaryAnchorId?: string;
-  /** G4: highest key-tag number ever assigned (monotonic). Derived guard value, 1..TAG_NO_MAX. */
-  tagCounter?: number;
-};
 
 export function normalizeUserPreferences(input: unknown): UserDecisionPreferences {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {

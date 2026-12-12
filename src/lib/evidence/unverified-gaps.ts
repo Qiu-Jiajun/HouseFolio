@@ -1,5 +1,5 @@
 import { gapCopy } from "@/content/zh-cn";
-import type { ListingContractReviewSummary } from "@/lib/local-store/listing-contract-reviews";
+import type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 import { evaluateFormaldehydeRisk, evaluateSharedHousingRisks, sharedHousingChoices } from "@/lib/viewing/china-safety";
 import type { Listing } from "@/types/listing";
 import type { CoreEvidenceField, ListingResearchRecord } from "@/types/listing-research";
