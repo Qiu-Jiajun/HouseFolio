@@ -2016,3 +2016,13 @@ export const aiSurfaceCopy = {
   fold: "折叠", expand: "展开", adopt: "采纳为签前待办", adopted: "已加入签前待办", sources: "查看参考依据",
   remove: "删除", confirm: "确认删除", cancel: "取消", removeHint: "只删除这条线索，已采纳的待办会保留。",
 } as const;
+
+export const vaultCopy = {
+  privacy: "仅包含经过隐私处理的在选房源资料。请只向可信的本机助手开放此文件夹。",
+  invalid: "文件名或内容不符合要求。请检查文件后再试。",
+  large: "单份提案不能超过 5 MiB。",
+  changed: "文件或对应房源已变化，请刷新后重新预览。",
+  reviewed: "同名文件已处理过，请核实后再继续。",
+  archive: "本机记录已更新，但文件未能归档。请核实结果，避免重复导入。",
+  unsupported: "当前浏览器不支持连接本地文件夹。",
+} as const;
