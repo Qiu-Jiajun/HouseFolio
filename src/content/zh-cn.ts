@@ -830,6 +830,7 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:listing-research-records": "房源核实与报价记录",
       "housefolio:listing-contract-reviews": "合同审读归档",
       "housefolio:lease-handovers": "入住交割存证",
       "housefolio:listing-contract-checklists": "签前核对待办",
@@ -1858,3 +1859,7 @@ export const quickDraftCopy = {
   cancel: "取消", next: (tag: string) => `下一房签 #${tag}`, saved: (tag: string) => `已创建房签 #${tag}`,
   cloned: (name: string) => `已复用『${name}』公共条件，请补充本套月租、面积与楼层。`, failed: "保存未完成，请检查本机存储并重试。",
 };
+
+export const researchCopy = {
+  invalid: "房源核实记录的格式有误，请检查后重试。",
+} as const;
