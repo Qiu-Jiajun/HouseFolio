@@ -967,6 +967,7 @@ export const zhCN = {
 } as const;
 
 export const contractDeskCopy = {
+  community: "社区共建",
   input:"① 绑定房源与导入合同", local:"② 本地排雷与承诺对账", ai:"③ AI 通俗解读（可选）", checklist:"④ 一页纸门店核对单",
   loading:"正在读取本机房源…", boundary:"本机处理与发送前确认", localOnly:"仅在本机对账，房源记录与口头承诺不会发送给 AI。",
   archived:"上次归档审读摘要", delete:"删除本套审读归档", deleteHint:"将清除这套房源的审读摘要，已保存的签前待办仍可查看。", deleted:"审读归档已删除",

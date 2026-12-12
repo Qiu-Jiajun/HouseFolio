@@ -1,9 +1,10 @@
 import type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 export type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 import { contractUpgradeCopy } from "@/content/zh-cn";
+import { isKnownContractRiskId } from "@/lib/contract/risk-rules";
 import { redactContractClauseExcerpt } from "@/lib/contract/ai-safe-input";
 import { MISSING_CLAUSE_IDS } from "@/lib/contract/missing-clauses";
-import type { ContractRiskId, ContractRiskPriority } from "@/lib/contract/types";
+import type { ContractRiskPriority } from "@/lib/contract/types";
 import type { ReconciliationStatus } from "@/lib/contract/promise-reconciliation";
 import { notifyListingChange } from "./change-events";
 import { loadLocalListings } from "./listings";
@@ -27,10 +28,10 @@ function normalizeReview(row: unknown): ListingContractReviewSummary {
   valid(typeof row.reviewedAt === "string" && /^\d{4}-\d\d-\d\dT/.test(row.reviewedAt) && Number.isFinite(Date.parse(row.reviewedAt)));
   valid(Array.isArray(row.findings) && Array.isArray(row.missingClauseIds) && Array.isArray(row.reconciliationSummary));
   const findings = row.findings.map((f: unknown) => {
-    valid(record(f) && typeof f.riskId === "string" && Object.hasOwn(contractUpgradeCopy.rules, f.riskId));
+    valid(record(f) && typeof f.riskId === "string" && isKnownContractRiskId(f.riskId));
     valid(f.priority === "high" || f.priority === "medium" || f.priority === "low");
     valid(Array.isArray(f.matchedPhrases));
-    return { riskId: f.riskId as ContractRiskId, priority: f.priority as ContractRiskPriority,
+    return { riskId: f.riskId, priority: f.priority as ContractRiskPriority,
       clauseIndex: count(f.clauseIndex), matchedPhrases: f.matchedPhrases.map(p => excerpt(p, 80)).slice(0, 5) };
   }).slice(0, 60);
   const missingClauseIds = row.missingClauseIds.map((id: unknown) => {

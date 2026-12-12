@@ -1,4 +1,6 @@
-import { contractReviewCopy, contractUpgradeCopy } from "@/content/zh-cn";
+import { getContractRuleMeta } from "@/lib/contract/risk-rules";
+export { COMMUNITY_CONTRACT_RULE_PACKS, validateContractRulePack, assertSafeRegexPattern } from "@/lib/packs/contract-rule-pack";
+import { contractReviewCopy } from "@/content/zh-cn";
 import { segmentContractClauses } from "@/lib/contract/clause-segmentation";
 import { resolveLegalBasisForFindings as resolveLegalBasisEntries } from "@/lib/contract/legal-basis-resolver";
 import { findMissingClauses as detectMissingClauses } from "@/lib/contract/missing-clauses";
@@ -41,7 +43,7 @@ export function auditContractClauses({ contractText, listing, verbalPromises }: 
     counts: model.counts,
     findings: model.findings.map(({ riskId, priority, category, clauseIndex, ruleReason, legalBasisIds, matchedPhrases }) => ({
       riskId, priority, category, clauseIndex, ruleReason, legalBasisIds,
-      title: contractUpgradeCopy.rules[riskId][0],
+      title: getContractRuleMeta(riskId).title,
       excerpts: matchedPhrases.map(phrase => redact(phrase).slice(0, 140)),
     })),
     legalBasisEntries: model.legalBasisEntries,

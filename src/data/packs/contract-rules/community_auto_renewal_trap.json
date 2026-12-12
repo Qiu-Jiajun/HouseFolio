@@ -1,0 +1,25 @@
+{
+  "packVersion": 1,
+  "id": "community_auto_renewal_trap",
+  "category": "termination",
+  "priority": "medium",
+  "legalBasisIds": [
+    "housing_rental_context"
+  ],
+  "title": "自动续租与涨租绑定",
+  "suggestedQuestion": "能否改为到期前双方书面确认续租期限和新租金？",
+  "ruleReason": "错过通知期可能同时延长租期并增加支出，建议把续租意愿和价格分开确认。",
+  "pattern": "自动续(?:租|约).{0,20}(?:涨租|(?:房租|租金).{0,6}(?:上浮|上调|上涨|递增|增加))",
+  "flags": "",
+  "positiveExamples": [
+    "到期未提前60日书面通知视为自动续约一年且租金上浮。",
+    "期满自动续租一年并按原租金上调。",
+    "期满自动续约一年且涨租。"
+  ],
+  "negativeExamples": [
+    "到期前30日双方协商是否续租。",
+    "经双方书面同意可续租。",
+    "自动续租一年，租金保持不变。"
+  ],
+  "lastVerifiedAt": "2026-12-12"
+}

@@ -1,13 +1,14 @@
+import { COMMUNITY_CONTRACT_RULE_PACKS, compileCommunityContractRules } from "@/lib/packs/contract-rule-pack";
 import { contractUpgradeCopy } from "@/content/zh-cn";
-import type { ContractRiskCategory, ContractRiskId, ContractRiskPriority, ContractRiskRule } from "./types";
+import type { ContractRiskCategory, CoreContractRiskId, ContractRiskId, ContractRiskPriority, ContractRiskRule } from "./types";
 
 type BasisId = (typeof import("./legal-basis").contractLegalBasisEntries)[number]["id"];
 
-function rule<Id extends ContractRiskId>(id: Id, category: ContractRiskCategory, priority: ContractRiskPriority, pattern: RegExp, legalBasisIds: readonly BasisId[] = ["housing_rental_context"]): ContractRiskRule & { id: Id; legalBasisIds: readonly BasisId[] } {
-  return { id, category, priority, pattern, legalBasisIds, ruleReason: contractUpgradeCopy.rules[id][2], shouldExplainWithAI: false };
+function rule<Id extends CoreContractRiskId>(id: Id, category: ContractRiskCategory, priority: ContractRiskPriority, pattern: RegExp, legalBasisIds: readonly BasisId[] = ["housing_rental_context"]): ContractRiskRule & { id: Id; legalBasisIds: readonly BasisId[] } {
+  return { source: "core", id, category, priority, pattern, legalBasisIds, ruleReason: contractUpgradeCopy.rules[id][2], shouldExplainWithAI: false };
 }
 
-export const contractRiskRules = [
+export const coreContractRiskRules = [
   rule("policy_clearance_no_compensation", "stability", "high", /(?:清退|征收|拆迁|腾退|整治).{0,45}(?:不予|不给|不作|无需|不承担|不提供|无任何|无)(?:任何)?(?:补偿|赔偿)/, ["lease_stability_policy_clearance_context"]),
   rule("landlord_entry_without_notice", "privacy", "high", /(?:随时|自行|擅自|无需(?:提前)?通知|不经(?:租客|乙方|承租人)同意).{0,10}(?:入室|进入|进屋|入户|检查房屋)|(?:入室|入户).{0,6}(?:无需|不用)通知/, ["landlord_entry_living_privacy_context"]),
   rule("excessive_late_fee_or_auto_termination", "payment", "medium", /(?:逾期|拖欠租金).{0,50}(?:滞纳金|自动解(?:除|约)|立即解(?:除|约)|断水|断电|清退|日息|日.{0,4}\d+(?:\.\d+)?[%％])/, []),
@@ -28,3 +29,20 @@ export const contractRiskRules = [
   rule("handover_inventory", "stability", "medium", /(?:不附|不提供|不制作|未附|缺少|无需).{0,8}(?:交割清单|家电清单|物品清单)|(?:交割清单|家电清单)(?:缺失|省略)/),
   rule("fee_splitting_trap", "payment", "medium", /(?:服务费|管理费).{0,16}(?:一律不退|概不退还|不予退还|不退还|一次性收取.{0,8}不退)|(?:租金|房租).{0,14}(?:拆分为|拆分成|分为).{0,16}(?:服务费|管理费)|(?:低租金|低房租|名义租金).{0,16}(?:高额?|另收).{0,10}(?:服务费|管理费)/),
 ] as const;
+
+export const contractRiskRules = [...coreContractRiskRules, ...compileCommunityContractRules()] as const;
+
+export function isKnownContractRiskId(value: string): value is ContractRiskId {
+  return contractRiskRules.some(rule => rule.id === value);
+}
+
+export function getContractRuleMeta(riskId: ContractRiskId) {
+  if (Object.hasOwn(contractUpgradeCopy.rules, riskId)) {
+    const [title, suggestedQuestion, ruleReason] = contractUpgradeCopy.rules[riskId as CoreContractRiskId];
+    return { title, suggestedQuestion, ruleReason, source: "core" as const };
+  }
+  const pack = COMMUNITY_CONTRACT_RULE_PACKS.find(rule => rule.id === riskId);
+  if (!pack) throw new Error(contractUpgradeCopy.invalid);
+  const { title, suggestedQuestion, ruleReason } = pack;
+  return { title, suggestedQuestion, ruleReason, source: "community" as const };
+}
