@@ -281,8 +281,8 @@ export const zhCN = {
     },
     "referenceScoreNote": "参考评分仅用于辅助比较，不代表最终建议，也不会替你做选择。",
     "commuteSource": {
-      "listing": "默认参考值",
-      "cachedTransit": "本地通勤结果"
+      "listing": "手工填报", "cachedTransit": "地图实算",
+      "externalMeasured": "外部实测", "mockEstimate": "估算参考"
     },
     "actions": {
       "viewDetails": "查看详情",
@@ -425,8 +425,8 @@ export const zhCN = {
       "description": "选择出行方式和工作地点，可重新计算并保存通勤结果。",
       "commuteTime": "代表通勤时长（公共交通）",
       "commuteSource": {
-        "listing": "默认参考值",
-        "cachedTransit": "本地公共交通结果"
+        "listing": "手工填报", "cachedTransit": "地图实算",
+        "externalMeasured": "外部实测", "mockEstimate": "估算参考"
       },
       "lifeCircleScore": "生活圈评分",
       "commuteStatus": {
@@ -1562,16 +1562,16 @@ export const inspectionCopy = {
   passed: (count: number) => `已通过 ${count}/10 项`,
   states: { pass: "正常", issue: "有隐患", na: "暂未查" },
   items: {
-    water_pressure: { title: "水压与下水", hint: "同时打开花洒和水龙头，观察水流和地漏排水速度。" },
+    water_pressure: { title: "水压、下水与水电单价", hint: "同时打开花洒和水龙头，检查排水。再对照水电账单和表计核实计费类型。" },
     bathroom_odor: { title: "卫生间与地漏反味", hint: "在卫生间门口和地漏附近闻一闻，确认有无持续异味。" },
     mold_leak: { title: "墙角与窗台霉斑渗水", hint: "查看窗框边、外墙内侧和柜后有无水印、起皮或霉斑。" },
     mobile_signal: { title: "室内手机信号", hint: "在卧室和客厅分别拨打电话，关闭 Wi-Fi 试用移动网络。" },
     soundproofing: { title: "关窗隔音", hint: "关闭窗户静听片刻，留意交通声、邻户谈话声和楼上脚步声。" },
-    daylight_view: { title: "采光与窗外遮挡", hint: "关灯查看自然光，从常用房间的窗边观察楼距和遮挡。" },
-    appliances: { title: "家电通电实测", hint: "请出租人演示空调、热水器和洗衣机，记下故障或异响。" },
+    daylight_view: { title: "采光、遮挡与实测面积", hint: "关灯观察自然光和楼距，量出房间长宽，核对套内面积。" },
+    appliances: { title: "家电与附加费用", hint: "试用空调、热水器和洗衣机。核对中介、服务、物业和取暖费用清单。" },
     kitchen_gas: { title: "灶具、油烟机与通风", hint: "请出租人演示灶具与油烟机，查看厨房窗户及排风情况。" },
     locks_screens: { title: "门锁与防蚊纱窗", hint: "试开关入户门和窗锁，检查纱窗有无缺口。" },
-    neighborhood_night: { title: "夜间环境与收件便利", hint: "晚间沿回家路线走一趟，确认照明、门禁和快递外卖取件点。" },
+    neighborhood_night: { title: "夜间环境、楼层与电梯", hint: "沿回家路线确认照明、门禁和收件点，实走楼层，试乘电梯或确认步梯。" },
   },
 };
 
@@ -1888,4 +1888,13 @@ export const bundleCopy = {
     "externalCommute 为实测路线数组，最多 10 条，按优先顺序填写 summary、durationMinutes 以及可选的 anchorName、walkingDistanceMeters、transferCount、transitCostYuan、mode、sourceNote、measuredAt。",
     "precheckAnnotations 为线索数组，每条给出 title、detail、severity（info、warn 或 risk）。照片仅填本地相对路径，按封面优先排序，category 可用 living、bedroom、bathroom、kitchen、view、meter、defect、other。",
   ].join("\n"),
+} as const;
+
+export const evidenceCopy = {
+  title: "核实进度", missing: "待补充", auto: "恢复自动判定", manual: "已手动调整",
+  levels: { L0: "宣称待核", L1: "工具核验", L2: "实地亲测", L3: "合同落纸" },
+  fields: {
+    utilityType: "水电性质", totalMonthlyFees: "实际杂费", area: "实测面积", ownershipType: "权属与转租权",
+    commute: "通勤与步行", renovationAir: "装修与通风", hasElevator: "楼层与电梯", registrationSupport: "备案与抵扣",
+  },
 } as const;

@@ -71,7 +71,8 @@ export function buildCompareExplanationListingInput(
     status: model.status,
 
     commuteMinutes: model.commuteMinutes,
-    commuteSource: model.commuteSource,
+    commuteSource: model.commuteSource === "externalMeasured" ? "cachedTransit" :
+      model.commuteSource === "mockEstimate" ? "listing" : model.commuteSource,
     lifeCircleScore: model.lifeCircleScore,
 
     referenceScore: model.referenceScore,
