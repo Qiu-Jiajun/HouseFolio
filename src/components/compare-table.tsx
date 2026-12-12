@@ -9,11 +9,13 @@ import { Fragment, useState, type ReactNode } from "react";
 import type { ComparisonInput } from "@/lib/algorithm/comparison";
 import { computeBaselineComparison, formatSignedDelta } from "@/lib/compare/decision-deltas";
 import { isLongCommuteWalk } from "@/lib/algorithm/cost";
-import { chinaFinanceCopy as finance, chinaSafetyCopy as safety, dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
+import type { comparisonResearch } from "./listing-research-panel";
+import { evidenceCopy, researchCopy, chinaFinanceCopy as finance, chinaSafetyCopy as safety, dimensionalCopy as d, inspectionCopy, decisionLabels, rc2Copy, transitDetailText, compareTableCopy, uiCopy, zhCN } from "@/content/zh-cn";
 
 type CompareTableProps = {
   models: ComparisonInput[];
   tags: ReadonlyMap<string, ListingTag>;
+  research: ReturnType<typeof comparisonResearch>;
 };
 
 type CompareTableRow = {
@@ -74,15 +76,7 @@ function formatBoolean(value: boolean | undefined) {
 }
 
 function formatCommuteSource(source: ComparisonInput["commuteSource"]) {
-  if (source === "cachedTransit") {
-    return zhCN.listingCard.commuteSource.cachedTransit;
-  }
-
-  if (source === "listing") {
-    return zhCN.listingCard.commuteSource.listing;
-  }
-
-  return zhCN.common.pending;
+  return source ? zhCN.listingCard.commuteSource[source] : zhCN.common.pending;
 }
 
 function formatSubjectiveSummary(
@@ -233,7 +227,7 @@ function formatTravelModeForCompare(mode: string) {
   return rc2Copy.modes[mode as keyof typeof rc2Copy.modes];
 }
 
-export function CompareTable({ models, tags }: CompareTableProps) {
+export function CompareTable({ models, tags, research }: CompareTableProps) {
   const [budget, setBudget] = useState("");
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [baselineId, setBaselineId] = useState("");
@@ -273,6 +267,13 @@ export function CompareTable({ models, tags }: CompareTableProps) {
     { label: decisionLabels.rules, value: m => m.vetoReasons, render: m =>
       <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span> },
   );
+  addRow(evidenceCopy.title, m => research.get(m.listingId)?.progress);
+  if (visibleModels.some(m => research.get(m.listingId)?.change)) {
+    addRow(researchCopy.history, m => research.get(m.listingId)?.change);
+  }
+  if (visibleModels.some(m => research.get(m.listingId)?.spread)) {
+    addRow(researchCopy.channels, m => research.get(m.listingId)?.spread);
+  }
   if (visibleModels.some(m=>m.netOutOfPocketMonthly !== undefined)) {
     costRows.splice(1,0,metric(finance.net,"netOutOfPocketMonthly","netOutOfPocketDelta",d.perMonth,true));
   }

@@ -7,7 +7,11 @@ import { countDemoListings } from "@/lib/local-store/demo-board";
 import { DemoBoardAction } from "./demo-board-action";
 import { TriageDeckModal } from "./triage-deck-modal";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
-import { fieldCopy } from "@/content/zh-cn";
+import { batchCopy, fieldCopy } from "@/content/zh-cn";
+import { computeCommunityChannelSpreads } from "@/lib/intake/bundle-merge";
+import { getListingResearchRecords } from "@/lib/local-store/listing-research";
+import { getListingContractReviews } from "@/lib/local-store/listing-contract-reviews";
+import { deriveFieldEvidence, verifiedCount } from "@/lib/evidence/field-evidence";
 import { AddListingForm } from "./add-listing-form";
 import { cardFacts, ListingCardV3, PickBox, type CardEntry } from "./listing-card-v3";
 import { makePortfolioCoverCache } from "./listing-cover";
@@ -32,7 +36,16 @@ function readPortfolio() {
     const listings = getAllClientListings();
     const tags = getListingTagMap(listings);
     const records = new Map(getListingViewingRecords().map(record => [record.listingId, record]));
-    const entries = new Map(listings.map(listing => [listing.id, { listing, tag: tags.get(listing.id)!, record: records.get(listing.id) ?? null }]));
+    const research = new Map(getListingResearchRecords().map(row => [row.listingId, row]));
+    const reviews = new Map(getListingContractReviews().map(row => [row.listingId, row]));
+    const spreads = computeCommunityChannelSpreads(listings, [...research.values()]);
+    const entries = new Map(listings.map(listing => {
+      const record = records.get(listing.id) ?? null;
+      const study = research.get(listing.id);
+      return [listing.id, { listing, tag: tags.get(listing.id)!, record, research: study,
+        spread: spreads.get(listing.id),
+        verified: verifiedCount(deriveFieldEvidence(listing, study, record, reviews.get(listing.id))) }];
+    }));
     const signedIds = new Set(getLeaseHandovers().map(record => record.listingId));
     return { listings, entries, signedIds, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };
   } catch { return "error" as const; }
@@ -149,7 +162,7 @@ function Workbench() {
       <button type="button" aria-label={copy.list} title={copy.list} aria-pressed={listView} onClick={() => changeQuery("view", ["list"])}><Icon name="list" /></button>
     </div></header>
     {data && countDemoListings(data.listings) > 0 && <DemoBoardAction count={countDemoListings(data.listings)} />}
-    <div className="kt-intake"><button className="hf-button" type="button" aria-expanded={quickOpen} aria-label={quickOpen ? intake.close : intake.heading} title={quickOpen ? intake.close : intake.heading} aria-controls="kt-intake" onClick={() => setQuickOpen(!quickOpen)}><Icon name="paste" /><span>{quickOpen ? intake.close : intake.heading}</span></button></div>
+    <div className="kt-intake"><Link href="/portfolio/new?mode=batch" className="hf-button" aria-label={batchCopy.tab} title={batchCopy.tab}><Icon name="portfolio" /><span>{batchCopy.tab}</span></Link><button className="hf-button" type="button" aria-expanded={quickOpen} aria-label={quickOpen ? intake.close : intake.heading} title={quickOpen ? intake.close : intake.heading} aria-controls="kt-intake" onClick={() => setQuickOpen(!quickOpen)}><Icon name="paste" /><span>{quickOpen ? intake.close : intake.heading}</span></button></div>
     <div id="kt-intake">{quickOpen && <AddListingForm compact />}</div>
     {snapshot === null ? <Loading /> : !data ? <div className="hf-panel"><p role="alert">{uiCopy.loadError}</p><button className="hf-button" type="button" onClick={() => setAttempt(a => a + 1)}>{uiCopy.retry}</button></div> :
       !data.listings.length ? <div className="kt-empty"><Icon name="plan" /><h2>{uiCopy.emptyTitle}</h2><p>{uiCopy.emptyBody}</p><Link className="hf-button hf-button-primary" href="/portfolio/new">{zhCN.portfolioList.empty.action}</Link><DemoBoardAction /></div> :

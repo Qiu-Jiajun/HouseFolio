@@ -28,6 +28,8 @@ import { ListingNotesPanel } from "@/components/listing-notes-panel";
 import { ListingStatusPanel } from "@/components/listing-status-panel";
 import { PoiRadarPanel } from "./poi-radar-panel";
 import { radarCopy } from "@/content/zh-cn";
+import { ListingResearchPanel } from "./listing-research-panel";
+import { getListingResearch } from "@/lib/local-store/listing-research";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
@@ -279,6 +281,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   }
 
   const cost = calculateListingRealCost(listing);
+  const study = getListingResearch(listing.id);
   const handover = getLeaseHandover(listing.id);
   const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
     listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!getListingContractReview(listing.id);
@@ -376,6 +379,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             }}
           />
         )}
+      <ListingResearchPanel key={"research-" + listing.id} listing={listing} record={study} />
       <LeaseHandoverPanel key={listing.id + (handover?.updatedAt ?? "")} listing={listing}
         tagLabel={detailTag?.label} record={handover} active={tab === "overview"} />
       <div id="detail-score"><RentalCostPanel listing={listing} /></div>
@@ -486,6 +490,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             district={listing.district}
             commuteMinutes={listing.commuteMinutes}
             commuteSource={listing.commuteSource}
+            externalCommute={study?.externalCommute}
           />
           <PoiRadarPanel center={listing.locationRef} title={listing.title}/>
           <Link className="hf-radar-link" href={"/rent-map?listingId=" + encodeURIComponent(listing.id)}>{radarCopy.mapLink}</Link>

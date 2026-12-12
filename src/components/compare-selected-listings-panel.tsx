@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { CompareExplanationPanel } from "@/components/compare-explanation-panel";
+import { comparisonResearch } from "./listing-research-panel";
 import { CompareTable } from "@/components/compare-table";
 
 import { buildCompareExplanationInput } from "@/lib/ai/compare-explanation-input";
@@ -103,15 +104,7 @@ function formatNumber(value: number | undefined, suffix = "") {
 
 
 function getCommuteSourceLabel(source: ListingCommuteSource | undefined) {
-  if (source === "cachedTransit") {
-    return zhCN.listingCard.commuteSource.cachedTransit;
-  }
-
-  if (source === "listing") {
-    return zhCN.listingCard.commuteSource.listing;
-  }
-
-  return zhCN.common.pending;
+  return source ? zhCN.listingCard.commuteSource[source] : zhCN.common.pending;
 }
 
 function renderTagList(items: string[], emptyText: string) {
@@ -189,6 +182,7 @@ export function CompareSelectedListingsPanel({
     [listings, selectedIds],
   );
 
+  const research = useMemo(() => comparisonResearch(listings, foundListings), [listings, foundListings]);
   const [comparisonModels, setComparisonModels] = useState<ComparisonInput[]>([]);
   useEffect(() => {
     let active = true;
@@ -334,7 +328,7 @@ export function CompareSelectedListingsPanel({
       </div>
       {fallbackText && <label>{shareCopy.copyFailed}<textarea readOnly className="hf-field" rows={6}
         value={fallbackText} onFocus={e => e.target.select()} /></label>}
-      <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} tags={tags} />
+      <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} tags={tags} research={research} />
       <CompareExplanationPanel models={comparisonModels} />
 
       <section className="hf-panel mt-6">
@@ -554,6 +548,9 @@ export function CompareSelectedListingsPanel({
                   </p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {getCommuteSourceLabel(model.commuteSource)}
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-800">
+                    {research.get(model.listingId)?.progress}
                   </p>
                 </div>
 

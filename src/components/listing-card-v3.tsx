@@ -7,12 +7,15 @@ import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import { deriveListingAxes } from "@/lib/keytag/listing-axes";
 import { rentDisplay } from "@/lib/keytag/rent-display";
 import { isLongCommuteWalk } from "@/lib/algorithm/cost";
-import { handoverCopy, decisionLabels, getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
+import type { ListingResearchRecord } from "@/types/listing-research";
+import type { ChannelSpread } from "@/lib/intake/bundle-merge";
+import { batchCopy, describeClaimChange, researchCopy, handoverCopy, decisionLabels, getRentalTermTags, keytagCopy as copy, shellCopy, zhCN } from "@/content/zh-cn";
 import type { Listing } from "@/types/listing";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
 export type CardEntry = {
   listing: Listing; tag: ListingTag; record: ListingViewingRecord | null;
+  research?: ListingResearchRecord; spread?: ChannelSpread; verified?: number;
 };
 export function cardFacts({ listing, record }: CardEntry) {
   const axes = deriveListingAxes(listing, record);
@@ -44,6 +47,7 @@ export function ListingCardV3({ entry, signed, cache, picked, selected, disabled
   const { listing, tag } = entry;
   const facts = cardFacts(entry);
   const rent = facts.rent;
+  const latest = entry.research?.priceAndClaimHistory?.at(-1);
   const terms = getRentalTermTags(listing, "key").slice(0, 3);
   const warnings = listing.vetoReasons ?? [];
   return <article className="kt-card" data-selected={selected}
@@ -66,8 +70,13 @@ export function ListingCardV3({ entry, signed, cache, picked, selected, disabled
         {rent.realMonthly !== undefined && <span>{zhCN.rentalTerms.cardApprox} {copy.yuan(rent.realMonthly)}/{zhCN.common.month}</span>}
         <span>{rent.firstPayment === undefined ? zhCN.rentalTerms.amountUnknown : zhCN.rentalTerms.upfrontApprox + " " + copy.yuan(rent.firstPayment)}</span>
       </div>}
-      <p className="kt-commute" title={listing.commuteSource && zhCN.listingCard.commuteSource[listing.commuteSource]}>{zhCN.listingCard.fields.commute} · {facts.commute}{isLongCommuteWalk(listing.transitDetails?.walkingDistanceMeters) && <> · {decisionLabels.walking(listing.transitDetails!.walkingDistanceMeters!)}</>}</p>
-      {listing.anchorSummary && <p className="kt-small">{listing.commuteBasis} · {listing.anchorSummary}</p>}
+      <p className="kt-commute" title={listing.commuteSource && zhCN.listingCard.commuteSource[listing.commuteSource]}>{zhCN.listingCard.fields.commute} · {facts.commute}{listing.commuteSource && <> · {zhCN.listingCard.commuteSource[listing.commuteSource]}</>}{isLongCommuteWalk(listing.transitDetails?.walkingDistanceMeters) && <> · {decisionLabels.walking(listing.transitDetails!.walkingDistanceMeters!)}</>}</p>
+      {entry.verified !== undefined && <p className="kt-small">{researchCopy.progress(entry.verified)}</p>}
+      {(latest || entry.spread) && <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
+        {latest && describeClaimChange(latest).map(text => <p key={text}>{text}</p>)}
+        {entry.spread && <p>{batchCopy.spread(entry.spread.spread)}</p>}
+      </div>}
+      {listing.anchorSummary && <p className="kt-small">{[listing.commuteBasis, listing.anchorSummary].filter(Boolean).join(" · ")}</p>}
       {warnings.length > 0 && <p className="kt-veto"><span><Icon name="warning" />{warnings[0]}</span>{warnings.length > 1 && <small>{copy.others(warnings.length - 1)}</small>}</p>}
       {terms.length > 0 && <ul className="kt-terms">{terms.map(t => <li key={t}>{t}</li>)}</ul>}
       <div className="kt-card-end">

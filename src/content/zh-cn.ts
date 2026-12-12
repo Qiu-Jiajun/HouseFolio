@@ -1,3 +1,4 @@
+import type { PriceAndClaimSnapshot } from "@/types/listing-research";
 import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
 
 import type { TransitDetails } from "@/lib/lbs/provider";
@@ -281,8 +282,8 @@ export const zhCN = {
     },
     "referenceScoreNote": "参考评分仅用于辅助比较，不代表最终建议，也不会替你做选择。",
     "commuteSource": {
-      "listing": "默认参考值",
-      "cachedTransit": "本地通勤结果"
+      "listing": "手工填报", "cachedTransit": "地图实算",
+      "externalMeasured": "外部实测", "mockEstimate": "估算参考"
     },
     "actions": {
       "viewDetails": "查看详情",
@@ -425,8 +426,8 @@ export const zhCN = {
       "description": "选择出行方式和工作地点，可重新计算并保存通勤结果。",
       "commuteTime": "代表通勤时长（公共交通）",
       "commuteSource": {
-        "listing": "默认参考值",
-        "cachedTransit": "本地公共交通结果"
+        "listing": "手工填报", "cachedTransit": "地图实算",
+        "externalMeasured": "外部实测", "mockEstimate": "估算参考"
       },
       "lifeCircleScore": "生活圈评分",
       "commuteStatus": {
@@ -830,6 +831,7 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:listing-research-records": "房源核实与报价记录",
       "housefolio:listing-contract-reviews": "合同审读归档",
       "housefolio:lease-handovers": "入住交割存证",
       "housefolio:listing-contract-checklists": "签前核对待办",
@@ -1561,16 +1563,16 @@ export const inspectionCopy = {
   passed: (count: number) => `已通过 ${count}/10 项`,
   states: { pass: "正常", issue: "有隐患", na: "暂未查" },
   items: {
-    water_pressure: { title: "水压与下水", hint: "同时打开花洒和水龙头，观察水流和地漏排水速度。" },
+    water_pressure: { title: "水压、下水与水电单价", hint: "同时打开花洒和水龙头，检查排水。再对照水电账单和表计核实计费类型。" },
     bathroom_odor: { title: "卫生间与地漏反味", hint: "在卫生间门口和地漏附近闻一闻，确认有无持续异味。" },
     mold_leak: { title: "墙角与窗台霉斑渗水", hint: "查看窗框边、外墙内侧和柜后有无水印、起皮或霉斑。" },
     mobile_signal: { title: "室内手机信号", hint: "在卧室和客厅分别拨打电话，关闭 Wi-Fi 试用移动网络。" },
     soundproofing: { title: "关窗隔音", hint: "关闭窗户静听片刻，留意交通声、邻户谈话声和楼上脚步声。" },
-    daylight_view: { title: "采光与窗外遮挡", hint: "关灯查看自然光，从常用房间的窗边观察楼距和遮挡。" },
-    appliances: { title: "家电通电实测", hint: "请出租人演示空调、热水器和洗衣机，记下故障或异响。" },
+    daylight_view: { title: "采光、遮挡与实测面积", hint: "关灯观察自然光和楼距，量出房间长宽，核对套内面积。" },
+    appliances: { title: "家电与附加费用", hint: "试用空调、热水器和洗衣机。核对中介、服务、物业和取暖费用清单。" },
     kitchen_gas: { title: "灶具、油烟机与通风", hint: "请出租人演示灶具与油烟机，查看厨房窗户及排风情况。" },
     locks_screens: { title: "门锁与防蚊纱窗", hint: "试开关入户门和窗锁，检查纱窗有无缺口。" },
-    neighborhood_night: { title: "夜间环境与收件便利", hint: "晚间沿回家路线走一趟，确认照明、门禁和快递外卖取件点。" },
+    neighborhood_night: { title: "夜间环境、楼层与电梯", hint: "沿回家路线确认照明、门禁和收件点，实走楼层，试乘电梯或确认步梯。" },
   },
 };
 
@@ -1858,3 +1860,90 @@ export const quickDraftCopy = {
   cancel: "取消", next: (tag: string) => `下一房签 #${tag}`, saved: (tag: string) => `已创建房签 #${tag}`,
   cloned: (name: string) => `已复用『${name}』公共条件，请补充本套月租、面积与楼层。`, failed: "保存未完成，请检查本机存储并重试。",
 };
+
+export const researchCopy = {
+  history: "报价与费用变化", nearby: "周边线索", precheck: "初筛线索", routes: "外部实测路线",
+  channels: "同户型价差", severity: { info: "留意", warn: "待确认", risk: "重点核实" },
+  hint: "根据通勤路线、看房记录和合同核对结果自动更新。点选可修正，合同内容请以原文为准。",
+  failed: "调整未保存，请检查本机可用空间后再试。", choose: (level: string) => "改为" + level,
+  progress: (n: number) => "已核实 " + n + "/8 · " + (8 - n) + " 项待核",
+  mode: { transit: "公共交通", walking: "步行", cycling: "骑行", driving: "驾车" },
+  invalid: "房源核实记录的格式有误，请检查后重试。",
+} as const;
+
+export const bundleCopy = {
+  zip: "压缩包无法打开。请取消密码，用常规格式重新压缩后再试。",
+  size: "文件总大小不能超过 150 MB，请分成几批导入。",
+  path: "文件路径不安全或重名，请检查文件夹结构。",
+  encoding: "文件名无法识别，请用通用中文编码重新压缩。",
+  missing: "请在文件夹或压缩包中放入 listings.json 和对应的照片。",
+  invalid: "没能读出房源清单。请检查整理格式，或粘贴带表头的表格。",
+  row: "请检查房源名称、价格、通勤或照片路径。",
+  columns: {
+    title: "房源名称", externalId: "来源编号", rent: "月租", area: "面积", layout: "户型",
+    addressHint: "小区或地址", district: "区域", commuteMinutes: "通勤时间", rentalType: "出租方式",
+    sourceUrl: "房源链接", sourcePlatform: "渠道", contactName: "联系人", contactPhoneOrWechat: "联系方式",
+    verbalPromises: "口头承诺", surroundingNotes: "周边", notes: "笔记", photos: "照片路径",
+    ...zhCN.rentalTerms.fields,
+  },
+  format: [
+    "仅将我提供的资料整理成一份清单，不补造未知信息。只输出可直接保存为 listings.json 的内容，采用以下格式。",
+    '{"format":"housefolio-import-bundle","bundleVersion":1,"listings":[{"title":"房源名称","rent":2500,"addressHint":"小区名","photos":[{"path":"photos/01.jpg","category":"living"}]}]}',
+    "每套填写 title，其余未知字段省略。用 externalId 保留稳定编号。可填 sourcePlatform、sourceUrl、district、addressHint、layout、area（平方米）、rentalType（entire 或 shared）、floorInfo、orientation、hasElevator、ownershipType、moveInDate、registrationSupport。",
+    "金额均填数字。rent 为月租，agencyFeeMonths 为中介费月数，可填 serviceFeeMonthly、propertyFeeMonthly、heatingFeeAnnual、miscUpfrontFees、freeRentDays、leaseMonths。paymentCycle 如 deposit1_pay3，utilityType 可用 civil、commercial、mixed、submetered，heatingType 可填供暖方式。",
+    "可附 notes、surroundingNotes、verbalPromises。仅在我明确同意时提供 contactName 和 contactPhoneOrWechat。",
+    "externalCommute 为实测路线数组，最多 10 条，按优先顺序填写 summary、durationMinutes 以及可选的 anchorName、walkingDistanceMeters、transferCount、transitCostYuan、mode、sourceNote、measuredAt。",
+    "precheckAnnotations 为线索数组，每条给出 title、detail、severity（info、warn 或 risk）。照片仅填本地相对路径，按封面优先排序，category 可用 living、bedroom、bathroom、kitchen、view、meter、defect、other。",
+  ].join("\n"),
+} as const;
+
+export const evidenceCopy = {
+  title: "核实进度", missing: "待补充", auto: "恢复自动判定", manual: "已手动调整",
+  levels: { L0: "宣称待核", L1: "工具核验", L2: "实地亲测", L3: "合同落纸" },
+  fields: {
+    utilityType: "水电性质", totalMonthlyFees: "实际杂费", area: "实测面积", ownershipType: "权属与转租权",
+    commute: "通勤与步行", renovationAir: "装修与通风", hasElevator: "楼层与电梯", registrationSupport: "备案与抵扣",
+  },
+} as const;
+
+export const batchCopy = {
+  title: "添加房源", single: "单套录入", tab: "批量导入", start: "从我的 AI 助手导入",
+  intro: "粘贴整理好的清单，或把照片和清单一起带进来。确认前不会改动已有房源。",
+  paste: "粘贴房源清单", hint: "粘贴助手整理的结果或带表头的表格，一行一套。",
+  file: "选择文件或压缩包", folder: "选择文件夹", drop: "拖入房源文件夹或压缩包",
+  guide: "清单与照片放在同一个文件夹，照片按清单内的路径对应。",
+  privacy: "资料只在本机处理", copy: "复制整理格式给我的 AI", copied: "已复制，粘贴给你的助手即可",
+  copyFallback: "请选中下方内容并复制给助手。", preview: "预览清单", review: "确认要导入的房源",
+  restart: "重新选择", toList: "查看我的房源", more: "继续导入", mapping: "调整列对应关系",
+  mapHint: "请至少选一列作为房源名称或小区。", ignore: "不导入这一列", all: "全部选中", none: "全部跳过",
+  actions: { merge: "合并补缺并留价变快照", new: "新建独立房签", skip: "跳过" },
+  match: "与已有房源匹配", suspect: "疑似同楼盘其他房间，默认不自动合并",
+  unlimited: "不限制导入全部照片（默认每套最多 12 张，防止浏览器存储过满）",
+  action: "处理方式", cost: "月净支出", cash: "首笔支出", unknown: "待补充", rent: "月租",
+  veto: "触及底线", failed: "没能完成导入，请检查可用存储空间后重试。",
+  reading: "正在读取清单…", done: "房源已保存到本机", confirm: (n: number) => "确认导入 " + n + " 套",
+  selected: (n: number, total: number, photos: number) => "已选 " + n + " / " + total + " 套 · " + photos + " 张照片",
+  progress: (done: number, total: number, photos: number) => "已处理 " + done + " / " + total + " 套 · 已存 " + photos + " 张照片",
+  issues: (n: number) => n + " 张照片缺失或无法打开，已跳过。",
+  limited: (n: number) => n + " 张超过默认上限，未导入。",
+  photos: (n: number) => n + " 张照片", link: "原房签", matchInside: "同批房源",
+  spread: (n: number) => "同小区同户型跨渠道价差 ¥" + n,
+  change: "水电口径变更", select: "选择", restore: "返回修改", back: "返回房源",
+  details: "查看费用与来源", changeReason: "仅更新报价和费用口径，保留笔记与评分。",
+} as const;
+
+export function describeClaimChange(change: PriceAndClaimSnapshot) {
+  const { before, after } = change;
+  const days = Math.round((Date.parse(change.changedAt) - Date.parse(change.previousAt)) / 86400000);
+  return (Object.keys(after) as (keyof typeof after)[]).map(key => {
+    if (key === "rent") {
+      const difference = after.rent! - before.rent!;
+      return (days > 0 ? "较 " + days + " 天前" : "较上次") +
+        (difference < 0 ? "降价" : "涨价") + " ¥" + Math.abs(difference);
+    }
+    const choices: Record<string, Record<string, string>> = zhCN.rentalTerms.options;
+    const label = key === "utilityType" ? batchCopy.change : zhCN.rentalTerms.fields[key];
+    const describe = (v: unknown) => choices[key]?.[String(v)] ?? String(v);
+    return label + " " + describe(before[key]) + " → " + describe(after[key]);
+  });
+}

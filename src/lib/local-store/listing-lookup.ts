@@ -1,3 +1,4 @@
+import { getListingResearchRecords } from "./listing-research";
 import { aggregateCommute, getAggregatedTransitDetails } from "@/lib/algorithm/commute-aggregation";
 import { evaluateListingVeto } from "@/lib/algorithm/veto";
 import { sortVetoReasons } from "@/lib/keytag/veto-order";
@@ -39,24 +40,34 @@ export function getSubjectiveAverageScore(
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
   const preferences = getUserPreferences();
   const workLocations = loadWorkLocations();
+  const research = new Map(getListingResearchRecords().map(row => [row.listingId, row]));
   return listings.map(listing => {
-    const aggregate = aggregateCommute(getCommuteResultsForListing(listing.id), workLocations, preferences);
-    const fallback = aggregate.mode === "single_primary" ? listing.commuteMinutes : undefined;
-    const minutes = aggregate.minutes ?? fallback;
+    const results = getCommuteResultsForListing(listing.id);
+    const real = aggregateCommute(results.filter(r => !r.isMock), workLocations, preferences);
+    const external = real.minutes === undefined ? research.get(listing.id)?.externalCommute?.find(
+      route => Number.isFinite(route.durationMinutes) && route.durationMinutes > 0) : undefined;
+    const aggregate = real.minutes !== undefined ? real :
+      aggregateCommute(external ? [] : results.filter(r => r.isMock), workLocations, preferences);
+    const minutes = aggregate.minutes ?? external?.durationMinutes ?? listing.commuteMinutes;
+    const commuteSource = real.minutes !== undefined ? "cachedTransit" : external ? "externalMeasured" :
+      aggregate.minutes !== undefined ? "mockEstimate" : minutes !== undefined ? "listing" : undefined;
     const parts = aggregate.anchors.map(a => `${a.anchorName} ${a.durationMinutes} ${zhCN.common.minute}`);
     const anchorSummary = aggregate.mode === "dual_sum" && aggregate.minutes !== undefined
       ? decisionLabels.dualSum(parts[0], parts[1], aggregate.minutes)
       : parts.length >= 2 ? parts.join(" / ") : undefined;
     const veto = evaluateListingVeto(listing, preferences, { ...aggregate, minutes });
     return {
-      ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? fallback,
-      commuteSource: aggregate.minutes !== undefined ? "cachedTransit" : fallback !== undefined ? "listing" : undefined,
-      transitDetails: getAggregatedTransitDetails(aggregate),
-      anchorSummary,
+      ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? minutes,
+      commuteSource,
+      transitDetails: external ? {
+        walkingDistanceMeters: external.walkingDistanceMeters, transferCount: external.transferCount,
+        transitCostYuan: external.transitCostYuan,
+      } : getAggregatedTransitDetails(aggregate),
+      anchorSummary: external?.summary ?? anchorSummary,
       commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
       // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
       vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
-      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "commute" && aggregate.mode === "dual_sum"
+      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "commute" && aggregate.mode === "dual_sum" && aggregate.minutes !== undefined
         ? decisionLabels.dualSumCommute(r.excess ?? 0) : r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });

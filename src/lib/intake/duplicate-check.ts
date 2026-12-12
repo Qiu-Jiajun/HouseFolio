@@ -1,7 +1,7 @@
 import type { Listing } from "@/types/listing";
 import type { ListingIntakeDraft } from "@/types/listing-intake";
 
-function link(value?: string) {
+export function normalizeSourceUrl(value?: string) {
   if (!value) return;
   try {
     const url = new URL(value);
@@ -13,10 +13,10 @@ function link(value?: string) {
   } catch { return; }
 }
 export function findPotentialDuplicateListings(draft: ListingIntakeDraft, existing: Listing[]) {
-  const url = link(draft.sourceUrl);
+  const url = normalizeSourceUrl(draft.sourceUrl);
   const address = (draft.communityQuery || draft.addressHint || "").replace(/\s/g, "");
   return existing.filter(item => {
-    if (url && url === link(item.sourceUrl)) return true;
+    if (url && url === normalizeSourceUrl(item.sourceUrl)) return true;
     const other = item.addressHint.replace(/\s/g, "");
     return address.length >= 2 && other.length >= 2 && (address.includes(other) || other.includes(address)) &&
       draft.rent !== undefined && item.rent !== undefined && Math.abs(draft.rent - item.rent) <= 100 &&

@@ -34,7 +34,7 @@ export type ListingSourcePlatform =
   | "employer_school_housing"
   | "other";
 
-export type ListingCommuteSource = "listing" | "cachedTransit";
+export type ListingCommuteSource = "listing" | "cachedTransit" | "externalMeasured" | "mockEstimate";
 
 export const listingRentalEnumValues = {
   heatingType: ["central_included", "central_tenant", "self_gas", "ac_only", "none", "unknown"],
