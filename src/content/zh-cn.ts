@@ -2052,3 +2052,8 @@ export const vaultCopy = {
   archive: "本机记录已更新，但文件未能归档。请核实结果，避免重复导入。",
   unsupported: "当前浏览器不支持连接本地文件夹。",
 } as const;
+
+export const byokCopy = {
+  invalid: "请检查服务地址、密钥和模型名。仅支持公开的 HTTPS 地址或本机回环地址，不能包含账号、查询参数或片段。",
+  storageError: "无法更新本机凭证，请检查浏览器的存储权限。",
+} as const;
