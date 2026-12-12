@@ -2068,6 +2068,33 @@ export const byokCopy = {
 } as const;
 
 export const aidCopy = {
+  coverage: (count: number, total: number) => "独居与合租安全自查 · 已填写 " + count + " 套，共 " + total + " 套看房记录",
+  reserve: "可用租房备用金（元）", cashHint: "填入付首笔房款前可动用的钱，留空就不计算安全垫。",
+  cushion: "应急现金流安全垫", left: "付完首笔后", runway: (value: string) => "约可覆盖 " + value + " 个月净支出",
+  cashSetup: "设置可用租房备用金", missing: "补齐租金和押付方式后即可估算。",
+  neg: "首笔款项尚有缺口，可以先核实付款节奏。", zero: "本次估算的每月净支出为零。",
+  levels: { safe: "尚有余量", tight: "余量不多", danger: "建议再留一些余量" },
+  checks: "独居与合租安全自查", checkHelp: "没来得及看就选待核实。和其他看房记录一起保存。",
+  answers: { yes: "已确认", no: "不符合", unknown: "待核实" },
+  pending: (n: number) => n ? "还有 " + n + " 项可以再问问" : "五项均已确认",
+  wechat: "签约前微信确认函", generate: "生成签约前微信确认函", close: "收起确认函",
+  preview: "根据房源费用与已保存的口头承诺整理。请先核对文字，再自行发送。", copy: "复制确认函",
+  copied: "已复制，请核对后自行发送。", manual: "请长按文字复制。", exit: "中途转租 vs. 违约退租止损计算器",
+  assumptions: "下方是试算值，可以按合同改。押金损失和约定违约金取较高一项，不重复相加。押金可退请填 0。每月按 30 天折算，空置最多算到租期结束。",
+  fields: {
+    monthlyRent: "月租（元）", depositYuan: "可能损失的押金（元）", remainingMonths: "剩余租期（月）",
+    breakPenaltyMonths: "违约金（月租倍数）", expectedVacancyDays: "预计空置（天）",
+    transferFeeYuan: "转租或改签费（元）", monthlyCarryCost: "空置时每月水电网与物业费（元）",
+  },
+  invalid: "请把各项补齐为不小于零的数字。", sub: "转租损失", quit: "违约退租损失",
+  result: { sublease: "转租预计可少花", break_lease: "直接退租预计可少花", tie: "两种方案花费相同" },
+  cross: (days: string) => "空置约 " + days + " 天时两者相当，再久则直接退租更省。",
+  before: "仅手续费就超过直接退租损失。", never: "按当前条件，剩余租期内没有转折点。",
+  guide: "退租留证与维权客观指引", steps: [
+    "先找出合同中关于提前退租、转租和通知时间的约定，和对方商量可接受的交接日期。",
+    "保存沟通记录和付款凭证。交接时一起核对水电表、钥匙、设备状况，记录房间现状。",
+    "请对方书面确认交接、扣款明细、押金退还金额和日期，各留一份。若有分歧，可以先核对凭证，再咨询当地调解或法律援助机构。",
+  ],
   loan: "手头余量偏少，可以先谈谈短付。请警惕租金贷与分期付陷阱，签字前核对总费用和收款方。",
   disclaimer: "我们并非执业律师。这是沟通与留证参考，不构成正式法律意见，也不能替代执业律师的专业判断。",
   safety: {

@@ -1,4 +1,6 @@
 "use client";
+import { SoloSafetyChecklist } from "@/components/humanitarian-aid-panels";
+import { normalizeSoloSafetyChecks, type SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { DiscreetToggle } from "../app-nav";
 import { contactDraft, ViewingContactFields } from "../listing-viewing-record-panel";
 import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
@@ -42,6 +44,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   const [selectedRatings, setSelectedRatings] =
     useState<ListingSubjectiveRatings | null>(null);
   const [drawerStatus, setDrawerStatus] = useState<ListingStatus>("watching");
+  const [solo, setSolo] = useState<SoloSafetyChecks>({});
   const [air,setAir] = useState<FormaldehydeChecks>({});
   const [shared,setShared] = useState<SharedHousingChecks>({});
   const [contacts, setContacts] = useState(() => contactDraft(null));
@@ -62,6 +65,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
     setSelectedListing(listing);
     setSelectedRatings(loadListingRatings(listing.id));
     setDrawerStatus(listing.status);
+    setSolo(record?.soloSafetyChecks ?? {});
     setAir(record?.formaldehydeChecks ?? {}); setShared(record?.sharedHousingChecks ?? {});
     setContacts(contactDraft(record));
     setInspectionChecks(record?.inspectionChecks ?? {});
@@ -107,7 +111,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
     setSaveError("");
     try {
       const savedStatus = updateViewingState(selectedListing, drawerStatus, {
-        ...contacts, inspectionChecks, formaldehydeChecks:air, sharedHousingChecks:shared,
+        ...contacts, inspectionChecks, soloSafetyChecks: solo, formaldehydeChecks:air, sharedHousingChecks:shared,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -145,6 +149,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
   const isDirty =
     Boolean(selectedListing) &&
     (inspectionItemIds.some(id => (inspectionChecks[id] ?? "na") !== (selectedRecord?.inspectionChecks?.[id] ?? "na")) ||
+      JSON.stringify(normalizeSoloSafetyChecks(solo)) !== JSON.stringify(selectedRecord?.soloSafetyChecks) ||
       JSON.stringify(normalizeFormaldehydeChecks(air)) !== JSON.stringify(selectedRecord?.formaldehydeChecks) ||
       JSON.stringify(normalizeSharedHousingChecks(shared)) !== JSON.stringify(selectedRecord?.sharedHousingChecks) ||
       JSON.stringify(contacts) !== JSON.stringify(contactDraft(selectedRecord)) ||
@@ -248,6 +253,7 @@ export function useViewingDrawer(listings: Listing[], recordByListingId: Map<str
                 editor.reset(getViewingDrawerVersion(selectedListing.id));
               }} />
 
+            <SoloSafetyChecklist value={solo} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
             <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
             <SharedHousingCard defaultOpen={selectedListing.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
             <AntiDepositPressureCard compact />

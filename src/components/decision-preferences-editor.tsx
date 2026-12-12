@@ -1,10 +1,12 @@
 "use client";
 
+import { aidCopy, discreetCopy } from "@/content/zh-cn";
 import { useEffect, useState, type FormEvent } from "react";
 import { decisionPreferencesCopy as copy, chinaPolicyCopy as policy, uiCopy } from "@/content/zh-cn";
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
 import { DEFAULT_COMMUTE_DEPARTURE_TIME } from "@/lib/lbs/commute-schedule";
 import { getUserPreferences, iitMarginalRates, saveUserPreferences, type UserDecisionPreferences } from "@/lib/local-store/user-preferences";
+import { getListingViewingRecords } from "@/lib/local-store/listing-viewing-records";
 import { loadWorkLocations } from "@/lib/local-store/work-locations";
 import type { WorkLocation } from "@/types/work-location";
 
@@ -16,12 +18,15 @@ export function DecisionPreferencesEditor() {
   const [preferences, setPreferences] = useState<UserDecisionPreferences>({});
   const [locations, setLocations] = useState<WorkLocation[]>([]);
   const [mode, setMode] = useState<CommuteMode>("single_primary");
+  const [coverage, setCoverage] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
     const refresh = () => {
       const saved = getUserPreferences();
+      const records = getListingViewingRecords();
+      setCoverage(aidCopy.coverage(records.filter(record => record.soloSafetyChecks).length, records.length));
       setPreferences(saved);
       setMode(saved.commuteAggregationMode ?? "single_primary");
       setLocations(loadWorkLocations());
@@ -46,6 +51,7 @@ export function DecisionPreferencesEditor() {
         housingFundFullForPublicRental: data.has("housingFundFullForPublicRental"),
         iitDeductionTier: (data.get("iitDeductionTier") || undefined) as UserDecisionPreferences["iitDeductionTier"],
         iitMarginalTaxRate: number("iitMarginalTaxRate"),
+        availableCash: number("availableCash"),
         maxMonthlyCost: number("maxMonthlyCost"),
         maxCommuteMinutes: number("maxCommuteMinutes"),
         requireCivilUtilities: data.has("requireCivilUtilities"),
@@ -61,7 +67,7 @@ export function DecisionPreferencesEditor() {
   }
 
   const revision = JSON.stringify([
-    preferences.defaultCommuteDepartureTime, preferences.maxMonthlyCost, preferences.maxCommuteMinutes,
+    preferences.defaultCommuteDepartureTime, preferences.maxMonthlyCost, preferences.availableCash, preferences.maxCommuteMinutes,
     preferences.housingFundMonthlyCap, preferences.housingFundFullForPublicRental, preferences.iitDeductionTier, preferences.iitMarginalTaxRate,
     ...requirements.map(key => preferences[key]), preferences.commuteAggregationMode, preferences.primaryAnchorId,
   ]);
@@ -69,11 +75,18 @@ export function DecisionPreferencesEditor() {
     <section className="hf-panel min-w-0" aria-label={copy.title}>
       <h2 className="text-xl font-semibold">{copy.title}</h2>
       <p className="hf-muted mt-1 text-sm">{copy.description}</p>
+      {loaded && <p data-private="" className="hf-muted mt-2 text-sm" data-safety-coverage="">{coverage}</p>}
       {loaded && <form key={revision} onSubmit={submit} onChange={() => setStatus("")} className="mt-4 grid gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>{copy.maxMonthlyCost}
+          <span className="hf-covered">{discreetCopy.funds}</span>
+          <label data-private="">{copy.maxMonthlyCost}
             <input className="hf-field mt-1" name="maxMonthlyCost" type="number" min="0" step="any"
               defaultValue={preferences.maxMonthlyCost ?? ""} placeholder={copy.unlimited} />
+          </label>
+          <label data-private="">{aidCopy.reserve}
+            <input className="hf-field mt-1 min-h-11" name="availableCash" type="number" min="0" max="10000000" step="any"
+              defaultValue={preferences.availableCash ?? ""} />
+            <span className="hf-muted mt-1 block text-sm">{aidCopy.cashHint}</span>
           </label>
           <label>{copy.maxCommuteMinutes}
             <input className="hf-field mt-1" name="maxCommuteMinutes" type="number" min="0" step="1"
@@ -103,7 +116,7 @@ export function DecisionPreferencesEditor() {
             {locations.map(anchor => <option key={anchor.id} value={anchor.id}>{anchor.name}</option>)}
           </select>
         </label>
-        <details className="rounded-xl border p-3">
+        <details data-private="" className="rounded-xl border p-3">
           <summary className="min-h-11 cursor-pointer content-center font-semibold">{policy.title}</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <p className="hf-muted text-sm sm:col-span-2">{policy.note}</p>

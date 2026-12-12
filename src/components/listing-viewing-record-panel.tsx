@@ -1,4 +1,6 @@
 "use client";
+import { SoloSafetyChecklist } from "@/components/humanitarian-aid-panels";
+import { type SoloSafetyChecks } from "@/lib/viewing/china-safety";
 import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
 import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
 import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
@@ -89,6 +91,7 @@ export function ViewingContactFields({ value, onChange }: {
 export function ListingViewingRecordPanel({
   listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const [solo, setSolo] = useState<SoloSafetyChecks>({});
   const [air,setAir] = useState<FormaldehydeChecks>({});
   const [shared,setShared] = useState<SharedHousingChecks>({});
   const [contacts, setContacts] = useState(() => contactDraft(null));
@@ -108,6 +111,7 @@ export function ListingViewingRecordPanel({
   function hydrate() {
       const record = getListingViewingRecord(listingId);
 
+      setSolo(record?.soloSafetyChecks ?? {});
       setAir(record?.formaldehydeChecks ?? {}); setShared(record?.sharedHousingChecks ?? {});
       setContacts(contactDraft(record));
       setInspectionChecks(record?.inspectionChecks ?? {});
@@ -135,7 +139,7 @@ export function ListingViewingRecordPanel({
     try {
       const previous = getListingViewingRecord(listingId);
       updateViewingState({ id: listingId, status }, status, {
-        ...contacts, inspectionChecks, formaldehydeChecks: air, sharedHousingChecks: shared,
+        ...contacts, inspectionChecks, soloSafetyChecks: solo, formaldehydeChecks: air, sharedHousingChecks: shared,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -243,6 +247,7 @@ export function ListingViewingRecordPanel({
           />
         </label>
 
+        <SoloSafetyChecklist value={solo} onChange={value => { setSolo(value); editor.markDirty(); setSavedMessage(""); }} />
         <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
             <SharedHousingCard defaultOpen={findClientListingById(listingId)?.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
             <AntiDepositPressureCard />

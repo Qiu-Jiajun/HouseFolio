@@ -1,5 +1,11 @@
 "use client";
 
+import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
+import { getAllClientListings } from "@/lib/local-store/listing-lookup";
+import { CashCushion } from "./humanitarian-aid-panels";
+import { getUserPreferences } from "@/lib/local-store/user-preferences";
+import { useDiscreetMode } from "@/lib/local-store/discreet-mode";
+import { aidCopy, discreetCopy } from "@/content/zh-cn";
 import { ListingCardCoverPhoto } from "./listing-card-cover-photo";
 import { KeyTag } from "@/components/ui/key-tag";
 import type { ListingTag } from "@/lib/keytag/tag-numbers";
@@ -228,6 +234,9 @@ function formatTravelModeForCompare(mode: string) {
 }
 
 export function CompareTable({ models, tags, research }: CompareTableProps) {
+  const discreet = useDiscreetMode();
+  const preferences = getUserPreferences();
+  const { availableCash } = preferences;
   const [budget, setBudget] = useState("");
   const [differencesOnly, setDifferencesOnly] = useState(false);
   const [baselineId, setBaselineId] = useState("");
@@ -267,6 +276,22 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
     { label: decisionLabels.rules, value: m => m.vetoReasons, render: m =>
       <span className="font-medium text-red-800">{m.vetoReasons?.join(" · ") || "—"}</span> },
   );
+  if (availableCash !== undefined) {
+    // The comparison model omits net cost when no policy offsets apply.
+    // Use the same full calculation as the detail panel in that case too.
+    const listings = getAllClientListings();
+    const netCosts = new Map(visibleModels.map(model => {
+      const listing = listings.find(item => item.id === model.listingId);
+      return [model.listingId, model.netOutOfPocketMonthly ??
+        (listing && calculateChinaNetCost(listing, preferences)?.netOutOfPocketMonthly)];
+    }));
+    costRows.splice(3, 0, {
+      label: aidCopy.cushion,
+      value: m => [m.fullInitialCashflow ?? m.initialCashflow, netCosts.get(m.listingId)],
+      render: m => <CashCushion compact availableCash={availableCash}
+        initialCashflow={m.fullInitialCashflow ?? m.initialCashflow} monthlyNetCost={netCosts.get(m.listingId)} />,
+    });
+  }
   addRow(evidenceCopy.title, m => research.get(m.listingId)?.progress);
   addRow(aiSurfaceCopy.priority.P0, m => aiSurfaceCopy.items(research.get(m.listingId)?.highCount ?? 0));
   if (visibleModels.some(m => research.get(m.listingId)?.aiCount)) {
@@ -315,6 +340,8 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
       [r.anchorName, formatTravelModeForCompare(r.mode), r.durationMinutes + zhCN.common.minute, transitDetailText(r)].filter(Boolean).join(" · ")).join(" / ");
     return {...group, rows: [...group.rows, {label: rc2Copy.transit, value: details, render: (m: ComparisonInput) => renderText(details(m))}]};
   })];
+  const privateRows = new Set<string>([aidCopy.cushion, decisionLabels.rules, aiSurfaceCopy.priority.P0,
+    aiPatchCopy.external, finance.verification, rc2Copy.budgetDiff, inspectionCopy.title, rc2Copy.visit]);
   function isDifferent(row: CompareTableRow) {
     const values = visibleModels.map((model) =>
       JSON.stringify(row.value(model)),
@@ -328,7 +355,8 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
         <select className="hf-field mt-1 min-h-11 max-w-full" value={baseline.listingId} onChange={e => setBaselineId(e.target.value)}>
           {visibleModels.map(m => <option key={m.listingId} value={m.listingId}>{tags.has(m.listingId) && "#" + tags.get(m.listingId)!.label + " "}{m.title}</option>)}
         </select></label>
-      <label className="block max-w-xs text-sm">{rc2Copy.budget}
+      <span className="hf-covered">{discreetCopy.funds}</span>
+      <label data-private="" className="block max-w-xs text-sm">{rc2Copy.budget}
         <input className="hf-field mt-1 min-h-11" type="number" min="0" inputMode="decimal" value={budget} onChange={e => setBudget(e.target.value)} />
       </label></div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -435,9 +463,9 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
             </tr>
           </thead>
           <tbody>
-            {groups.map((group) => {
+            {groups.filter(group => !discreet || group.title !== compareTableCopy.groups.risk).map((group) => {
               const rows = group.rows.filter(
-                (row) => !differencesOnly || isDifferent(row),
+                (row) => !(discreet && privateRows.has(row.label)) && (!differencesOnly || isDifferent(row)),
               );
               return (
                 <Fragment key={group.title}>

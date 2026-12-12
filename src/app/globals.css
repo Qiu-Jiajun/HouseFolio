@@ -1014,3 +1014,26 @@ html[data-discreet="true"] .hf-covered {
 @media (max-width: 365px) {
   .kt-bar .kt-brand { font-size: 0; min-width: 44px; gap: 0; justify-content: center; }
 }
+
+.hf-reserve, .hf-aid { margin-top: 1rem; min-width: 0; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere; }
+.hf-reserve { display: grid; gap: .35rem; color: #354b3d; background: #edf2e8; padding: 1rem; border-radius: 16px; font-variant-numeric: tabular-nums; }
+.hf-reserve:is([data-level="tight"],[data-level="danger"]) { background: #fff3dc; color: #714716; }
+.hf-reserve.compact { padding: .7rem; margin-top: 0; text-align: left; white-space: normal; }
+.hf-reserve strong { font-size: 1.2em; }
+.hf-reserve h3, .hf-aid h3, .hf-aid summary { font-weight: 650; font-size: 16px; }
+.hf-aid summary { min-height: 48px; padding-block: 11px; cursor: pointer; }
+.hf-aid details { border-top: 1px solid var(--line); }
+.hf-aid details[open] { padding-bottom: 1rem; }
+.hf-aid textarea { font-size: 16px; line-height: 1.65; }
+.hf-solo fieldset { min-width: 0; }
+.hf-solo legend { font-weight: 500; }
+.hf-solo fieldset > div { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 6px; margin-top: 6px; }
+.hf-solo button { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; font-size: 14px; }
+.hf-solo button[aria-pressed="true"] { color: #fff; background: #435841; border-color: #435841; font-weight: 600; }
+
+/* The map filter and import preview can also reveal the renter's limits. */
+html[data-discreet="true"] .hf-map-filters label:has(> input[type="number"]),
+html[data-discreet="true"] .hf-batch-alerts strong:not(:first-child),
+html[data-discreet="true"] .hf-batch-row:not([data-match="suspected_duplicate"]) .hf-batch-alerts strong {
+  display: none !important;
+}
