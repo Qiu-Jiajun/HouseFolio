@@ -57,6 +57,8 @@ type ForbiddenComparisonModelKeys =
   | "unitNumber";
 
 type AllowedComparisonModelKeys =
+  | "netOutOfPocketMonthly" | "fullInitialCashflow" | "formaldehydeRisk" | "registrationSupport"
+  | "commuteWalkingMeters" | "monthlyTransitFare" | "allInMonthlyCost"
   | "inspectionSummary"
   | "vetoReasons" | "anchorSummary" | "commuteBasis"
   | "effectiveMonthlyCost" | "initialCashflow" | "rentPerSqm" | "conditions" | "overallRating" | "postVisitImpression"
@@ -67,6 +69,7 @@ type AllowedComparisonModelKeys =
   | "layout"
   | "district"
   | "areaLabel"
+  | "localAddressHint"
   | "status"
   | "sourcePlatform"
   | "sourceUrl"

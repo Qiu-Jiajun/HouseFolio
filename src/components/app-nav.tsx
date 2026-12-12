@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CommandPalette } from "@/components/command-palette";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { shellCopy as copy, uiCopy } from "@/content/zh-cn";
+import { shellCopy as copy, uiCopy, mapPivotCopy } from "@/content/zh-cn";
 
 const routes: { href: string; label: string; icon: IconName }[] = [
   { href: "/portfolio", label: copy.portfolio, icon: "portfolio" },
@@ -31,7 +31,8 @@ export function AppNav() {
   const current = (href: string) => (path === href || path.startsWith(href + "/")) ? "page" : undefined;
   const dockLink = (route: typeof routes[number]) => <Link key={route.href} href={route.href} aria-current={current(route.href)}><Icon name={route.icon} />{route.label}</Link>;
   return <>
-    <header className="kt-bar"><div className="kt-bar-inner">
+    <header className={"kt-bar" + (path === "/rent-map" ? " kt-map-bar" : "")}><div className="kt-bar-inner">
+      {path === "/rent-map" && <Link className="hf-map-back" href="/portfolio">{mapPivotCopy.back}</Link>}
       <Link className="kt-brand" href="/" aria-label={uiCopy.homeLink} aria-current={current("/")}>
         <Image src="/brand/keytag.svg" width={30} height={36} alt="" />HouseFolio
       </Link>
@@ -45,11 +46,11 @@ export function AppNav() {
         <Link href="/portfolio/new" className="kt-add hf-button hf-button-primary"><Icon name="plus" />{copy.add}</Link>
       </div>
     </div></header>
-    <nav aria-label={copy.nav} className="kt-dock">
+    {path !== "/rent-map" && <nav aria-label={copy.nav} className="kt-dock">
       {routes.slice(0, 2).map(dockLink)}
       <Link className="kt-dock-add" href="/portfolio/new" aria-label={copy.add}><Icon name="plus" /></Link>
       {routes.slice(2).map(dockLink)}
-    </nav>
+    </nav>}
     {open && <CommandPalette onClose={() => setOpen(false)} />}
   </>;
 }

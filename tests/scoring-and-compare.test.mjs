@@ -31,11 +31,39 @@ test("绝对量纲、真实成本、缺项与覆盖率",()=>{
   assert.equal(toAi(score({lifeCircleScore:0})).scoreSummary.lifeCircle,0);
 });
 test("比较事实追溯到字段，AI 请求匿名且不含看后原文",()=>{
-  const models=buildComparisonInputs([{listing:item,viewing:{overallRating:4,postVisitImpression:"私密印象"}},{listing:{...item,id:"b",rent:7500,utilityType:"commercial",area:15,commuteMinutes:65}}]);
+  const models=buildComparisonInputs([{listing:item,viewing:{overallRating:4,postVisitImpression:"私密印象"}},{listing:{...item,id:"b",rent:7500,utilityType:"commercial",area:15,commuteMinutes:65}, preferences:{maxMonthlyCost:7000}}]);
   assert.ok(models[0].strengths.length && models[1].weaknesses.length && models[1].neutralFacts.length);
   for (const flag of ["highRent","lowArea","longCommute","commercialUtilities"]) assert.ok(models[1].riskFlags.includes(flag));
   assert.equal(models[0].overallRating,4);
   const input=buildCompareExplanationInput(models);
   assert.deepEqual(input.listings.map(x=>x.displayTitle),["房源 A","房源 B"]);
   assert.doesNotMatch(JSON.stringify(input),/机密标题|私密印象/);
+});
+
+test("同区位置线索仅供本地判异，AI 载荷只保留填写状态", () => {
+  const addresses = ["望京西园", "双井富力城"];
+  const models = buildComparisonInputs(addresses.map((name, i) => ({
+    listing: { ...item, id: String(i), district: "朝阳区", addressHint: " " + name + " " },
+  })));
+  assert.deepEqual(models.map(m => m.localAddressHint), addresses);
+  assert.ok(models.every(m => m.areaLabel === "已填写地址线索"));
+  const input = buildCompareExplanationInput(models);
+  assert.ok(input.listings.every(m => m.areaLabel === "已填写地址线索"));
+  assert.doesNotMatch(JSON.stringify(input), /localAddressHint|望京西园|双井富力城/);
+  const [blank] = buildComparisonInputs([{ listing: { ...item, addressHint: "  " } }]);
+  assert.equal(blank.localAddressHint, undefined);
+  assert.ok(blank.missingFields.includes("areaLabel") && blank.riskFlags.includes("missingLocation"));
+});
+
+test("月成本与通勤标签使用个人上限，等于上限时不触发", () => {
+  const flags = (preferences, commuteMinutes = 45, fees = 0) => buildComparisonInputs([{
+    listing: { ...item, rent: 7500, commuteMinutes, serviceFeeMonthly: fees }, preferences,
+  }])[0].riskFlags;
+  for (const prefs of [{ maxMonthlyCost: 10000 }, { maxMonthlyCost: 7500 }, {}]) {
+    assert.ok(!flags(prefs).includes("highRent"));
+  }
+  assert.ok(flags({ maxMonthlyCost: 7500 }, 45, 50).includes("highRent"));
+  assert.ok(flags({ maxCommuteMinutes: 40 }).includes("longCommute"));
+  assert.ok(!flags({ maxCommuteMinutes: 70 }, 65).includes("longCommute"));
+  assert.ok(flags({}, 60).includes("longCommute"));
 });

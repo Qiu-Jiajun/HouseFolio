@@ -1,59 +1,70 @@
 import { getCityConfig } from "@/lib/lbs/city-config";
 import { loadAmapJsApi, type AmapMap, type AmapJsApi, type AmapPolygonPath } from "@/lib/lbs/amap-js-api-loader";
 import type { MapLocationRef } from "@/types/map-location";
-import type { RentGrid, RentPoint } from "@/types/rent-map";
-import { rentColor } from "./statistics";
+import type { LbsCoordinate } from "@/lib/lbs/provider";
+import type { ListingTag } from "@/lib/keytag/tag-numbers";
+import type { IntersectionStatus } from "./commute-intersection";
+import { MAP_MARKER_ZINDEX as layers } from "./commute-hydration";
+import { mapPivotCopy as copy } from "@/content/zh-cn";
 
+export type MapPin = { id: string; title: string; location: LbsCoordinate; tag: ListingTag; status: IntersectionStatus };
+export type RentMapRenderState = {
+  points: MapPin[]; anchorA?: MapLocationRef; anchorB?: MapLocationRef; midpoint?: LbsCoordinate;
+  rangeA?: AmapPolygonPath[]; rangeB?: AmapPolygonPath[]; selectedId?: string;
+};
 export type RentMapView = {
-  render(points: RentPoint[], grids: RentGrid[], work?: MapLocationRef,
-    range?: AmapPolygonPath[]): void;
+  render(state: RentMapRenderState): void;
+  setInteractive(on: boolean): void;
+  focusLocation(location: LbsCoordinate): void;
+  fitAll(bottomPaddingPx?: number): void;
   destroy(): void;
 };
+
 export async function createRentMapView(container: HTMLDivElement,
-  onPoint: (point: RentPoint) => void, onGrid: (grid: RentGrid) => void, city?: string): Promise<RentMapView> {
+  onPoint: (id: string) => void, onMidpoint: () => void, city?: string): Promise<RentMapView> {
   const api = await loadAmapJsApi();
   const map: AmapMap = new api.Map(container, { center: getCityConfig(city).center, zoom: 11, resizeEnable: true });
   const observer = new ResizeObserver(() => map.resize());
   observer.observe(container);
-  let fitted = false;
-  let previousWork = "";
-  let hadPoints = false;
-  let previousRange: AmapPolygonPath[] | undefined;
+
+  function marker(location: LbsCoordinate, text: string, title: string, className: string, zIndex: number, activate?: () => void, color?: number) {
+    const label = document.createElement(activate ? "button" : "span");
+    label.className = "hf-map-pin " + className;
+    label.textContent = text;
+    if (color) label.style.backgroundColor = "var(--tag-" + color + ")";
+    if (activate) {
+      label.setAttribute("type", "button");
+      label.setAttribute("aria-label", title);
+      label.addEventListener("click", activate);
+    }
+    map.add(new api.Marker({ position: [location.longitude, location.latitude], content: label, title, anchor: "center", zIndex }));
+  }
   return {
-    render(points, grids, work, range = []) {
+    render(state) {
       map.clearMap();
-      const located = points.filter((point) => point.locationRef);
-      const values = located.map((point) => point.rent);
-      const bounds: [number, number] = [Math.min(...values), Math.max(...values)];
-      for (const cell of grids) {
-        const polygon = new api.Polygon({ path: cell.path, fillColor: rentColor(cell.median, bounds),
-          fillOpacity: 0.38, strokeColor: "#fffaf2", strokeWeight: 1 });
-        polygon.on("click", () => onGrid(cell)); map.add(polygon);
+      for (const [range, color] of [[state.rangeA, "#4569a0"], [state.rangeB, "#ae5d2c"]] as const) {
+        for (const path of range ?? []) map.add(new api.Polygon({ path, fillColor: color, fillOpacity: 0.12, strokeColor: color, strokeWeight: 2 }));
       }
-      for (const point of located) {
-        const location = point.locationRef!;
-        const label = document.createElement("button");
-        label.type = "button"; label.className = "hf-rent-marker";
-        label.textContent = "¥" + point.rent.toLocaleString();
-        label.style.borderColor = rentColor(point.rent, bounds);
-        label.setAttribute("aria-label", point.title + "，月租" + point.rent + "元");
-        label.addEventListener("click", (event) => { event.stopPropagation(); onPoint(point); });
-        const marker = new api.Marker({ position: [location.longitude, location.latitude],
-          content: label, title: point.title, anchor: "bottom-center" });
-        marker.on("click", () => onPoint(point)); map.add(marker);
+      const selected = state.points.find(point => point.id === state.selectedId);
+      function listingMarker(point: MapPin) {
+        const label = "#" + point.tag.label;
+        const layer = point === selected ? layers.selected : point.status === "intersection" ? layers.intersection : layers.listing;
+        marker(point.location, label, [label, point.title, copy.statuses[point.status]].join(" · "),
+          point.status + (point === selected ? " selected" : ""), layer, () => onPoint(point.id), point.tag.color);
       }
-      if (work) {
-        const label = document.createElement("span"); label.className = "hf-work-marker"; label.textContent = "工作地点";
-        map.add(new api.Marker({ position: [work.longitude, work.latitude], content: label, anchor: "bottom-center" }));
-      }
-      for (const path of range) map.add(new api.Polygon({ path, fillColor: "#4e6894",
-        fillOpacity: 0.08, strokeColor: "#4e6894", strokeWeight: 2, strokeStyle: "dashed" }));
-      const workKey = work ? work.longitude + "," + work.latitude : "";
-      if ((!fitted || workKey !== previousWork || (!hadPoints && located.length > 0) ||
-        (range.length > 0 && range !== previousRange)) && (located.length || work)) { map.setFitView(); fitted = true; }
-      previousWork = workKey;
-      hadPoints = located.length > 0;
-      previousRange = range;
+      for (const point of state.points) if (point !== selected) listingMarker(point);
+      if (selected) listingMarker(selected);
+      if (state.midpoint) marker(state.midpoint, copy.midpoint, copy.midpoint, "midpoint", layers.midpoint, onMidpoint);
+      if (state.anchorA) marker(state.anchorA, "A", copy.anchorA, "anchor-a", layers.anchor);
+      if (state.anchorB) marker(state.anchorB, "B", copy.anchorB, "anchor-b", layers.anchor);
+    },
+    setInteractive(on) {
+      map.setStatus?.({ dragEnable: on, zoomEnable: on, touchZoom: on, doubleClickZoom: on, keyboardEnable: on });
+      container.inert = !on;
+    },
+    focusLocation(location) { map.setCenter([location.longitude, location.latitude]); },
+    fitAll(bottomPaddingPx = 0) {
+      map.setFitView(null, window.matchMedia("(prefers-reduced-motion: reduce)").matches, [48, 24, bottomPaddingPx + 16, 24]);
     },
     destroy() { observer.disconnect(); map.destroy(); },
   };

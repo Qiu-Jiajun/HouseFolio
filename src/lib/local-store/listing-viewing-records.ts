@@ -1,3 +1,4 @@
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { notifyListingChange } from "./change-events";
 import type { ListingViewingRecord } from "@/types/listing-viewing-record";
@@ -33,6 +34,17 @@ function normalizeOptionalString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
+export const contactLimits = { contactName: 60, contactChannel: 80, verbalPromises: 500 } as const;
+function contactText(value: unknown, limit: number) {
+  return typeof value === "string" ? value.trim().slice(0, limit) || undefined : undefined;
+}
+
+export function extractTelHref(channel?: string): string | null {
+  const match = channel?.trim().match(/^(?:\+)?[\d][\d\s-]*\d$/);
+  const digits = match?.[0].replace(/[\s-]/g, "");
+  return digits && /^\+?\d{7,15}$/.test(digits) ? "tel:" + digits : null;
+}
+
 function normalizeListingViewingRecord(
   value: unknown,
 ): ListingViewingRecord | null {
@@ -48,6 +60,11 @@ function normalizeListingViewingRecord(
 
   return {
     listingId,
+    contactName: contactText(value.contactName, contactLimits.contactName),
+    contactChannel: contactText(value.contactChannel, contactLimits.contactChannel),
+    verbalPromises: contactText(value.verbalPromises, contactLimits.verbalPromises),
+    formaldehydeChecks: normalizeFormaldehydeChecks(value.formaldehydeChecks),
+    sharedHousingChecks: normalizeSharedHousingChecks(value.sharedHousingChecks),
     inspectionChecks: normalizeInspectionChecks(value.inspectionChecks),
     expectedRating: normalizeRating(value.expectedRating),
     overallRating: normalizeRating(value.overallRating),
@@ -136,11 +153,25 @@ function mergeListingViewingRecord(
     updatedAt: new Date().toISOString(),
   };
 
+  if ("formaldehydeChecks" in nextRecord) {
+    mergedRecord.formaldehydeChecks = nextRecord.formaldehydeChecks && normalizeFormaldehydeChecks({
+      ...existingRecord?.formaldehydeChecks, ...nextRecord.formaldehydeChecks,
+    });
+  }
+  if ("sharedHousingChecks" in nextRecord) {
+    mergedRecord.sharedHousingChecks = nextRecord.sharedHousingChecks && normalizeSharedHousingChecks({
+      ...existingRecord?.sharedHousingChecks, ...nextRecord.sharedHousingChecks,
+    });
+  }
   if (nextRecord.inspectionChecks) {
     mergedRecord.inspectionChecks = normalizeInspectionChecks({
       ...existingRecord?.inspectionChecks,
       ...normalizeInspectionChecks(nextRecord.inspectionChecks),
     });
+  }
+
+  for (const field of Object.keys(contactLimits) as (keyof typeof contactLimits)[]) {
+    if (field in nextRecord) mergedRecord[field] = contactText(nextRecord[field], contactLimits[field]);
   }
 
   if ("expectedRating" in nextRecord) {

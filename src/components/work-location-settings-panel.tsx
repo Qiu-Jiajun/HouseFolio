@@ -109,7 +109,7 @@ export function WorkLocationSettingsPanel() {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+    <section id="anchors" className="scroll-mt-20 rounded-2xl border border-slate-800 bg-slate-900 p-6">
       <div className="mb-6">
         <h2 className="text-2xl font-semibold text-white">
           {zhCN.workLocationSettingsPanel.title}
@@ -251,7 +251,7 @@ export function WorkLocationSettingsPanel() {
                   <button
                     type="button"
                     onClick={() => setLocationPendingDeletion(workLocation)}
-                    className="rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
+                    className="min-h-11 rounded-full border border-red-900 px-4 py-2 text-sm font-medium text-red-200 hover:bg-red-950"
                   >
                     {zhCN.workLocationSettingsPanel.cards.delete}
                   </button>

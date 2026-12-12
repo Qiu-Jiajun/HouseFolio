@@ -66,6 +66,7 @@ export function buildCompareExplanationListingInput(
     areaSqm: model.areaSqm,
     layout: model.layout,
     district: model.district,
+    // Only the presence label crosses the provider boundary.
     areaLabel: model.areaLabel,
     status: model.status,
 

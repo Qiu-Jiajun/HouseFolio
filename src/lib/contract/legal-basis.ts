@@ -118,7 +118,7 @@ export const contractLegalBasisEntries = [
     title: contractUpgradeCopy.legal.title, sourceName: contractUpgradeCopy.legal.source,
     sourceLevel: "national_regulation", jurisdiction: "national", articleRef: contractUpgradeCopy.legal.ref,
     shortSummary: contractUpgradeCopy.legal.summary, relevanceScope: ["lease_stability"],
-    relatedRiskIds: ["sublease_authority", "ownership_encumbrance", "rent_financing", "utility_markup", "exit_fees", "ancillary_fees", "brokerage_fees", "unilateral_increase", "sale_vacate", "assignment_limits", "supplementary_terms", "handover_inventory"],
+    relatedRiskIds: ["sublease_authority", "ownership_encumbrance", "rent_financing", "utility_markup", "exit_fees", "fee_splitting_trap", "ancillary_fees", "brokerage_fees", "unilateral_increase", "sale_vacate", "assignment_limits", "supplementary_terms", "handover_inventory"],
     versionLabel: contractUpgradeCopy.legal.version, lastVerifiedAt: "2026-12-01",
     officialSourceHint: contractUpgradeCopy.legal.hint + contractUpgradeCopy.legal.localExample, userFacingCaveat: contractUpgradeCopy.legal.caveat,
   },

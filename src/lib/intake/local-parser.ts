@@ -81,11 +81,11 @@ function rentalConditions(text: string): ListingRentalFields {
 }
 
 function monthlyRent(text: string) {
-  const cleaned = text.replace(feeAmounts, " ").replace(/(?:押金|中介费)\s*[:：]?\s*[￥¥]?\s*\d+(?:\.\d+)?(?:[kK千](?:\d+)?)?(?:元|块)?|202\d年|\d+(?:号线|楼|层|公里|km|米|m\b)/gi, " ");
+  const cleaned = text.replace(/(?<=\d),(?=\d{3}(?!\d))/g, "").replace(feeAmounts, " ").replace(/(?:押金|中介费)\s*[:：]?\s*[￥¥]?\s*\d+(?:\.\d+)?(?:[kK千](?:\d+)?)?(?:元|块)?|202\d年|\d+(?:号线|楼|层|公里|km|米|m\b)/gi, " ");
   for (const pattern of [
-    /(?:月租(?:金)?|租金|房租|价格)\s*[:：]?\s*[￥¥]?\s*(\d+(?:\.\d+)?(?:[k千]\d*)?)/ig,
+    /(?:月租(?:金)?|租金|房租|价格|月付)\s*[:：]?\s*[￥¥]?\s*(\d+(?:\.\d+)?(?:[k千]\d*)?)/ig,
     /(?:[￥¥]\s*)(\d+(?:\.\d+)?(?:[k千]\d*)?)/ig,
-    /(\d+(?:\.\d+)?(?:[k千]\d*)?)\s*(?:元\s*\/?\s*月|\/月|元|押[一二三\d]付)/ig,
+    /(\d+(?:\.\d+)?(?:[k千]\d*)?)\s*(?:元\s*\/?\s*月|每月|\/月|元|押[一二三\d]付)/ig,
     /(\d+(?:\.\d+)?[k千]\d*)/ig,
   ]) for (const match of cleaned.matchAll(pattern)) {
     const [base, tail] = match[1].toLowerCase().split(/[k千]/);
@@ -94,9 +94,10 @@ function monthlyRent(text: string) {
   }
 }
 function community(text: string, district?: string) {
-  const cleaned = text.replace(/房东直租|随时看房|民水民电|精装急租|整租|合租|位于|小区名[称]?[:：]?|小区[:：]/g, " ")
+  const noise = /急租|南北通透|精装修|近地铁|电梯房|步梯|单身公寓|豆瓣租房|闲鱼转租/g;
+  const cleaned = text.replace(noise, " ").replace(/房东直租|随时看房|民水民电|精装急租|整租|合租|位于|小区名[称]?[:：]?|小区[:：]/g, " ")
     .replace(district ?? "\0", " ").replace(cityNames, " ");
-  const header = text.match(/【(?:整租|合租)[·•・]\s*([^\s·【】|，,]+)/)?.[1];
+  const header = text.replace(noise, " ").match(/【(?:整租|合租)[·•・]\s*([^\s·【】|，,]+)/)?.[1];
   const named = cleaned.match(/[\u4e00-\u9fffA-Za-z0-9]{1,16}(?:小区|家园|嘉园|花园|新城|西园|东园|南园|北园|公寓|大厦|广场|公馆|华府|新村|号院|苑|轩|湾|城|里|府)(?:[一二三四五\d]期)?/);
   const fallback = cleaned.match(/[\u4e00-\u9fff]{2,9}(?:地铁站|商圈)/);
   const value = (header ?? named?.[0] ?? fallback?.[0])?.replace(/^(?:小区|区域|近地铁|近|位于)[:：]?/, "").trim();
@@ -124,7 +125,7 @@ export function parseListingTextLocal(rawText: string, cityCode?: string): Local
   const layout = text.replace(/[一二两三四五零]/g, n => digits[n]).match(/([1-9])(?:室|居)(?:室)?(?:\s*(\d)厅)?/);
   if (room && draft.rentalType === "shared") { draft.layout = "单间"; draft.extraHighlights = [room[0]]; }
   else if (layout) draft.layout = layout[1] + "室" + (layout[2] ?? "1") + "厅";
-  else if (/开间|studio/i.test(text)) draft.layout = "开间";
+  else if (/开间|单身公寓|studio/i.test(text)) draft.layout = "开间";
   else if (/loft/i.test(text)) draft.layout = "Loft";
   draft.district = districtFromText(text, cityCode);
   draft.communityQuery = community(text, draft.district);

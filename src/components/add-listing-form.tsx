@@ -3,6 +3,8 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { tagLabel } from "@/lib/keytag/tag-numbers";
 import { useToast } from "@/components/ui/toast";
+import { buildSameCommunityCloneDraft } from "@/lib/intake/clone-listing";
+import { quickDraftCopy } from "@/content/zh-cn";
 import { QuickPasteIntakePanel } from "./quick-paste-intake-panel";
 import { quickPasteIntakeCopy as copy, intakeTagToast } from "@/content/zh-cn";
 import { cacheOrStartCommute, type IntakePreview } from "@/lib/lbs/auto-commute";
@@ -180,6 +182,8 @@ const customLayoutChoice = "custom";
 
 type AddListingFormProps = {
   initial?: Listing;
+  cloneFromId?: string;
+  initialSharedText?: string;
   compact?: boolean;
   onSaved?: () => void;
   onCancel?: () => void;
@@ -190,12 +194,12 @@ export function AddListingForm(props: AddListingFormProps) {
   const [notice,setNotice] = useState("");
   return <>
     {notice && <p role="status" className="mb-3 rounded-xl border p-3">{notice}</p>}
-    <ListingFormFields key={iteration} {...props} focusOnMount={iteration>0}
+    <ListingFormFields key={iteration} {...props} cloneFromId={iteration ? undefined : props.cloneFromId} initialSharedText={iteration ? undefined : props.initialSharedText} focusOnMount={iteration>0}
       onContinue={message=>{setNotice(message);setIteration(i=>i+1);}} />
   </>;
 }
 
-function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, onContinue }: AddListingFormProps & {
+function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, onCancel, compact, focusOnMount, onContinue }: AddListingFormProps & {
   focusOnMount:boolean; onContinue:(message:string)=>void;
 }) {
   const router = useRouter();
@@ -256,6 +260,18 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
     if (accepts("district")) setDistrict(draft.district ?? "");
     if (accepts("addressHint")) { setAddressTyped(false); setAddressHint(draft.addressHint ?? ""); setPickedLocation(undefined); }
   },[applyLayout]);
+  const [cloneName,setCloneName] = useState("");
+  useEffect(() => {
+    if (initial || !cloneFromId) return;
+    const source = loadLocalListings().find(l=>l.id === cloneFromId);
+    if (!source) return;
+    const timer = window.setTimeout(() => {
+      applyDraft(buildSameCommunityCloneDraft(source), true);
+      setPickedLocation(source.locationRef);
+      setCloneName(source.addressHint || source.district);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initial, cloneFromId, applyDraft]);
   const applyPlace = useCallback((place:ResolvedPoiCandidate, manual = false)=>{
     if (!manual && (dirtyFieldsRef.current.has("addressHint") || dirtyFieldsRef.current.has("district"))) return false;
     if (manual) {
@@ -341,6 +357,8 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       if (!invalidTerms.includes(key) && !input?.validity.badInput) continue;
       if (key === "moveInDate") errors[key] = termCopy.invalidDate;
       else if (key === "floorInfo") errors[key] = termCopy.invalidFloor;
+      else if (key === "leaseMonths") errors[key] = termCopy.invalidLease;
+      else if (key === "freeRentDays") errors[key] = termCopy.invalidFree;
       else errors[key] = key === "agencyFeeMonths" ? termCopy.invalidAgencyFee : termCopy.invalidFee;
     }
     setFieldErrors(errors);
@@ -420,7 +438,8 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
       }}
       className="hf-panel"
     >
-      {!initial && <QuickPasteIntakePanel compact={compact} focusOnMount={focusOnMount} onDraft={applyDraft} onPlace={applyPlace}
+      {cloneName && <p className="mb-3 hf-muted">{quickDraftCopy.cloned(cloneName)}</p>}
+      {!initial && <QuickPasteIntakePanel initialSharedText={initialSharedText} compact={compact} focusOnMount={focusOnMount} onDraft={applyDraft} onPlace={applyPlace}
         onPreview={capturePreview} onPending={setParsePending} addressHint={addressHint} district={district} locationRef={pickedLocation}
         openMap={hasAmapJsApiKey ? ()=>setIsLocationMapPickerOpen(true) : undefined} />}
       {!compact && <div className="mb-6">
@@ -737,7 +756,7 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
             const id = "listing-" + key;
             const error = fieldErrors[key];
             const controlProps = {
-              id, name: key, className: "hf-field mt-1", value: rentalTerms[key] ?? "",
+              id, name: key, className: "hf-field mt-1 min-h-11", value: rentalTerms[key] ?? "",
               "aria-invalid": Boolean(error), "aria-describedby": error ? id + "-error" : undefined,
             };
             return (
@@ -754,6 +773,8 @@ function ListingFormFields({ initial, onSaved, onCancel, compact, focusOnMount, 
                   <input {...controlProps}
                     type={key === "floorInfo" ? "text" : key === "moveInDate" ? "date" : "number"}
                     {...(key === "floorInfo" ? { maxLength: 40, placeholder: termCopy.floorPlaceholder }
+                      : key === "leaseMonths" ? { min: 1, max: 60, step: 1 }
+                      : key === "freeRentDays" ? { min: 0, max: 90, step: 1 }
                       : key === "moveInDate" ? {} : { min: 0, max: key === "agencyFeeMonths" ? 6 : undefined, step: "any" })}
                     onChange={event => {
                       const input = event.currentTarget;

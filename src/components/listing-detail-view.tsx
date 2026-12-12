@@ -1,25 +1,40 @@
 "use client";
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { getLeaseHandover } from "@/lib/local-store/lease-handovers";
+import { computeLeaseEndDate } from "@/lib/handover/lease-calendar";
+import { LeaseHandoverPanel } from "./lease-handover-panel";
 import { ListingDecisionSummary } from "./listing-decision-summary";
+import { BargainingSandbox } from "./bargaining-sandbox";
+import { getUserPreferences } from "@/lib/local-store/user-preferences";
+import { calculateChinaNetCost } from "@/lib/algorithm/china-finance";
+import { chinaFinanceCopy as finance, handoverCopy, localViewingCopy } from "@/content/zh-cn";
+import { getListingContractReview } from "@/lib/local-store/listing-contract-reviews";
+import { getListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
+import { isListingViewed } from "@/lib/local-store/viewing-state";
+import { getListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
+import { getListingPhotos } from "@/lib/storage/photos";
+import { KeyTag } from "@/components/ui/key-tag";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import Link from "next/link";
 
 import { useEffect, useState } from "react";
+import { QuickTempListingModal } from "./quick-temp-listing-modal";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AddListingForm } from "./add-listing-form";
 import { ListingContractChecklist } from "@/components/listing-contract-checklist";
 import { ListingNotesPanel } from "@/components/listing-notes-panel";
 import { ListingStatusPanel } from "@/components/listing-status-panel";
+import { PoiRadarPanel } from "./poi-radar-panel";
+import { radarCopy } from "@/content/zh-cn";
 import { ListingCommutePanel } from "@/components/listing-commute-panel";
 import { ListingPhotoPanel } from "@/components/listing-photo-panel";
 import { ListingViewingRecordPanel } from "@/components/listing-viewing-record-panel";
 import { detailDeleteCopy, getRentalTermTags, zhCN, uiCopy } from "@/content/zh-cn";
 import { calculateListingRealCost } from "@/lib/algorithm/cost";
-import type { ScoreBreakdown } from "@/lib/algorithm/score";
 import {
   findClientListingById,
-  findClientListingScoreById,
 } from "@/lib/local-store/listing-lookup";
 import { deleteListingCompletely } from "@/lib/local-store/listing-deletion";
 import type { Listing } from "@/types/listing";
@@ -43,6 +58,8 @@ function formatCreatedDate(value: string): string {
 function RentalCostPanel({ listing }: { listing: Listing }) {
   const copy = zhCN.rentalTerms;
   const cost = calculateListingRealCost(listing);
+  const preferences = getUserPreferences();
+  const deep = calculateChinaNetCost(listing, preferences);
   const terms = getRentalTermTags(listing, cost ? "conditions" : "all");
   const costFacts = cost?.costFlags.filter(flag =>
     flag === "high_upfront_cashflow" || flag === "sublease_verify_owner"
@@ -77,8 +94,29 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
           ))}
         </ul>
       )}
+      {deep && <>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-3" data-china-cost>
+          {[[finance.deep, deep.deepMonthlyCost], [finance.net, deep.netOutOfPocketMonthly], [finance.upfront, deep.fullInitialCashflow]].map(([label,value])=>
+            <div key={label} className="rounded-xl border p-3"><dt className="text-sm">{label}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{typeof value === "number" ? "¥"+value.toLocaleString("zh-CN") : copy.amountUnknown}</dd></div>)}
+        </dl>
+        <p className="mt-3 text-sm">{[finance.months(deep.leaseMonths), copy.fields.freeRentDays+" "+finance.days(deep.freeRentDays),
+          copy.fields.miscUpfrontFees+" ¥"+deep.miscUpfrontFees, listing.heatingType && copy.options.heatingType[listing.heatingType],
+          listing.registrationSupport && copy.options.registrationSupport[listing.registrationSupport]].filter(Boolean).join(" · ")}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+          {[[finance.utility,deep.scaledUtilityMonthly],[finance.heating,deep.selfHeatingMonthly],[finance.agency,deep.agencyFeeAmortizedMonthly],
+            [finance.discount,deep.freeRentMonthlyDiscount], ...(deep.hasPolicyOffsets ? [[finance.fund,deep.housingFundOffsetMonthly],[finance.tax,deep.iitTaxSavingMonthly]] : [])].map(([label,value])=>
+              <div key={label}><dt className="hf-muted">{label}</dt><dd>{value} {finance.perMonth}</dd></div>)}
+        </dl>
+        <p className="hf-muted mt-3 text-sm">{finance.note} {finance.cashNote}</p>
+        {!deep.hasPolicyOffsets && <Link href="/settings#search" className="hf-button min-h-11 mt-2">{finance.setup}</Link>}
+        {deep.policyFlags.length > 0 && <ul className="mt-3 grid gap-2">{deep.policyFlags.map(flag=><li key={flag}
+          className={flag==="public_rental_full_fund" ? "rounded-xl bg-emerald-50 p-3 text-emerald-900" : "border-l-2 border-amber-600 pl-3 text-sm"}>
+          {flag==="public_rental_full_fund" && <strong>{finance.fullFund} · </strong>}{finance.flags[flag]}</li>)}</ul>}
+        <BargainingSandbox key={listing.id} listing={listing} preferences={preferences}/>
+      </>}
       {cost ? (
-        <>
+        <details className="mt-4"><summary className="min-h-11 content-center cursor-pointer">{finance.basic}</summary>
           <dl className="mt-4 grid gap-4 rounded-xl bg-[#eef1e4] p-4 sm:grid-cols-2">
             <div>
               <dt className="text-sm text-[#50583e]">{copy.costLabels.effectiveMonthlyCost}</dt>
@@ -128,7 +166,7 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
               {costFacts.map(flag => <li key={flag}>{copy.flagLabels[flag]}</li>)}
             </ul>
           )}
-        </>
+        </details>
       ) : (
         <p className="hf-muted mt-3 text-sm">{copy.missingRent}</p>
       )}
@@ -136,112 +174,28 @@ function RentalCostPanel({ listing }: { listing: Listing }) {
   );
 }
 
-function ScoreRow({
-  label,
-  score,
-  weight,
-}: {
-  label: string;
-  score: number;
-  weight: string;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-slate-200">{label}</p>
-        <p className="text-base font-semibold text-white">{score.toFixed(1)}</p>
-      </div>
-
-      <div
-        className="h-2.5 overflow-hidden rounded-full bg-slate-800"
-        role="progressbar"
-        aria-valuenow={Math.round(Math.max(0, Math.min(10, score)) * 10)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={label}
-      >
-        <div
-          className="h-full rounded-full bg-[#727a3f]"
-          style={{ width: `${Math.max(0, Math.min(100, score * 10))}%` }}
-        />
-      </div>
-
-      <p className="mt-2 text-xs text-slate-500">
-        {zhCN.listingDetailView.l2.defaultWeight}: {weight}
-      </p>
-    </div>
-  );
-}
-
-function ReferenceScorePanel({ score }: { score: ScoreBreakdown | undefined }) {
-  if (!score) {
-    return (
-      <div className="mt-5 rounded-xl bg-slate-950 p-4">
-        <p className="text-sm text-slate-500">
-          {zhCN.listingDetailView.l2.referenceScore}
-        </p>
-        <p className="mt-2 text-lg text-white">{zhCN.common.pending}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-5 space-y-5">
-      <div className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-        <p className="text-sm text-slate-400">
-          {zhCN.listingDetailView.l2.referenceScore}
-        </p>
-        <p className="mt-2 text-4xl font-semibold tracking-tight text-white">
-          {score.totalScore.toFixed(1)}
-        </p>
-        <p className="mt-3 text-sm leading-6 text-slate-400">
-          {score.explanation}
-        </p>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.rent}
-          score={score.rentScore}
-          weight={score.lifeCircleActive ? "25%" : "29.4%"}
-        />
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.area}
-          score={score.areaScore}
-          weight={score.lifeCircleActive ? "20%" : "23.5%"}
-        />
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.commute}
-          score={score.commuteScore}
-          weight={score.lifeCircleActive ? "25%" : "29.4%"}
-        />
-        {score.lifeCircleActive && <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.lifeCircle}
-          score={score.lifeCircleScore}
-          weight={score.lifeCircleActive ? "15%" : "17.6%"}
-        />}
-        <ScoreRow
-          label={zhCN.listingDetailView.l2.rows.subjective}
-          score={score.subjectiveScore}
-          weight={score.lifeCircleActive ? "15%" : "17.6%"}
-        />
-      </div>
-
-      <div className="rounded-xl border border-amber-800/80 bg-amber-950/50 p-5">
-        <p className="text-sm leading-6 text-amber-100">
-          {zhCN.listingDetailView.l2.disclaimer}
-        </p>
-      </div>
-    </div>
-  );
-}
+const detailTabs = ["overview", "viewing", "photos", "commute", "notes"] as const;
 
 export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const router = useRouter();
+  const [hash, setHash] = useState("");
+  const [photoCount, setPhotoCount] = useState(0);
+  const tab = detailTabs.find(id => "#detail-" + id === hash) ?? "overview";
+  useEffect(() => {
+    const sync = () => setHash(window.location.hash);
+    const timer = window.setTimeout(sync, 0);
+    window.addEventListener("hashchange", sync);
+    return () => { clearTimeout(timer); window.removeEventListener("hashchange", sync); };
+  }, [listingId]);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => { void getListingPhotos(listingId).then(photos => { if (active) setPhotoCount(photos.length); }).catch(() => {}); };
+    refresh();
+    const off = subscribeToListingChanges(refresh);
+    return () => { active = false; off(); };
+  }, [listingId]);
+
   const [listing, setListing] = useState<Listing | null>(null);
-  const [scoreBreakdown, setScoreBreakdown] = useState<
-    ScoreBreakdown | undefined
-  >(undefined);
   const [editing, setEditing] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -250,10 +204,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
   function refreshListingState(id: string) {
     const found = findClientListingById(id);
-    const score = findClientListingScoreById(id);
 
     setListing(found ?? null);
-    setScoreBreakdown(score);
   }
 
   useEffect(() => {
@@ -306,12 +258,13 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
     );
   }
 
+  const detailTag = listing && getListingTagMap().get(listing.id);
   if (!listing) {
     return (
       <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="text-2xl font-semibold text-white">
+        <h1 className="text-2xl font-semibold">
           {zhCN.listingDetailView.notFound.title}
-        </h2>
+        </h1>
         <p className="mt-3 text-sm leading-6 text-slate-400">
           {zhCN.listingDetailView.notFound.description}
         </p>
@@ -325,31 +278,25 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
     );
   }
 
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-      <section className="min-w-0 space-y-6">
-        <nav
-          aria-label={uiCopy.detailSections.overview}
-          className="hf-section-links"
-        >
-          {Object.entries(uiCopy.detailSections).map(([id, label]) => (
-            <a key={id} href={"#detail-" + id}>
-              {label}
-            </a>
-          ))}
-        </nav>
+  const cost = calculateListingRealCost(listing);
+  const handover = getLeaseHandover(listing.id);
+  const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
+    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!getListingContractReview(listing.id);
+  return <div className="min-w-0 space-y-4">
         <div id="detail-overview" className="hf-panel hf-detail-section">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="mb-2 text-sm text-slate-500">
-                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || "位置待补充"}
+                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || zhCN.common.pending}
               </p>
+              {detailTag && <KeyTag tag={detailTag} />}
               <h1 className="hf-title">{listing.title}</h1>
             </div>
 
-            <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">
-              {statusText[listing.status]}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">{statusText[listing.status]}</span>
+              {handover && <span className="hf-signed">{handoverCopy.badge} · {handover.leaseStartDate} — {computeLeaseEndDate(handover.leaseStartDate, handover.leaseMonths)}</span>}
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -358,7 +305,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
                 {zhCN.listingDetailView.summaryCards.monthlyRent}
               </p>
               <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.rent === undefined ? "待补充" : zhCN.common.currencyCny + listing.rent}
+                {listing.rent === undefined ? zhCN.common.pending : zhCN.common.currencyCny + listing.rent}
               </p>
             </div>
 
@@ -381,6 +328,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             </div>
           </div>
 
+          {cost && <p className="mt-3 font-medium">{zhCN.rentalTerms.realMonthlyApprox} ¥{cost.effectiveMonthlyCost.toLocaleString("zh-CN")}
+            {cost.initialCashflow !== undefined && <> · {zhCN.rentalTerms.upfrontApprox} ¥{cost.initialCashflow.toLocaleString("zh-CN")}</>}</p>}
           {listing.sourceUrl ? (
             <a
               href={listing.sourceUrl}
@@ -393,29 +342,8 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           ) : null}
         </div>
 
-      <ListingDecisionSummary listing={listing} />
-        <RentalCostPanel listing={listing} />
-        <ListingContractChecklist listingId={listing.id} />
 
-        <button
-          className="hf-button"
-          type="button"
-          aria-expanded={editing}
-          onClick={() => setEditing(!editing)}
-        >
-          {editing ? "收起编辑" : "编辑基础信息"}
-        </button>
-        {editing && (
-          <AddListingForm
-            initial={listing}
-            onCancel={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              refreshListingState(listing.id);
-            }}
-          />
-        )}
-        <ListingStatusPanel
+    <ListingStatusPanel
           listingId={listing.id}
           status={listing.status}
           onStatusChange={(nextStatus) =>
@@ -425,73 +353,46 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
             })
           }
         />
-
-        <div id="detail-notes" className="hf-detail-section">
-          <ListingNotesPanel
-            listingId={listing.id}
-            onRatingsSaved={() => {
+    <ListingDecisionSummary listing={listing} />
+    <div className="flex gap-2 flex-wrap">
+      <button className="hf-button min-h-11" type="button" aria-expanded={editing} onClick={() => {
+        window.location.hash = "detail-overview"; setEditing(!editing);
+      }}>{editing ? localViewingCopy.collapse : localViewingCopy.edit}</button>
+      <QuickTempListingModal sourceListing={listing} />
+      <Link className="hf-button min-h-11" href={"/portfolio?pick=" + encodeURIComponent(listing.id)}>{localViewingCopy.compare}</Link>
+    </div>
+    <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
+      {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
+        {localViewingCopy[id]}{id === "photos" && photoCount > 0 && <small> {photoCount}</small>}</a>)}
+    </nav>
+    <div hidden={tab !== "overview"} className="space-y-4">
+      {editing && (
+          <AddListingForm
+            initial={listing}
+            onCancel={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false);
               refreshListingState(listing.id);
             }}
           />
-        </div>
-
-        <div id="detail-viewing" className="hf-detail-section">
-          <ListingViewingRecordPanel listingId={listing.id} status={listing.status} />
-        </div>
-
-        <div id="detail-photos" className="hf-detail-section">
-          <ListingPhotoPanel
-            listingId={listing.id}
-            listingTitle={listing.title}
-          />
-        </div>
-
-        <div id="detail-commute" className="hf-detail-section">
-          <ListingCommutePanel
-            key={JSON.stringify([listing.id, listing.district, listing.addressHint, listing.locationRef])}
-            listingId={listing.id}
-            listingTitle={listing.title}
-            addressHint={listing.addressHint}
-            locationRef={listing.locationRef}
-            district={listing.district}
-            commuteMinutes={listing.commuteMinutes}
-            commuteSource={listing.commuteSource}
-            lifeCircleScore={listing.lifeCircleScore}
-          />
-        </div>
-
-        <div id="detail-score" className="hf-panel hf-detail-section">
-          <h2 className="text-2xl font-semibold text-white">
-            {zhCN.listingDetailView.l2.title}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            {zhCN.listingDetailView.l2.description}
-          </p>
-
-          <ReferenceScorePanel score={scoreBreakdown} />
-        </div>
+        )}
+      <LeaseHandoverPanel key={listing.id + (handover?.updatedAt ?? "")} listing={listing}
+        tagLabel={detailTag?.label} record={handover} active={tab === "overview"} />
+      <div id="detail-score"><RentalCostPanel listing={listing} /></div>
+      <details className="hf-panel" open={openChecklist}><summary className="min-h-11 cursor-pointer py-3 font-semibold">{localViewingCopy.checklist}</summary>
+        <ListingContractChecklist listingId={listing.id} /></details>
 
         <div className="hf-panel">
           <h2 className="text-xl font-semibold">{uiCopy.compareNext}</h2>
           <p className="hf-muted mt-2 text-sm leading-7">
             {uiCopy.compareNextBody}
           </p>
-          <Link href="/portfolio" className="hf-button mt-4">
+          <Link href={"/portfolio?pick=" + encodeURIComponent(listing.id)} className="hf-button mt-4">
             {uiCopy.compareNextAction}
           </Link>
         </div>
 
-        <details className="hf-panel">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{detailDeleteCopy.more}</summary>
-          <p className="hf-muted mb-3 text-sm">{zhCN.listingDetailView.dangerZone.description}</p>
-          <button type="button" className="hf-button hf-button-danger" disabled={isDeleting}
-            onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}>
-            {zhCN.listingDetailView.dangerZone.deleteButton}
-          </button>
-        </details>
-      </section>
-
-      <aside className="space-y-6 lg:sticky lg:top-6">
+      <aside className="grid gap-5 md:grid-cols-2">
         <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
           <h2 className="text-xl font-semibold text-white">
             {zhCN.listingDetailView.basicInfo.title}
@@ -545,6 +446,52 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
       </aside>
 
+        <details className="hf-panel">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{detailDeleteCopy.more}</summary>
+          <p className="hf-muted mb-3 text-sm">{zhCN.listingDetailView.dangerZone.description}</p>
+          <button type="button" className="hf-button hf-button-danger" disabled={isDeleting}
+            onClick={() => { setDeleteError(""); setDeleteDialogOpen(true); }}>
+            {zhCN.listingDetailView.dangerZone.deleteButton}
+          </button>
+        </details>
+
+    </div>
+        <div hidden={tab !== "notes"} id="detail-notes" className="hf-detail-section">
+          <ListingNotesPanel
+            listingId={listing.id}
+            onRatingsSaved={() => {
+              refreshListingState(listing.id);
+            }}
+          />
+        </div>
+
+        <div hidden={tab !== "viewing"} id="detail-viewing" className="hf-detail-section">
+          <ListingViewingRecordPanel listingId={listing.id} status={listing.status} />
+        </div>
+
+        <div hidden={tab !== "photos"} id="detail-photos" className="hf-detail-section">
+          {tab === "photos" && <ListingPhotoPanel
+            listingId={listing.id}
+            listingTitle={listing.title}
+          />}
+        </div>
+
+        <div hidden={tab !== "commute"} id="detail-commute" className="hf-detail-section">
+          <ListingCommutePanel
+            key={JSON.stringify([listing.id, listing.district, listing.addressHint, listing.locationRef])}
+            listingId={listing.id}
+            listingTitle={listing.title}
+            addressHint={listing.addressHint}
+            locationRef={listing.locationRef}
+            district={listing.district}
+            commuteMinutes={listing.commuteMinutes}
+            commuteSource={listing.commuteSource}
+          />
+          <PoiRadarPanel center={listing.locationRef} title={listing.title}/>
+          <Link className="hf-radar-link" href={"/rent-map?listingId=" + encodeURIComponent(listing.id)}>{radarCopy.mapLink}</Link>
+        </div>
+
+
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         isPending={isDeleting}
@@ -562,6 +509,5 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
           void confirmDeleteListing();
         }}
       />
-    </div>
-  );
+    </div>;
 }

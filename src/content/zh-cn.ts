@@ -10,7 +10,11 @@ export function transitDetailText(details: TransitDetails) {
   ].filter(Boolean).join(" · ");
 }
 
+const transitTimeNote = (time: string) => `按工作日 ${time} 正常运营线路估算（不含站外排队限流）`;
+const drivingTimeNote = "按当前实时路况估算（不支持未来时段拥堵预测）";
+
 export const zhCN = {
+  rateLimited: "请求过于频繁，请稍后再试。",
   cityPreferences: {
     label: "当前找房城市",
     commuteCoverage: "通勤明细覆盖情况（含该项的记录数 / 总记录数）",
@@ -29,6 +33,8 @@ export const zhCN = {
     cardApprox: "真实约",
     amountUnknown: "签约首笔待确认",
     missingRent: "补充月租后可查看成本折算。",
+    invalidLease: "租期请填写 1 到 60 个月的整数。",
+    invalidFree: "免租期请填写 0 到 90 天的整数。",
     invalidAgencyFee: "中介费请填写 0 到 6 个月的租金，可填小数。",
     invalidFee: "费用请填写大于或等于 0 的有效金额。",
     invalidDate: "请填写有效的入住日期。",
@@ -41,9 +47,13 @@ export const zhCN = {
       paymentCycle: "押付方式", agencyFeeMonths: "中介费（月租倍数）",
       serviceFeeMonthly: "服务费（元/月）", propertyFeeMonthly: "物业费（元/月）", heatingFeeAnnual: "取暖费（元/年）",
       utilityType: "水电计费", floorInfo: "楼层", hasElevator: "电梯", orientation: "朝向",
+      leaseMonths: "租期（月）", freeRentDays: "免租搬家期（天）", miscUpfrontFees: "杂项押金与开户费（元）",
+      heatingType: "取暖方式", registrationSupport: "网签备案与个税配合",
       ownershipType: "出租方", moveInDate: "可入住日期",
     },
     options: {
+      heatingType: { central_included: "集中供暖已包含", central_tenant: "集中供暖自付", self_gas: "燃气壁挂炉自采暖", ac_only: "空调取暖", none: "无供暖", unknown: "待确认" },
+      registrationSupport: { yes: "支持备案与填报", no: "拒绝备案或配合填报", tax_pass_through: "要求租客承担税点", unknown: "待确认" },
       paymentCycle: {
         deposit1_pay1: "押一付一", deposit1_pay3: "押一付三", deposit1_pay6: "押一付六", deposit1_pay12: "押一付十二",
         deposit2_pay1: "押二付一", deposit2_pay3: "押二付三", other: "其他押付方式",
@@ -121,7 +131,7 @@ export const zhCN = {
     "brand": "HouseFolio",
     "home": "首页",
     "portfolio": "房源",
-    "rentMap": "租金地图",
+    "rentMap": "通勤选址地图",
     "compare": "辅助比较",
     "viewingLog": "看房记录",
     "addListing": "添加房源",
@@ -247,11 +257,12 @@ export const zhCN = {
       "rejected": "已排除"
     },
     "sortOptions": {
+      "priorityFirst": "优先房源置顶",
       "createdAtDesc": "最近添加优先",
       "rentAsc": "租金从低到高",
       "rentDesc": "租金从高到低",
       "commuteAsc": "通勤时间最短",
-      "scoreDesc": "参考评分从高到低"
+      "effectiveCostAsc": "真实月均从低到高"
     },
     "empty": {
       "title": "先把你找到的房源放进清单",
@@ -410,8 +421,9 @@ export const zhCN = {
     },
     "l1": {
       "title": "通勤参考",
-      "description": "这里展示通勤时间、已保存的参考通勤结果，以及后续可扩展的生活圈和地图信息。你可主动选择公共交通、步行、骑行或驾车，并通过服务端调用高德计算；生活圈评分和地图可视化仍待后续完善。",
-      "commuteTime": "评分用公共交通时间",
+      transitTimeNote, drivingTimeNote,
+      "description": "选择出行方式和工作地点，可重新计算并保存通勤结果。",
+      "commuteTime": "代表通勤时长（公共交通）",
       "commuteSource": {
         "listing": "默认参考值",
         "cachedTransit": "本地公共交通结果"
@@ -436,7 +448,7 @@ export const zhCN = {
       "modeCycling": "骑行",
       "modeDriving": "驾车",
       "modeSelectorLabel": "本次计算方式",
-      "modeScoringNote": "当前 L2 参考评分仍只读取公共交通结果；步行、骑行和驾车结果仅用于展示与比较。",
+      "modeScoringNote": "个人底线校验与多房源对比默认读取公共交通结果；步行、骑行和驾车结果用于补充查看。",
       "anchorSelectorLabel": "本次通勤锚点（最多 3 个）",
       "anchorSelectorDescription": "为控制单次服务调用，本次最多选择 3 个锚点。已有更多锚点不会被删除；页面默认选择本地列表中的前 3 个，你可以在这里调整。",
       "selectedAnchorCountPrefix": "本次已选择 ",
@@ -558,6 +570,7 @@ export const zhCN = {
     "description": "记录你自己的看房笔记和主观感受。当前数据仅保存在浏览器本地，不会上传云端。请不要填写手机号、微信号、身份证号、具体门牌号或合同原文。",
     "savedMessages": {
       "noteSaved": "笔记已保存到本地。",
+      "ratingsCleared": "主观评分已清空。",
       "ratingsSaved": "主观评分已保存到本地。"
     },
     "ratings": {
@@ -571,6 +584,8 @@ export const zhCN = {
         "4 - 较好",
         "5 - 很好"
       ],
+      "emptyOption": "暂不填写",
+      "clearButton": "清空评分",
       "averageLabel": "当前主观平均分：",
       "saveButton": "保存主观评分"
     },
@@ -815,6 +830,8 @@ export const zhCN = {
       "count": "数量"
     },
     "localDataLabels": {
+      "housefolio:listing-contract-reviews": "合同审读归档",
+      "housefolio:lease-handovers": "入住交割存证",
       "housefolio:listing-contract-checklists": "签前核对待办",
       "housefolio:photo-categories": "照片分类记录",
       "housefolio:user-preferences": "找房偏好",
@@ -845,7 +862,7 @@ export const zhCN = {
       "fileLabel": "选择 HouseFolio JSON 文件",
       "noFileSelected": "尚未选择文件。",
       "selectedFilePrefix": "已选择：",
-      "action": "导入 HouseFolio JSON",
+      "action": "导入本地备份（JSON / ZIP）",
       "importing": "正在导入…",
       "confirmMessage": "导入会覆盖备份文件所包含的数据项；未包含的本机数据项保留。范围可包含房源、笔记、评分、看房计划、通勤位置与结果及租金地图样本，不恢复照片。建议先导出当前备份。是否继续？",
       "confirmDialogTitle": "确认导入并覆盖本机数据？",
@@ -864,6 +881,7 @@ export const zhCN = {
     }
   },
   portfolioFilters: {
+    quick: "快速筛选", allRentals: "全部", matchesOnly: "仅看符合底线",
     keyword: "搜索房源", keywordHint: "标题、区域、地址、户型或楼层", budget: "真实月均成本上限（元）",
     district: "区域", rentalType: "出租方式", all: "不限", entire: "整租", shared: "合租",
     civil: "民水民电", elevator: "有电梯", clear: "清空筛选",
@@ -933,7 +951,7 @@ export const zhCN = {
       "clearScope": "清除全部本机照片会同时删除图片和分类记录。"
     },
     "messages": {
-      "clearConfirm": "确认清除当前浏览器与设备中保存的全部看房照片吗？该操作不会删除房源、笔记、评分或通勤结果，但照片文件本体将从本机删除，且当前阶段无法恢复。",
+      "clearConfirm": "确认清除当前浏览器与设备中保存的全部看房照片吗？清空前建议先在上方「导出全量备份（含实拍照片 .zip）」保存本机照片，未备份的照片清空后将无法恢复。",
       "clearDialogTitle": "确认清除全部本机照片？",
       "clearDialogConfirm": "确认清除",
       "clearDialogCancel": "取消",
@@ -944,6 +962,22 @@ export const zhCN = {
       "clearFailed": "本机照片清除失败，请稍后重试。"
     }
   }
+} as const;
+
+export const contractDeskCopy = {
+  input:"① 绑定房源与导入合同", local:"② 本地排雷与承诺对账", ai:"③ AI 通俗解读（可选）", checklist:"④ 一页纸门店核对单",
+  loading:"正在读取本机房源…", boundary:"本机处理与发送前确认", localOnly:"仅在本机对账，房源记录与口头承诺不会发送给 AI。",
+  archived:"上次归档审读摘要", delete:"删除本套审读归档", deleteHint:"将清除这套房源的审读摘要，已保存的签前待办仍可查看。", deleted:"审读归档已删除",
+  counts:(h:number,m:number,l:number) => `高风险 ${h} · 需追问 ${m} · 留意 ${l}`,
+  conflicts:(names:string[]) => names.length ? "承诺冲突 · " + names.join("、") : "承诺冲突 0 项",
+  conflictCount:(n:number) => `承诺冲突 ${n} 项`, conflictTitle:"承诺冲突", none:"无",
+  status:{conflict:"冲突", unmentioned:"合同未写明", matched:"已对齐"}, icons:{high:"▲",medium:"◆",low:"○"},
+  ruleCount:(n:number)=>`按 ${n} 条本机规则检查合同，点开命中项可查看依据和签前追问。`,
+  rent:(n:number)=>`月租 ¥${n.toLocaleString("zh-CN")}`, promises:(n:number)=>`已录口头承诺 ${n} 项`,
+  segments:(n:number)=>`查看 ${n} 个合同片段`, clause:(n:number)=>`第 ${n} 条`, all:"全部", filter:"按风险等级筛选",
+  reconcile:"房源承诺对账", noRecorded:"此房源尚未记录可核对的条件。",
+  save:"归档本套审读结论到本机", saved:"已归档结构化结论，合同原文仅在本次会话中。",
+  waiting:"导入或粘贴合同后可选择核对事项。", sheet:"签约前门店核对单", print:"打印 / 存为一页纸门店核对单", unbound:"未绑定房源",
 } as const;
 
 export const contractReviewCopy = {
@@ -992,9 +1026,9 @@ export const contractReviewCopy = {
     matchedPhrasesLabel: "命中词",
     noLegalBasis: "暂未匹配到明确法规依据标题",
     riskLevelLabels: {
-      high: "高",
-      medium: "中",
-      low: "低",
+      high: "高风险",
+      medium: "需追问",
+      low: "留意",
     },
   },
   aiConfirmation: {
@@ -1109,6 +1143,11 @@ export const portfolioCompareSelectionCopy = {
 } as const;
 
 export const compareSelectedListingsCopy = {
+  pickerSummary: (n: number) => "已选 " + n + " 套对比",
+  changeSelection: "更换房源", collapsePicker: "收起选房器",
+  search: "搜索标题、小区、区域或 #编号", showRejected: (n: number) => "显示已排除（" + n + "）",
+  priority: "优先", noMatches: "没有匹配的房源，可更换关键词或调整筛选。",
+  pickedCount: (n: number) => "已选 " + n + " / 4 套", removeHidden: (tag: string) => "取消选择 #" + tag,
   badge: "已选房源预览",
   title: "结构化比较预览",
   description: "已选房源的资料集中在下表，方便逐项比较。",
@@ -1141,16 +1180,24 @@ export const compareSelectedListingsCopy = {
   },
 } as const;
 
+export const dimensionalCopy = {
+  core: "核心决策对比", select: "对比基准", baseline: "基准", equal: "持平", allIn: "含通勤车费综合月支出",
+  walk: "地铁 / 公交总步行距离", perMonth: "/月", meters: " 米", perSqm: " 元/㎡·月",
+  relative: (tag: string, delta: string) => `比 ${tag} ${delta}`,
+  fare: (amount: number) => `含通勤车费约 ¥${amount.toLocaleString("zh-CN")}/月`,
+  walkShare: (meters: number) => `公交步行 ${meters}m`,
+} as const;
+
 export const compareTableCopy = {
   badge: "横向对比",
   title: "横向对比表",
-  description: "把 2–4 套房源按同一组字段横向展开，帮助你从基础信息、通勤、参考评分、用户补充资料和风险信号中做维度拆解。",
+  description: "把 2–4 套房源按同一组字段横向展开，可选择基准查看住房成本、通勤与签约首笔现金的差额。",
   dimensionColumn: "比较维度",
   viewDetail: "查看详情",
   boundaryNote: "横向对比表仅用于辅助比较，不代表最终推荐。封面照片仅在本机展示，通勤取自已保存的记录，不新增本地持久化；AI 辅助解释需在下方确认后单独触发。",
   groups: {
     basic: "基础信息",
-    spatial: "通勤与生活圈",
+    spatial: "通勤明细",
     algorithm: "参考评分与拆解",
     userData: "用户补充资料",
     risk: "缺失字段与风险信号",
@@ -1330,14 +1377,54 @@ export const uiCopy = {
   viewingEmptyAction: "添加房源", clearGroup: "查看全部分组", savedBefore: "已保存内容",
 } as const;
 
+export const mapPivotCopy = {
+  back: "‹ 返回房源", filters: "筛选", apply: "查看结果", optional: "不启用 B", select: "选择工作地点",
+  configure: "工作地点与通勤条件", headline: "双人通勤交集圈", intro: "从候选房源分别测算上班路线，找到两个人都能接受的位置。",
+  budget: "真实月均上限（元）", allTypes: "全部", only: "只看交集达标", calculate: "测算候选房源通勤", empty: "当前条件下没有候选房源",
+  batch: "每次最多查询 30 条路线，可继续测算其余房源。", add: "添加房源", singlePass: "通勤达标",
+  corridor: "双人中点走廊", midpointNote: "两地的几何中点仅作选址起点，实际通勤以逐套路线为准。",
+  distance: (km: number) => "两地直线距离 " + km.toFixed(1) + " km", explore: (r: number) => "推荐探查半径 " + r + "m",
+  minutes: (n: number) => n + " 分钟", excess: (n: number) => "超出 " + n + " 分钟", balance: (n: number) => "两人相差 " + n + " 分钟",
+  monthly: "真实月均", missingRent: "租金待补", results: "候选房源", candidates: (n: number, k: number) => n + " 套候选 · " + k + " 套达标",
+  returnList: "返回候选列表", stopped: "已停止，已完成的路线仍可查看。", progress: (n: number, total: number) => "已查 " + n + " / " + total + " 条路线",
+  range: "显示公交参考范围", hideRange: "隐藏公交参考范围", rangeError: "暂时无法获取公交参考范围，仍可逐套测算。",
+  panelNames: { peek: "收起", half: "半屏", full: "全屏" }, handle: "调整结果面板高度", sheet: "结果面板", collapse: "收回至半屏",
+  locateAnchor: "在地图确认位置", locateNew: "新增工作地点", missingLocation: "该地点尚未确认坐标。", missingAnchor: "请先确认选中工作地点的坐标。",
+  shareLocation: "路线与雷达查询会向位置服务发送必要坐标。",
+  saveRouteError: "部分路线未能保存在本机，刷新后可能需要重新测算。",
+  title: "通勤选址地图", all: "回到全部", midpoint: "中点", anchorA: "工作地点 A", anchorB: "工作地点 B",
+  schematic: "本机坐标示意图", noKey: "当前未配置高德前端地图 Key，已切换本机坐标示意图；定位与周边雷达仍可使用。",
+  failedMap: "在线地图加载失败，现以本机坐标展示。", north: "北", selected: "已选中", emptyMap: "确认房源或工作地点坐标后，即可查看相对位置。",
+  statuses: { intersection: "交集达标", single_only: "仅一方达标", outside: "超限", uncalculated: "未测算" },
+} as const;
+
+export const radarCopy = {
+  scan: "扫描周边配套与噪音源", scanMidpoint: "扫描中点 500m 地铁与配套", pending: "正在扫描周边…",
+  mapLink: "在地图查看交集与周边", locate: "先在编辑或地图中确认小区位置即可扫描周边 500m",
+  title: "周边兴趣点雷达", nuisances: "噪音与嫌恶源排雷", amenities: "生活配套明细",
+  near: "近距离警示", caution: "留意噪音", mock: "模拟数据", source: "高德公开地图",
+  limit: "扫描过于频繁，请稍后重试。", disabled: "周边查询服务尚未配置。", error: "周边查询暂时失败，可重新扫描。",
+  boundary: "仅基于公开地图兴趣点估算，无法代替早晚实地听噪与查规划工地。",
+  coverage: "数量为本次检索返回的去重标注数。", radius: "探查半径",
+  noHits: (radius: number) => radius + "m 内未检出公开标注",
+  count: (n: number) => n + " 处", nearest: (meters: number) => "最近 " + meters + "m",
+  categories: {
+    subway: "地铁站", bus_stop: "公交站", convenience_store: "便利店", restaurant: "餐馆",
+    supermarket: "超市", hospital: "医院", park: "公园", school: "学校",
+    elevated_road: "高架与快速路", railway: "铁路与车辆段", construction: "在建工地", nightlife_market: "夜市与早市",
+  },
+  mockPrefix: "模拟",
+} as const;
+
 export const rentMapCopy = {
+  rateLimited: "路线查询过于频繁，请稍后再试。",
   title: "找到租金与通勤都合适的位置",
   filters: "工作地点与筛选",
   description: "从工作地点出发筛选候选区域，再核算房源到工作地点的上班时间。",
   work: "工作地点", selectWork: "选择已保存地点", chooseWork: "在地图上确认工作地点",
   saveWork: "位置保存在本机；确认与路线查询会向高德发送必要的位置。",
   mode: "通勤方式", transit: "公交＋地铁", driving: "驾车",
-  limit: "通勤时间上限", time: "公交出发时间", timeNote: "按当天运营时段查询；不代表精确预测早高峰候车时间。",
+  limit: "通勤时间上限", time: "公交出发时间", timeNote: transitTimeNote, drivingTimeNote,
   rentalType: "出租方式", entire: "整租", shared: "合租", unknown: "未分类", all: "全部（价格点）",
   budget: "最高月租", layout: "户型包含", age: "样本时间", allDates: "不限时间",
   source: "数据范围", allSources: "房源与导入样本", personal: "我的房源", imported: "导入挂牌样本",
@@ -1348,7 +1435,7 @@ export const rentMapCopy = {
   rangeNote: "虚线是从工作地点出发的公交参考范围；上班时间仍按房源→工作地点核算。",
   rangeUnavailable: "90／120分钟或驾车区域轮廓需另行验证服务权限；当前可使用逐房源筛选。",
   calculating: "正在计算", notCalculated: "未计算", notLocated: "位置待确认",
-  calculationNote: "每次最多计算100个地点；切换时间上限会复用已计算时长。",
+  calculationNote: "每次最多计算30个地点；切换时间上限会复用已计算时长。",
   importedNote: "导入样本按来源链接追加或更新。这些样本仅反映已记录房源的租金。",
   importTitle: "导入地图样本", example: "下载格式示例（演示数据）", importConfirm: "确认追加样本",
   cancel: "取消", preview: "待导入", demo: "演示数据", empty: "还没有可显示的房源",
@@ -1418,6 +1505,8 @@ export function getRentalTermTags(listing: Partial<Listing>, scope: "key" | "con
 }
 
 export const rc2Copy = {
+  overBudget: "超出预算上限",
+  addressProvided: "已填写地址线索",
   modes: { walking: "步行", cycling: "骑行", driving: "驾车", transit: "公交" },
   select: "选择要比较的房源", start: "开始比较", change: "更新对比", choose: "勾选两到四套房源",
   first: "与当前第一套相比", units: ["元/月", "㎡", "分钟"], budget: "临时月预算（元）", budgetDiff: "与月预算相差",
@@ -1437,6 +1526,11 @@ export const rc2Copy = {
 } as const;
 
 export const decisionLabels = {
+  walking: (meters: number) => `步行 ${meters}m`,
+  longWalk: "步行偏远 >800m",
+  monthlyFare: (fare?: number) => fare === undefined ? undefined : `月通勤车费约 ¥${fare}（按 22 个工作日往返）`,
+  dualSum: (a: string, b: string, minutes: number) => `${a} + ${b} = 合计 ${minutes} 分钟`,
+  dualSumCommute: (excess: number) => `双人合计超通勤 +${excess} 分钟`,
   title: "我的找房底线", only: "仅看符合底线房源", rules: "个人底线",
   mode: {single_primary:"主要地点通勤", dual_max:"最长一方通勤", dual_sum:"两人通勤合计"},
   budget: (n: number) => `超预算 +¥${n}`, commute: (n: number) => `超通勤 +${n}分钟`,
@@ -1444,6 +1538,10 @@ export const decisionLabels = {
   missingRoute: "通勤路线待补齐", anchors: "各地点通勤",
 } as const;
 export const decisionPreferencesCopy = {
+  dualSumHint: "当前按两人单程通勤合计分钟判断上限（如每人 35 分钟则合计 70 分钟）",
+  departureTime: "默认公交出发时间",
+  transitTimeNote,
+  departureHelp: "修改后，已有房源需重新计算公交路线才会更新已保存的结果。",
   title: "个人底线与通勤偏好",
   description: "符合或超出条件的情况会标在房源上，预算和通勤上限可留空。",
   maxMonthlyCost: "真实月成本上限（元）", maxCommuteMinutes: "通勤上限（分钟）", unlimited: "不限",
@@ -1496,13 +1594,14 @@ export const contractUpgradeCopy = {
     landlord_entry_without_notice: ["出租方入室条件", "哪些情况下可以入室，需要提前多久告知并取得同意？", "入室的时间、通知方式和紧急例外影响承租人的居住安宁。"],
     excessive_late_fee_or_auto_termination: ["逾期费用与解除条件", "租金逾期后，宽限期、费用上限和催告程序分别是什么？", "短期逾期可能产生额外费用或影响居住安排，需要核对计费口径和催告程序。"],
     unclear_deposit_deduction: ["押金扣减与返还", "哪些项目可以扣押金，需要哪些凭证，何时返还余额？", "扣款理由和凭证不清会增加退租结算的分歧。"],
-    excessive_early_termination_penalty: ["提前退租的费用", "提前退租需要支付哪些费用，能否按实际损失列明？", "提前退租时，违约费用与剩余租金的关系会直接影响退出成本。"],
+    excessive_early_termination_penalty: ["提前退租的费用", "违约金按几个月租金或什么比例计算？全年服务费如何退还？", "两个月租金、月租的 200% 或全年服务费不退，都会增加提前退租成本。"],
     repair_responsibility_shifted_to_tenant: ["维修与自然损耗责任", "主体维修和设备自然损耗由谁处理，多久响应？", "自然损耗和人为损坏的责任划分会影响谁支付维修费。"],
     sublease_authority: ["转租授权", "能否核验原租约、产权人同意转租的书面文件和剩余租期？", "原租约是否允许转租及剩余期限影响承租人能否持续使用房屋。"],
     ownership_encumbrance: ["权属和签约主体", "出租人身份和出租权能否核验，抵押或查封是否影响交付？", "签约人的出租权限和房屋权利状况影响交付与后续履行。"],
     rent_financing: ["预付租金与贷款安排", "租金是否涉及贷款或年付，收款对象、周期与退款方式是什么？", "一次性长周期付款和贷款分期涉及不同的收款对象及退款责任。"],
     utility_markup: ["水电计价方式", "按什么单价收水电费，能否查看账单和抄表记录？", "水电计费口径会影响实际月支出，宜核对单价和原始账单。"],
-    exit_fees: ["退租附加收费", "退租保洁、折旧和治理费用按什么标准收取？", "退租附加费会影响最终结算，宜在签约前列清收费项目。"],
+    exit_fees: ["退租附加收费", "退租是否必须找指定机构保洁或除螨？正常磨损和物品折旧如何计价？", "指定机构消杀、零痕迹恢复或按新品原价赔偿，会改变交房标准和退租支出。"],
+    fee_splitting_trap: ["房租拆分与不退管理费", "租金和管理费各是多少？提前退租时未使用部分如何结算？", "把租金拆为服务费或管理费，可能提高实际月支出和提前退出成本。"],
     ancillary_fees: ["附属费用的负担", "物业、取暖、宽带等费用由谁承担，以哪份账单为准？", "日常租金以外的支出需要明确分担方式，避免笼统兜底。"],
     brokerage_fees: ["中介费和转租收费", "退租或转租时中介费如何处理，会不会再次收费？", "再次出租或提前退租可能产生新的中介服务费，宜核实费用依据。"],
     unilateral_increase: ["租期内调整租金", "租期内租金能否固定，调整是否需要双方书面确认？", "租期内变更价格会影响持续居住的预算。"],
@@ -1565,3 +1664,197 @@ export const settingsTagCopy = {
 } as const;
 
 export const intakeTagToast = (label: string) => "已收藏 · " + label + " 号";
+
+export const fieldCopy = {
+  agenda: "看房日程", now: "现在", planned: "按计划时间", undo: "撤销", record: "记录看房", reset: "撤销已看",
+  resetPrompt: "撤销这次已看记录？期待值、看后评分和看房笔记都会保留。", decision: "去留决定", help: "状态说明",
+  decisions: { considering: "考虑中", prioritized: "优先", rejected: "已排除" },
+  bucket: { overdue: "时间已过", today: "今天", tomorrow: "明天", thisWeek: "本周", later: "之后", unscheduled: "未安排时间" },
+  unscheduledSummary: (n: number) => "待安排 · " + n + " 套",
+  expandUnscheduled: "未定时间，点击展开约看", collapseUnscheduled: "收起未定时间的房源",
+  state: { onsite: "到场验房", soon: "即将看房", needsRecord: "待补录", today: "今天待看", tomorrow: "明天待看" },
+  actions: { navigate: "查看位置", checklist: "开始验房", photo: "看房照片", record: "记录看房", reschedule: "改期", schedule: "安排时间" },
+  triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",
+} as const;
+
+export const fieldInspectionCopy = {
+  open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
+  save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
+  progress: (n: number) => `第 ${n} / 10 项`, savedPhotos: (n: number) => `已保存 ${n} 张瑕疵照片`,
+} as const;
+
+export const localViewingCopy = {
+  title: "对接人与口头承诺", privacy: "仅存本机 · 永不外发 AI", call: "拨打带看人",
+  labels: { contactName: "带看人称呼", contactChannel: "联系电话或微信号", verbalPromises: "口头承诺" },
+  overview: "概览", viewing: "看房", photos: "照片", commute: "通勤", notes: "笔记", checklist: "签前核对待办",
+  edit: "编辑基础信息", collapse: "收起编辑", compare: "加入比较", addAnchor: "前往设置添加通勤地点",
+  contactCoverage: "带看联系人与口头承诺覆盖情况", demoTry: "先体验示例看板", demoLoad: "载入示例看板", demoClear: "清空示例",
+  demoCleared: "示例看板已清空", demoCount: (n: number) => `当前含 ${n} 套示例房源`,
+  demoPlaces: [
+    ["向阳一居 · 今日待看", "朝阳区", "柳芳北里", "一室一厅"],
+    ["树荫两居 · 已看优先", "海淀区", "双榆树东里", "两室一厅"],
+    ["商务公寓 · 商水商电", "朝阳区", "望京商住公寓", "一室一厅"],
+    ["地铁合租 · 信息待补", "丰台区", "角门西", "次卧"],
+  ],
+  demoAnchor: "示例工作点", demoAddress: "北京国贸", demoMemo: "现场核实采光和窗户隔音",
+  demoWarning: "商水商电，需核实月均支出与预算",
+} as const;
+
+export const handoverCopy = {
+  badge: "✓ 已定下", title: "入住交割存证保险箱", open: "已定下这套房？建立入住交割存证与租期日历", collapse: "收起交割表单",
+  hint: "按交割当天的情况填写，保存后标记为已定下。照片上传后会立即存入本机相册，勾选后随存证打印。",
+  start: "起租日期", months: "租期（月）", noticeDays: "提前通知天数", due: "每月交租日（选填）", deposit: "实交押金（元）",
+  water: "水表底数", electricity: "电表底数", gas: "燃气表底数", keys: "钥匙、门禁与遥控器明细", defects: "入住时已有破损",
+  images: "存证照片（按入库时间标注）", meter: "表底", defect: "破损", uploadMeter: "拍/传表底照片", uploadDefect: "拍/传既有破损特写",
+  uploading: "正在处理照片…", photoError: "照片处理失败。请检查本机空间，使用 JPEG、PNG 或 WebP 照片。",
+  missingImages: "部分已选照片在本机相册中缺失或分类已变。请核对原始备份。", unselectMissing: "取消勾选缺失照片",
+  save: "保存交割存证（标记已定下）", saved: "交割存证已保存，这套房已定下。", saveError: "保存失败，请检查填写内容与本机空间。",
+  remove: "撤销已定下 / 删除存证", deleteTitle: "删除这套房的交割存证？", deleteNote: "将撤销已定下标记并删除表底、租期及交割记录。本机相册中的原照片会保留。",
+  removed: "已删除交割存证并撤销已定下标记。", confirm: "确认删除存证", cancel: "取消",
+  calendar: "导出 .ics 租期提醒日历", print: "打印 / 存为《入住交割现状存证 PDF》", saveFirst: "请先保存更改，再打印或导出日历。",
+  documentTitle: "房屋入住交割现状存证单", signedTime: "标记已定下时间", recordTime: "记录更新时间", terms: "租期与押金",
+  monthsValue: (months: number) => months + " 个月", readings: "交割表底", signatures: "甲方确认签字 ______________　　 乙方确认签字 ______________",
+  invalid: "交割存证格式有误，请检查日期、金额、字数与照片数量。",
+  missing: "房源已不存在，无法保存交割存证。",
+  dateError: "请填写有效起租日和 1 至 60 个月的租期。",
+  moveIn: "入住交割留证", notice: "退租或续租通知窗口", expire: "租期届满与退押金核对", rent: "交租提醒",
+  moveInNote: "拍下水、电、燃气表底和既有破损，核对钥匙与门禁卡。",
+  noticeNote: (days: number) => "距租期届满还有 " + days + " 天，请按合同约定决定续租或书面通知退租。",
+  expireNote: "核对退房表底、交割清单与合同约定的押金返还金额及时限。",
+  depositNote: (value: number) => "实交押金 " + value + " 元。",
+  rentNote: "按合同核对本期租金、收款账户与付款凭证。",
+} as const;
+
+export const syncCopy = {
+  title: "跨端加密闪传", intro: "无需账号。房源、看房记录、交割存证和全部实拍照片一起加密，接收后可先预览。",
+  send: "发送本机数据", generate: "生成加密闪传二维码与 6 位码", qr: "用接收设备扫描配对二维码",
+  code: "6 位提取码", secret: "8 位解密口令", copy: "复制配对链接", copied: "配对链接已复制，请只发给可信设备。",
+  copyFailed: "浏览器未允许复制。请扫码或在接收端分别输入提取码与口令。",
+  privacy: "密钥仅在本机和配对链接的 # 片段中。服务器只中转密文，10 分钟后自动销毁，最多拉取 3 次。请勿公开二维码或链接。",
+  expiry: (time: string) => time + " 到期 · 每次拉取都会占用一次下载机会。",
+  destroy: "立即销毁中继密文", removed: "中继密文已清除或过期。",
+  offlineTitle: "不经服务器传输", offlineNote: "超过 25 MiB 或无法跨实例提取时，可将文件直接传到另一台设备。每次下载都会生成独立口令。",
+  offline: "下载加密同步包（.housefolio.enc）", fileSecret: "本次离线包口令", keep: "请立即分开保管文件和口令。离开页面后无法找回口令。",
+  receive: "接收并解密还原", file: "或选择离线包（.housefolio.enc）", removeFile: (name: string) => "移除所选文件 · " + name,
+  preview: "拉取并本地解密预览", previewFile: "本地解密文件并预览", review: "解密在本机完成。确认还原会替换本机全部数据与照片，建议先备份。",
+  working: "正在处理，请保持页面打开…", restoreTitle: "确认替换本机全部数据与照片？",
+  summary: (keys: number, photos: number, bytes: number) => "加密包中有 " + keys + " 项数据、" + photos + " 张照片，解密后共 " + bytes.toLocaleString("zh-CN") + " 字节。确认后将覆盖本机数据，此操作无法撤销。",
+  confirm: "确认还原", cancel: "取消", restored: "已还原全部数据与实拍照片。",
+  badArchive: "解密后的备份内容不完整或格式不符。本机数据未更改。", failed: "操作未完成，请检查网络、浏览器存储空间或改用离线加密包。",
+  invalidSecret: "请输入 8 位解密口令，请检查易混字符。",
+  invalidCode: "请输入 6 位提取码。",
+  invalidEnvelope: "文件缺少有效的 HouseFolio 加密信封，或版本不受支持。",
+  authFailed: "解密失败，请核对口令和文件完整性。本机数据未更改。",
+  unsupported: "请使用支持 Web Crypto 的浏览器，并通过 HTTPS 或本机地址打开。",
+  tooLong: "配对地址超过二维码容量，请复制配对链接或手动输入提取码与口令。",
+  capacity: "加密中继暂时已满，请稍后再试或使用离线加密包。",
+  tooLarge: "密文超过 25 MiB，请改用离线加密包。",
+  missing: "提取码不存在、已过期或已达到下载上限。请重新发送或使用离线加密包。",
+  mime: "中继只接收二进制加密包。",
+} as const;
+
+export const archiveCopy = {
+  full: "导出全量备份（含实拍照片 .zip）", json: "仅导出 JSON（不含照片）", title: "备份导入与导出",
+  importTitle: "导入本机备份", choose: "选择 ZIP 或 JSON 文件", preview: "预览备份", invalid: "备份格式或照片内容无效。",
+  limit: "每张照片最大 5 MB，照片总量最大 100 MB。", exportFailed: "备份导出失败，请检查本机照片后重试。",
+  hint: "全量 ZIP 保存本机房源、看房记录和实拍照片。JSON 仅保存结构化数据。",
+  replace: "全量 ZIP 将替换当前本机数据与实拍照片。历史 JSON 按识别到的数据项导入。",
+  zipLink: "前往全量 ZIP 备份", photoSize: (count: number, bytes: number) => `照片 ${count} 张 · ${bytes.toLocaleString("zh-CN")} 字节`,
+  anchors: "工作与学习地点", backup: "备份", danger: "清除", photos: "照片", search: "搜索偏好",
+} as const;
+
+export const shareCopy = {
+  title: "租房对比清单", png: "导出对比长图（PNG）", text: "复制微信摘要", copied: "微信摘要已复制",
+  copyFailed: "请选中下方摘要并复制", imageFailed: "对比长图生成失败，请重试。",
+  footer: "HouseFolio 本机生成 · 费用与通勤为估算，请以实际核实结果为准。",
+  rent: "名义月租", real: "真实月均", upfront: "签约首笔", commute: "通勤", layout: "面积户型",
+  veto: "命中底线", none: "暂无已知命中", inspection: "现场验房", rating: "看后评分",
+} as const;
+
+export const reconciliationCopy = {
+  rent: "月租金", payment: "押付周期", utility: "水电计费", annual: "合同约定按年预付，押金月数需单独确认。",
+  property: "物业费", service: "服务费", propertyShort: "物业", heating: "取暖", internet: "宽带",
+  pet: "养宠", grace: "免租期", sublet: "转租与短租", other: "其他口头承诺",
+  detail: {matched:"合同已写明相符条件。", conflict:"合同约定与前期记录不一致。", unmentioned:"合同中未识别到相应约定。"},
+  money: (n: number) => `¥${n.toLocaleString("zh-CN")}/月`,
+  rentDelta: (rent: number, delta: number) => `合同月租 ¥${rent}，相差 ${delta > 0 ? "+" : ""}${delta} 元/月。`,
+  free: (fee: string) => `免收${fee}`, question: (topic: string, expected: string) => `请核实并写入合同：${topic}（前期记录：${expected}）。`,
+} as const;
+
+export const quickListingCopy = { fallback: "临时房源", monthlyRent: (rent: number) => `${rent}元/月` };
+
+export const visionCopy = {
+  fileType: "请选择 JPG、PNG 或 WebP 图片。HEIC 图片请先转存为 JPG。",
+  unreadable: "无法读取这张图片，请重新选择。",
+  tooLarge: "图片压缩后仍过大，请裁剪图片再试。",
+  bodyLarge: "图片总量超过上传上限，请减少图片后重试。",
+  invalid: "图片识别请求格式有误，请重新选择图片。",
+  noConfig: "未配置视觉识别服务，可继续手动粘贴或本地录入。",
+  unavailable: "暂时无法完成图片识别，请稍后重试。",
+  mockSummary: "望京西园整租，月租6200元，面积54平方米。",
+  mockContract: "第一条 月租金6200元，押一付一。\n第二条 提前退租违约金为两个月租金。\n第三条 管理费与服务费分别收取。",
+};
+
+export const visionPanelCopy = {
+  listing: "上传房源截图识别", contract: "拍纸质合同 / 传长图识别", add: "选择或追加图片",
+  instructions: "在图片上拖出矩形，遮住姓名、联系方式、门牌和二维码。", image: (i: number) => `第 ${i} 张`,
+  masks: (n: number) => `本图已打码 ${n} 处`, undo: "撤销上一笔", clear: "清空本图打码", remove: "删除此图",
+  privacy: "仅上传涂抹遮盖后的压缩图，已自动清除 EXIF 拍摄信息。识别结果仅回填表单供核对，不会自动保存。",
+  estimate: (n: number, kb: number) => `待上传 ${n} 张，共 ${kb} KB`, limit: (n: number) => `本次最多可选 ${n} 张图片。`,
+  prepare: "正在生成打码后的压缩图…", confirm: "确认识别并填回", cancel: "取消", busy: "正在识别…",
+  listingProof: "以下字段由房源截图识别填入，请逐项人工核对后再点击保存。",
+  contractProof: "已由合同图片识别填入，签前请务必对照原件核对租金、押金与违约金数字。", truncated: "识别正文已截断，请补全余下条款。",
+};
+
+export const chinaSafetyCopy = {
+  formal: "串串房 / 甲醛 4 问快检", shared: "合租室友核验卡", coverage: "现场防坑卡填写情况", profile: "室友作息与偏好（仅存本机·永不外发 AI）",
+  questions: { firstLeaseAfterReno:"装修后首次出租？", ventilationMonths:"装修后通风多久？", odorOrCheapBoard:"刺鼻异味或廉价板材迹象？",
+    cmaReportOrClause:"能提供 CMA 检测报告或约定超标退租？", bathroomSharing:"几户共用卫浴？", separateAcMeter:"空调有独立电表？",
+    utilitySplitRule:"公共水电怎么分？", cleaningRule:"谁负责公共区域保洁？", contractCounterparty:"和谁签合同？" },
+  options: {yes:"是", no:"否", unknown:"待核实", under_3:"不足 3 个月", "3_to_6":"3 至 6 个月", over_6:"超过 6 个月",
+    obvious:"明显", slight:"轻微", none:"无", has_cma:"有 CMA 报告", accepts_clause:"愿写入条款", refused:"均拒绝",
+    private:"独卫", "2_rooms":"两户共用", "3_plus":"三户及以上", equal:"按户均摊", by_head:"按人数", included:"已包费用", unclear:"未说清",
+    agency:"统一保洁", rotation:"轮值", landlord_direct:"房东直签", brand_platform:"品牌平台", sublet_roommate:"转租室友" },
+  levels:{high:"▲ 疑似串串房 / 甲醛高风险", watch:"需留意装修与通风", low:"目前已答项目未见明显警讯", unchecked:"信息待补充"},
+  note:"现场线索用于决定是否追问，室内甲醛浓度需以检测结果确认。",
+  highAdvice:"签约前请核对 CMA 检测报告，或写明检测超标可无责退租。",
+  reasons:{odor:"异味或板材迹象明显", refused:"报告与退租条款均被拒绝", recent:"新装首次出租且通风不足三个月", first:"装修后首次出租",
+    vent:"装修后通风时间较短", slight:"有轻微气味或板材迹象", bath:"三户及以上共用卫浴，确认高峰使用时段。", meter:"空调无独立电表，核对电费计算方式。",
+    split:"公区水电分摊未明确，签前写清规则。",clean:"公区无人负责保洁，确认分工。",sublet:"与转租室友签约，先核验原出租方的书面授权。"},
+  depositGuard:{title:"防逼单定金急救卡", open:"防定金急救", back:"返回验房", copy:"复制可退意向金收据条款", copied:"已复制收据条款", manual:"请手动复制以下条款",
+    lines:["未核验房产证原件及出租人身份一致前，不转款。","二房东未出示原房东书面转租授权前，不转款。","未看正式合同正文前，拒签带有“定金”字样的文件。"],
+    text:"请双方书面确认：今收意向金人民币____元，用于____房源。正式租赁合同签署前，任一方决定不签约，收款方应在收到通知后____日内原路全额退回。此款不适用定金罚则。付款人、收款人签名及日期：____。"},
+};
+
+export const chinaFinanceCopy = {
+  deep:"全口径月均", net:"政策抵扣后月净支出", upfront:"首笔全口径现金", basic:"查看基础口径（12 个月、不含政策抵扣）",
+  utility:"面积缩放水电附加", heating:"自采暖年化", agency:"按租期摊销中介费", discount:"免租期月均减免", fund:"公积金提取", tax:"估算节税",
+  days:(n:number)=>`${n} 天`, months:(n:number)=>`${n} 个月`, perMonth:"元/月", fullFund:"保租房按实提取",
+  note:"水电与燃气为相对基础账单的估算。壁挂炉按每年 4 个供暖月折算。政策测算不代表正式税务或账单结论。",
+  setup:"配置公积金与个税测算", cashNote:"按合同押付周期，另加已填杂项押金及初装费。免租从整期折算，首期减免以合同为准。",
+  flags:{self_gas_heating:"壁挂炉自采暖，冬季燃气支出可能集中发生。",short_lease_amortization:"短租中介费按实际租期分摊，月均负担上升。",
+    registration_blocked:"房东拒绝配合，本次保守测算将节税额计为 0。申报资格请依实际合同和税务规定核实。",
+    tax_pass_through_risk:"房东要求承担税点。请确认金额并写入合同，该笔费用尚未计入。",
+    public_rental_full_fund:"已按实际月租测算公积金提取，到账额度取决于当地规则与账户余额。"},
+  sandbox:"砍价沙盘", cut:"每月目标降租", free:"免租搬家期", agencyScale:"中介费折让", original:"按原约", half:"谈到五折", waive:"免中介费",
+  waiveProperty:"免物业费",waiveService:"免服务费",changeCycle:"改押一付一", reset:"重置", copy:"复制砍价目标摘要", copied:"已复制砍价目标摘要",
+  manual:"请手动复制砍价摘要", savings:"月省", leaseSavings:"租期内共省", upfrontSavings:"首笔少掏", verification:"健康与备案核验",
+};
+
+export const chinaPolicyCopy = {
+  title: "公积金与个税净支出测算（可选）", cap: "市场房每月可提公积金额度（元）", full: "保租房 / 人才公寓支持按实际月租全额提取",
+  tier: "住房租金专项附加扣除档位（元/月）", rate: "个人边际税率", off: "不测算", unset: "未设置",
+  note: "按你填写的当地额度和个人资格估算现金支出。公积金提取动用自己的账户余额。个税节省按扣除档位乘以边际税率估算，不代表正式税务或账单结论。",
+  summary: (rent: number, days: number, monthly: number, term: number, upfront?: number) =>
+    `希望月租谈到 ${rent} 元，免租 ${days} 天。按本次费用条件估算，每月省 ${monthly} 元，租期共省 ${term} 元。${upfront === undefined ? "首笔付款待确认。" : `签约首笔少付 ${upfront} 元。`}`,
+};
+export const quickDraftCopy = {
+  appName: "HouseFolio · 私人找房决策助手", shareHeading: "系统分享草稿", emptyHeading: "从手机分享房源",
+  guide: "在支持系统分享的手机浏览器中，将 HouseFolio 添加到主屏幕。接着在贝壳、小红书等应用分享房源，选择 HouseFolio。",
+  privacy: "以下字段由本机从分享内容中提取，联系方式和门牌已在预览中隐去。", save: "一键存为闪电草稿（带新房签）",
+  full: "带入完整表单继续补全", add: "新增房源", back: "返回房源库", clone: "同小区再记一套", temporary: "临时加看一套",
+  create: "10 秒建临时房签", fullClone: "转完整表单微调", plan: "同时记为今日已约看", source: "复用小区公共条件",
+  manual: "手动输入小区", community: "小区名", rent: "月租（元）", area: "面积（平方米）", layout: "户型", floor: "楼层备注",
+  cancel: "取消", next: (tag: string) => `下一房签 #${tag}`, saved: (tag: string) => `已创建房签 #${tag}`,
+  cloned: (name: string) => `已复用『${name}』公共条件，请补充本套月租、面积与楼层。`, failed: "保存未完成，请检查本机存储并重试。",
+};

@@ -1,8 +1,18 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
 import { mockListingIntakeProvider, deepSeekListingIntakeProvider } from "@/lib/ai/listing-intake-provider";
 import { redactIntakeText } from "@/lib/intake/redact-intake-text";
 
 const reply = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
 export async function POST(request: Request) {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.aiIntake);
+  if (!limit.allowed) {
+    return Response.json(
+      { error: "rate_limited", message: zhCN.rateLimited },
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   const raw = await request.text();
   if (raw.length > 6000) return reply({error:"request_too_large"}, 413);
   let body;

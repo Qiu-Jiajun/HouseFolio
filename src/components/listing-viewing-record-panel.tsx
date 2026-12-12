@@ -1,13 +1,16 @@
 "use client";
+import { AntiDepositPressureCard, FormaldehydeCheckCard, SharedHousingCard } from "@/components/china-safety-cards";
+import type { FormaldehydeChecks, SharedHousingChecks } from "@/lib/viewing/china-safety";
+import { InspectionLauncher } from "@/components/fullscreen-inspection-modal";
 
 import { FormEvent, useEffect, useState } from "react";
 import { ListingInspectionChecklist } from "./listing-inspection-checklist";
 import { useLocalEditor } from "./use-local-editor";
 import { LocalEditConflict } from "./local-edit-conflict";
 import type { InspectionChecks } from "@/lib/viewing/inspection-checklist";
-import { localEditCopy, zhCN, uiCopy } from "@/content/zh-cn";
+import { localViewingCopy, localEditCopy, zhCN, uiCopy } from "@/content/zh-cn";
 import {
-  getListingViewingRecord,
+  getListingViewingRecord, contactLimits, extractTelHref,
 
 } from "@/lib/local-store/listing-viewing-records";
 
@@ -65,9 +68,30 @@ function RatingSelect({
   );
 }
 
+export function contactDraft(record: ReturnType<typeof getListingViewingRecord>) {
+  return { contactName: record?.contactName ?? "", contactChannel: record?.contactChannel ?? "", verbalPromises: record?.verbalPromises ?? "" };
+}
+export function ViewingContactFields({ value, onChange }: {
+  value: ReturnType<typeof contactDraft>; onChange: (next: ReturnType<typeof contactDraft>) => void;
+}) {
+  const phone = extractTelHref(value.contactChannel);
+  return <fieldset className="space-y-3 rounded-2xl border p-4"><legend>{localViewingCopy.title}</legend>
+    <p className="font-semibold">{localViewingCopy.privacy}</p>
+    {(Object.keys(contactLimits) as (keyof typeof contactLimits)[]).map(key => {
+      const props = { value: value[key], maxLength: contactLimits[key], className: "hf-field",
+        onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ ...value, [key]: e.target.value }) };
+      return <label key={key} className="block">{localViewingCopy.labels[key]}
+        {key === "verbalPromises" ? <textarea rows={3} {...props} /> : <input {...props} />}</label>;
+    })}
+    {phone && <a href={phone} className="hf-button min-h-11">{localViewingCopy.call}</a>}
+  </fieldset>;
+}
 export function ListingViewingRecordPanel({
   listingId, status,
 }: ListingViewingRecordPanelProps) {
+  const [air,setAir] = useState<FormaldehydeChecks>({});
+  const [shared,setShared] = useState<SharedHousingChecks>({});
+  const [contacts, setContacts] = useState(() => contactDraft(null));
   const [inspectionChecks, setInspectionChecks] = useState<InspectionChecks>({});
   const [expectedRating, setExpectedRating] = useState("");
   const [overallRating, setOverallRating] = useState("");
@@ -84,6 +108,8 @@ export function ListingViewingRecordPanel({
   function hydrate() {
       const record = getListingViewingRecord(listingId);
 
+      setAir(record?.formaldehydeChecks ?? {}); setShared(record?.sharedHousingChecks ?? {});
+      setContacts(contactDraft(record));
       setInspectionChecks(record?.inspectionChecks ?? {});
       setExpectedRating(record?.expectedRating?.toString() ?? "");
       setOverallRating(record?.overallRating?.toString() ?? "");
@@ -109,7 +135,7 @@ export function ListingViewingRecordPanel({
     try {
       const previous = getListingViewingRecord(listingId);
       updateViewingState({ id: listingId, status }, status, {
-        inspectionChecks,
+        ...contacts, inspectionChecks, formaldehydeChecks: air, sharedHousingChecks: shared,
         expectedRating: toOptionalRating(expectedRating),
         overallRating: toOptionalRating(overallRating),
         preVisitMemo: preVisitMemo.trim() || undefined,
@@ -217,6 +243,11 @@ export function ListingViewingRecordPanel({
           />
         </label>
 
+        <FormaldehydeCheckCard value={air} onChange={value=>{setAir(value); editor.markDirty(); setSavedMessage("");}} />
+            <SharedHousingCard defaultOpen={findClientListingById(listingId)?.rentalType === "shared"} value={shared} onChange={value=>{setShared(value); editor.markDirty(); setSavedMessage("");}} />
+            <AntiDepositPressureCard />
+            <ViewingContactFields value={contacts} onChange={setContacts} />
+        <InspectionLauncher listingId={listingId} title={findClientListingById(listingId)?.title ?? ""} />
         <ListingInspectionChecklist checks={inspectionChecks} onChange={setInspectionChecks} />
 
         <button

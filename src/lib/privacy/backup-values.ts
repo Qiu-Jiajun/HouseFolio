@@ -1,4 +1,8 @@
+import { LEASE_HANDOVERS_STORAGE_KEY, normalizeLeaseHandovers } from "@/lib/local-store/lease-handovers";
+import { CONTRACT_REVIEWS_STORAGE_KEY, normalizeContractReviews } from "@/lib/local-store/listing-contract-reviews";
+import { contactLimits } from "@/lib/local-store/listing-viewing-records";
 import { CONTRACT_CHECKLIST_KEY, normalizeContractChecklists } from "@/lib/local-store/listing-contract-checklists";
+import { normalizeFormaldehydeChecks, normalizeSharedHousingChecks, validateFormaldehydeChecks, validateSharedHousingChecks } from "@/lib/viewing/china-safety";
 import { normalizeInspectionChecks } from "@/lib/viewing/inspection-checklist";
 import { isPhotoCategory } from "@/types/listing-photo";
 import { normalizeUserPreferences } from "@/lib/local-store/user-preferences";
@@ -27,6 +31,8 @@ function isWebUrl(value: string) {
 export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, raw: unknown, legacy = false) {
   let value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
   function invalid(): never { throw new Error(key + " 数据格式无效。"); }
+  if (key === LEASE_HANDOVERS_STORAGE_KEY) return normalizeLeaseHandovers(value);
+  if (key === CONTRACT_REVIEWS_STORAGE_KEY) return normalizeContractReviews(value);
   if (key === CONTRACT_CHECKLIST_KEY) return normalizeContractChecklists(value);
   if (key === "housefolio:user-preferences") return normalizeUserPreferences(value);
   if (key === "housefolio:legacy-mock-listings-cleaned-v1") {
@@ -47,7 +53,7 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
         if (!id(row.listingId) || !id(row.photoId) || !isPhotoCategory(row.category)) return invalid();
         return { listingId: row.listingId, photoId: row.photoId, category: row.category };
       case "housefolio:listings": {
-        if (!id(row.id) || !id(row.title) ||
+        if (!id(row.id) || !id(row.title) || (row.isDemo !== undefined && typeof row.isDemo !== "boolean") ||
           (row.rentalType !== undefined && (typeof row.rentalType !== "string" || !["entire", "shared", "unknown"].includes(row.rentalType))) ||
           !strings("layout", "addressHint", "district", "createdAt", "updatedAt", "sourcePlatform", "sourceUrl") ||
           (row.status !== undefined && !statuses.includes(String(row.status))) ||
@@ -73,16 +79,28 @@ export function normalizeBackupValue(key: ImportableHouseFolioLocalStorageKey, r
       case "housefolio:listing-notes":
         if (!id(row.listingId) || !id(row.id) || !text(row.content) || !strings("createdAt")) return invalid();
         return { createdAt: "", ...row };
-      case "housefolio:listing-ratings":
-        if (!id(row.listingId) || ![row.light, row.quiet, row.decoration].every(rating) || !strings("updatedAt")) return invalid();
+      case "housefolio:listing-ratings": {
+        const values = [row.light, row.quiet, row.decoration];
+        if (!id(row.listingId) || !strings("updatedAt") ||
+          !values.some(value => value !== undefined) || !values.every(value => value === undefined || rating(value))) return invalid();
         break;
+      }
       case "housefolio:listing-status-overrides":
         if (!id(row.listingId) || !statuses.includes(String(row.status)) || !strings("updatedAt")) return invalid();
         break;
       case "housefolio:listing-viewing-records":
-        if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression") ||
+        if (!id(row.listingId) || !strings("plannedViewingAt", "viewedAt", "updatedAt", "preVisitMemo", "postVisitImpression", ...Object.keys(contactLimits)) ||
+          Object.entries(contactLimits).some(([field, limit]) => typeof row[field] === "string" && row[field].length > limit) ||
           ["expectedRating", "overallRating"].some(f => row[f] !== undefined && !rating(row[f])) ||
           (row.viewedWithoutTime !== undefined && row.viewedWithoutTime !== true)) return invalid();
+        if (row.formaldehydeChecks !== undefined) {
+          if (!validateFormaldehydeChecks(row.formaldehydeChecks)) return invalid();
+          row.formaldehydeChecks = normalizeFormaldehydeChecks(row.formaldehydeChecks);
+        }
+        if (row.sharedHousingChecks !== undefined) {
+          if (!validateSharedHousingChecks(row.sharedHousingChecks)) return invalid();
+          row.sharedHousingChecks = normalizeSharedHousingChecks(row.sharedHousingChecks);
+        }
         if (row.inspectionChecks !== undefined) {
           if (!object(row.inspectionChecks)) return invalid();
           return { ...row, inspectionChecks: normalizeInspectionChecks(row.inspectionChecks) };

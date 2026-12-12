@@ -15,7 +15,8 @@ export interface AmapMapOptions {
 export interface AmapMap {
   add(overlay: AmapMarker | AmapPolygon | (AmapMarker | AmapPolygon)[]): void;
   clearMap(): void;
-  setFitView(): void;
+  setFitView(overlays?: unknown, immediately?: boolean, avoid?: [number, number, number, number]): void;
+  setStatus?(status: { dragEnable: boolean; zoomEnable: boolean; doubleClickZoom: boolean; touchZoom: boolean; keyboardEnable: boolean }): void;
   destroy(): void;
   resize(): void;
   setCenter(center: AmapLngLatInput): void;
@@ -24,6 +25,7 @@ export interface AmapMap {
 }
 
 export interface AmapMarkerOptions {
+  zIndex?: number;
   content?: HTMLElement | string;
   title?: string;
   anchor?:

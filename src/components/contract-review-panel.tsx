@@ -1,9 +1,24 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { VisionRedactionModal } from "./vision-redaction-modal";
+import { visionPanelCopy, quickPasteIntakeCopy } from "@/content/zh-cn";
 import { ContractChecklistBuilder } from "@/components/contract-checklist-builder";
-import { contractUpgradeCopy } from "@/content/zh-cn";
+import { useSearchParams } from "next/navigation";
+import { useToast } from "./ui/toast";
+import { KeyTag } from "./ui/key-tag";
+import { ConfirmDialog } from "./confirm-dialog";
+import { loadLocalListings } from "@/lib/local-store/listings";
+import { getListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
+import { getListingTagMap } from "@/lib/local-store/listing-tags";
+import { createVersionedSnapshotStore } from "@/lib/keytag/versioned-snapshot";
+import { subscribeToListingChanges } from "@/lib/local-store/change-events";
+import { getListingContractReview, saveListingContractReview, deleteListingContractReview } from "@/lib/local-store/listing-contract-reviews";
+import { findMissingClauses } from "@/lib/contract/missing-clauses";
+import { reconcileContractWithListing, splitVerbalPromises } from "@/lib/contract/promise-reconciliation";
+import type { ContractRiskPriority } from "@/lib/contract/types";
+import { contractDeskCopy as desk, zhCN, contractUpgradeCopy } from "@/content/zh-cn";
 import { extractContractDocument } from "@/lib/contract/document-extract";
 import { ContractReviewAiConfirmationPanel } from "@/components/contract-review-ai-confirmation-panel";
 import { ContractReviewAiExplanationPanel } from "@/components/contract-review-ai-explanation-panel";
@@ -117,9 +132,32 @@ async function readSafeRouteError(response: Response) {
   return contractReviewCopy.aiStates.safeErrorFallback;
 }
 
+function readLocalContext() {
+  const listings = loadLocalListings();
+  return { listings, tags: getListingTagMap(listings) };
+}
+const store = createVersionedSnapshotStore(readLocalContext, subscribeToListingChanges);
+const levels = ["high", "medium", "low"] as const;
+
 export function ContractReviewPanel() {
+  const search = useSearchParams();
+  const target = search.get("listingId") ?? "";
+  const local = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  const listing = local?.listings.find(item => item.id === target);
+  const tag = listing && local?.tags.get(listing.id);
+  const record = listing ? getListingViewingRecord(listing.id) : null;
+  const archived = listing ? getListingContractReview(listing.id) : null;
+  const toast = useToast();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [level, setLevel] = useState<ContractRiskPriority | "all">("all");
+  function selectListing(id: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("listingId", id); else url.searchParams.delete("listingId");
+    window.history.replaceState(null, "", url);
+  }
   const revision = useRef(0);
   const [fileMessage, setFileMessage] = useState("");
+  const [visionOpen, setVisionOpen] = useState(false);
   const [contractText, setContractText] = useState("");
   const [aiPreviewInput, setAiPreviewInput] =
     useState<ContractReviewFullRedactedAiInput | null>(null);
@@ -162,7 +200,18 @@ export function ContractReviewPanel() {
   );
 
   const hasText = contractText.trim().length > 0;
-  const hasFindings = findings.length > 0;
+  const reconciliation = listing && hasText ? reconcileContractWithListing(contractText, listing, record) : [];
+  const counts = {high: 0, medium: 0, low: 0};
+  for (const finding of findings) counts[finding.priority]++;
+  function saveArchive() {
+    if (!listing || !hasText) return;
+    saveListingContractReview({ listingId:listing.id, reviewedAt:new Date().toISOString(), clauseCount:segments.length,
+      highCount:counts.high, mediumCount:counts.medium, lowCount:counts.low,
+      findings: findings.map(({riskId, priority, clauseIndex, matchedPhrases}) => ({riskId, priority, clauseIndex, matchedPhrases:[...matchedPhrases]})),
+      missingClauseIds: findMissingClauses(contractText).map(item => item.id),
+      reconciliationSummary: reconciliation.map(({topic, status, detail}) => ({topic, status, detail})),
+    });
+  }
   const isSubmitting = aiStatus === "submitting";
   const riskLevelLabels = contractReviewCopy.localRisk.riskLevelLabels;
 
@@ -280,207 +329,83 @@ export function ContractReviewPanel() {
     }
   }
 
-  return (
-    <section className="rounded-[2rem] border border-[#e6ddcf] bg-[#fffaf2] p-5 shadow-[0_24px_80px_rgba(92,74,48,0.10)] sm:p-7">
-      <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-        <div className="rounded-[1.75rem] border border-[#e3dacb] bg-white/76 p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-[#73744b]">
-                {contractReviewCopy.input.title}
-              </p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#242114]">
-                {contractReviewCopy.input.label}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleClearContractText}
-              disabled={!hasText}
-              className="rounded-full border border-[#d8cdbc] bg-[#fffaf2] px-4 py-2 text-sm font-medium text-[#4f5131] transition hover:border-[#b8ad8c] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {contractReviewCopy.input.clear}
-            </button>
-          </div>
-
-          <label className="mt-5 block space-y-2">
-            <span className="font-medium">{contractUpgradeCopy.upload}</span>
-            <input type="file" className="block w-full text-sm" accept=".txt,.md,.docx,.pdf"
-              onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
-          </label>
-          <p className="hf-muted mt-2 text-sm">{contractUpgradeCopy.supported}</p>
-          {fileMessage && <p role="status">{fileMessage}</p>}
-          <label className="mt-5 block">
-            <span className="sr-only">{contractReviewCopy.input.label}</span>
-            <textarea
-              value={contractText}
-              onChange={(event) => handleContractTextChange(event.target.value)}
-              placeholder={contractReviewCopy.input.placeholder}
-              className="min-h-[28rem] w-full resize-y rounded-[1.5rem] border border-[#ddd2c0] bg-[#fffdf8] px-5 py-4 text-base leading-7 text-[#2f2b1d] outline-none transition placeholder:text-[#a79d8d] focus:border-[#8a8f55] focus:ring-2 focus:ring-[#d8deb5]"
-            />
-          </label>
-
-          <p className="mt-4 rounded-2xl bg-[#f5f0e6] px-4 py-3 text-sm leading-6 text-[#746c5f]">
-            {contractReviewCopy.input.helper}
-          </p>
-        </div>
-
-        <div className="rounded-[1.75rem] border border-[#d9ddbd] bg-[#f7f8ed] p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-medium text-[#5b6435]">
-                {contractReviewCopy.preview.title}
-              </p>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[#242114]">
-                {hasText
-                  ? `${contractReviewCopy.preview.countPrefix}${segments.length}${contractReviewCopy.preview.countSuffix}`
-                  : contractReviewCopy.preview.emptyTitle}
-              </h2>
-            </div>
-          </div>
-
-          {!hasText ? (
-            <div className="mt-6 rounded-[1.5rem] border border-dashed border-[#cfd4aa] bg-white/72 p-6">
-              <p className="text-base leading-7 text-[#6d714e]">
-                {contractReviewCopy.preview.emptyDescription}
-              </p>
-            </div>
-          ) : (
-            <div className="mt-6 space-y-4">
-              {segments.map((segment, index) => (
-                <article
-                  key={segment.id}
-                  className="rounded-[1.5rem] border border-[#e3dacb] bg-white/82 p-5 shadow-sm"
-                >
-                  <p className="text-sm font-medium text-[#73744b]">
-                    {segment.title.startsWith("片段")
-                      ? segment.title
-                      : `${contractReviewCopy.preview.segmentFallbackTitle} ${
-                          index + 1
-                        } · ${segment.title}`}
-                  </p>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#4f493f]">
-                    {segment.text}
-                  </p>
-                </article>
-              ))}
-
-              <section className="rounded-[1.5rem] border border-[#d9ddbd] bg-white/82 p-5 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-medium text-[#5b6435]">
-                      {contractReviewCopy.localRisk.title}
-                    </p>
-                    <h3 className="mt-3 text-xl font-semibold tracking-tight text-[#242114]">
-                      {contractReviewCopy.localRisk.countPrefix}
-                      {findings.length}
-                      {contractReviewCopy.localRisk.countSuffix}
-                    </h3>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handlePreviewAiInput}
-                    disabled={!hasText || isSubmitting}
-                    className="rounded-full bg-[#59613b] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4b5332] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {contractReviewCopy.localRisk.previewAction}
-                  </button>
-                </div>
-
-                <p className="mt-3 text-sm leading-6 text-[#675f54]">
-                  {contractReviewCopy.localRisk.intro}
-                </p>
-                <p className="mt-2 text-sm leading-6 text-[#7a725f]">
-                  {contractReviewCopy.localRisk.previewHelper}
-                </p>
-
-                {hasFindings ? (
-                  <div className="mt-5 space-y-3">
-                    {localRiskRows.map(({ finding, legalBases }) => (
-                      <article
-                        key={`${finding.riskId}-${finding.clauseId}`}
-                        className="rounded-[1.25rem] border border-[#e3dacb] bg-[#fffdf8] p-4"
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-[#eef1d9] px-3 py-1 text-xs font-semibold text-[#4f5b2f]">
-                            {contractReviewCopy.localRisk.riskLevelLabel}:{" "}
-                            {riskLevelLabels[finding.priority]}
-                          </span>
-                          <span className="rounded-full bg-[#f0eadc] px-3 py-1 text-xs font-semibold text-[#5f593f]">
-                            {contractReviewCopy.localRisk.clauseOrderLabel}:{" "}
-                            {finding.clauseIndex + 1}
-                          </span>
-                        </div>
-
-                        <p className="mt-3 text-sm font-semibold leading-6 text-[#2f2b1d]">
-                          {contractReviewCopy.localRisk.ruleTitleLabel}:{" "}
-                          {finding.ruleReason}
-                        </p>
-
-                        <div className="mt-3 space-y-2 text-sm leading-6 text-[#5d574c]">
-                          <p>
-                            {contractReviewCopy.localRisk.legalBasisLabel}:{" "}
-                            {legalBases.length > 0
-                              ? legalBases
-                                  .map((entry) => entry.title)
-                                  .join(" / ")
-                              : contractReviewCopy.localRisk.noLegalBasis}
-                          </p>
-                          <p>
-                            {contractReviewCopy.localRisk.matchedPhrasesLabel}:{" "}
-                            {finding.matchedPhrases.join(" / ")}
-                          </p>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-5 rounded-[1.25rem] border border-dashed border-[#cfd4aa] bg-[#f7f8ed] p-5">
-                    <p className="text-sm font-semibold leading-6 text-[#4f5b2f]">
-                      {contractReviewCopy.localRisk.emptyTitle}
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-[#675f54]">
-                      {contractReviewCopy.localRisk.emptyDescription}
-                    </p>
-                  </div>
-                )}
-
-                {aiError && !aiConfirmationVisible ? (
-                  <p
-                    role="alert"
-                    className="mt-5 rounded-2xl border border-[#e2b9a5] bg-[#fff4ed] px-4 py-3 text-sm leading-6 text-[#8a4324]"
-                  >
-                    {aiError}
-                  </p>
-                ) : null}
-              </section>
-
-              {aiConfirmationVisible && aiPreviewInput ? (
-                <ContractReviewAiConfirmationPanel
-                  input={aiPreviewInput}
-                  error={aiError}
-                  isSubmitting={isSubmitting}
-                  onBackToEdit={handleCancelAiPreview}
-                  onCancel={handleCancelAiPreview}
-                  onConfirm={handleConfirmAiGeneration}
-                />
-              ) : null}
-
-              {aiOutput && providerLabel && <p className="hf-muted text-sm">{contractUpgradeCopy.explainedBy}{providerLabel}</p>}
-              {aiOutput ? (
-                <ContractReviewAiExplanationPanel
-                  output={aiOutput}
-                  onClear={handleClearAiOutput}
-                  onRegenerate={handlePreviewAiInput}
-                />
-              ) : null}
-            </div>
-          )}
+  return <div className="contract-desk">
+    <section className="contract-stage">
+      <h2>{desk.input}</h2>
+      <label className="grid gap-1 max-w-lg">{contractUpgradeCopy.listing}
+        <select className="hf-field" value={listing?.id ?? ""} onChange={e => selectListing(e.target.value)}>
+          <option value="">{contractUpgradeCopy.pick}</option>
+          {local?.listings.map(l => <option key={l.id} value={l.id}>#{local.tags.get(l.id)?.label} {l.title}</option>)}
+        </select>
+      </label>
+      {listing && <p className="flex flex-wrap gap-2 items-center">{tag && <KeyTag tag={tag} small />}
+        <strong>{listing.title}</strong>{[listing.rent !== undefined && desk.rent(listing.rent),
+          listing.paymentCycle && zhCN.rentalTerms.options.paymentCycle[listing.paymentCycle],
+          listing.utilityType && zhCN.rentalTerms.options.utilityType[listing.utilityType],
+          desk.promises(splitVerbalPromises(record).length)].filter(Boolean).join(" · ")}</p>}
+      {archived && <aside className="contract-archive" aria-label={desk.archived}>
+        <h3>{desk.archived}</h3><time dateTime={archived.reviewedAt}>{new Date(archived.reviewedAt).toLocaleString("zh-CN")}</time>
+        <p>{desk.counts(archived.highCount, archived.mediumCount, archived.lowCount)}</p>
+        <p>{[...new Set(archived.findings.map(f => contractUpgradeCopy.rules[f.riskId][0]))].join(" · ") || contractReviewCopy.localRisk.emptyTitle}</p>
+        {!!archived.missingClauseIds.length && <p>{contractUpgradeCopy.missingTitle} · {archived.missingClauseIds.map(id =>
+          contractUpgradeCopy.missing[id as keyof typeof contractUpgradeCopy.missing]).join(" / ")}</p>}
+        <p>{desk.conflicts(archived.reconciliationSummary.filter(r => r.status === "conflict").map(r => r.topic))}</p>
+        <button className="hf-button" onClick={() => setConfirmDelete(true)}>{desk.delete}</button>
+        <ConfirmDialog isOpen={confirmDelete} title={desk.delete} description={desk.deleteHint} confirmLabel={desk.delete}
+          cancelLabel={contractUpgradeCopy.clearConfirmCancel} onCancel={() => setConfirmDelete(false)} onConfirm={() => {
+            deleteListingContractReview(archived.listingId); setConfirmDelete(false); toast(desk.deleted);
+          }} />
+      </aside>}
+      <div className="contract-source-grid"><label>{contractReviewCopy.input.label}
+        <textarea className="hf-field block mt-2 w-full" rows={7} value={contractText}
+          onChange={e => handleContractTextChange(e.target.value)} placeholder={contractReviewCopy.input.placeholder} /></label>
+        <div className="space-y-3"><label className="block">{contractUpgradeCopy.upload}
+          <input type="file" className="block max-w-full mt-2 text-sm" accept=".txt,.md,.docx,.pdf"
+            onChange={e => {const file=e.target.files?.[0]; e.target.value=""; if(file) void importFile(file);}} /></label>
+          <button type="button" className="hf-button min-h-11" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.contract}</button>
+          <VisionRedactionModal open={visionOpen} mode="contract" onClose={()=>setVisionOpen(false)}
+            onContractExtracted={({extractedText,isMock,truncated})=>{
+              handleContractTextChange([contractText.trimEnd(),extractedText].filter(Boolean).join("\n\n"));
+              setFileMessage([visionPanelCopy.contractProof, truncated && visionPanelCopy.truncated, isMock && quickPasteIntakeCopy.mock].filter(Boolean).join(" · "));
+            }}/>
+          <p className="hf-muted">{contractUpgradeCopy.supported}</p>{fileMessage && <p role="status">{fileMessage}</p>}
+          <button type="button" className="hf-button" disabled={!hasText} onClick={handleClearContractText}>{contractReviewCopy.input.clear}</button>
         </div>
       </div>
-      {hasText && <ContractChecklistBuilder text={contractText} findings={findings} ai={aiOutput} />}
+      {hasText && <details><summary>{desk.segments(segments.length)}</summary>
+        {segments.map(segment => <p className="whitespace-pre-wrap py-2" key={segment.id}><strong>{segment.title}</strong><br/>{segment.text}</p>)}</details>}
     </section>
-  );
+    <section className="contract-stage"><h2>{desk.local}</h2><p className="hf-muted">{desk.ruleCount(Object.keys(contractUpgradeCopy.rules).length)}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={desk.filter}>
+        {(["all", ...levels] as const).map(l => <button key={l} className="hf-button" data-risk={l} aria-pressed={level === l}
+          onClick={() => setLevel(l)}>{l === "all" ? desk.all : desk.icons[l] + " " + riskLevelLabels[l]} {l === "all" ? findings.length : counts[l]}</button>)}
+      </div>
+      {hasText && !findings.length && <p>{contractReviewCopy.localRisk.emptyDescription}</p>}
+      {localRiskRows.filter(({finding}) => level === "all" || finding.priority === level).map(({finding:f, legalBases}) =>
+        <details className="contract-risk" data-risk={f.priority} key={f.clauseId + f.riskId}>
+          <summary><span className="contract-badge" data-risk={f.priority}>{desk.icons[f.priority]} {riskLevelLabels[f.priority]}</span>
+            <strong>{contractUpgradeCopy.rules[f.riskId][0]}</strong><small>{desk.clause(f.clauseIndex + 1)}</small></summary>
+          <p>{f.ruleReason}</p><p>{contractReviewCopy.localRisk.legalBasisLabel} · {legalBases.map(b => b.title).join(" / ") || contractReviewCopy.localRisk.noLegalBasis}</p>
+          <p>{contractReviewCopy.localRisk.matchedPhrasesLabel} · {f.matchedPhrases.join(" / ")}</p><p>{contractUpgradeCopy.rules[f.riskId][1]}</p>
+        </details>)}
+      {hasText && listing && <><h3>{desk.reconcile}</h3><p className="hf-muted">{desk.localOnly}</p>
+        {reconciliation.length ? <ul>{reconciliation.map(item => <li className="contract-check-line" key={item.id}>
+          <strong data-status={item.status}>{desk.status[item.status]}</strong> · {item.topic} · {item.expectedFromListing}<br/>{item.detail}</li>)}</ul> : <p>{desk.noRecorded}</p>}
+        <button className="hf-button hf-button-primary" onClick={() => {try { saveArchive(); toast(desk.saved); } catch {toast(contractUpgradeCopy.failed);}}}>{desk.save}</button>
+      </>}
+    </section>
+    <section className="contract-stage" aria-busy={isSubmitting}><h2>{desk.ai}</h2>
+      <p className="hf-muted">{contractReviewCopy.localRisk.previewHelper}</p>
+      <button className="hf-button" type="button" disabled={!hasText || isSubmitting} onClick={handlePreviewAiInput}>{contractReviewCopy.localRisk.previewAction}</button>
+      {aiError && !aiConfirmationVisible && <p role="alert">{aiError}</p>}
+      {aiConfirmationVisible && aiPreviewInput && <ContractReviewAiConfirmationPanel input={aiPreviewInput} error={aiError}
+        isSubmitting={isSubmitting} onBackToEdit={handleCancelAiPreview} onCancel={handleCancelAiPreview} onConfirm={handleConfirmAiGeneration}/>}
+      {aiOutput && <>{providerLabel && <p>{contractUpgradeCopy.explainedBy}{providerLabel}</p>}
+        <ContractReviewAiExplanationPanel output={aiOutput} onClear={handleClearAiOutput} onRegenerate={handlePreviewAiInput}/></>}
+    </section>
+    {hasText ? <ContractChecklistBuilder key={(listing?.id ?? "") + ":" + contractText} text={contractText} findings={findings} ai={aiOutput}
+      listings={local?.listings ?? []} selectedListingId={listing?.id ?? ""} onSelectListing={selectListing} onArchive={saveArchive}
+      listingLabel={listing && [tag && "#" + tag.label, listing.title].filter(Boolean).join(" ")} reconciliation={reconciliation}
+      riskSummary={desk.counts(counts.high, counts.medium, counts.low)}/> : <section className="contract-stage"><h2>{desk.checklist}</h2><p>{desk.waiting}</p></section>}
+  </div>;
 }

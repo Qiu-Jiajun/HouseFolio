@@ -21,6 +21,7 @@ export type TransitCommuteRequestBody = {
   listing?: TransitCommuteListing;
   workLocations?: TransitCommuteWorkLocation[];
   city?: string;
+  departureTime?: string;
   mode?: LbsTravelMode;
 };
 

@@ -7,7 +7,7 @@ export type AggregatedCommute = {
   mode: CommuteAggregationMode;
   minutes?: number;
   scoreMinutes?: number;
-  anchors: { anchorId?: string; anchorName: string; durationMinutes: number }[];
+  anchors: { anchorId?: string; anchorName: string; durationMinutes: number; walkingDistanceMeters?: number; transitCostYuan?: number }[];
   representative?: StoredCommuteResult;
 };
 
@@ -25,7 +25,8 @@ export function aggregateCommute(
     return result && { ...result, anchorId: work.id, anchorName: work.name };
   }) : transit;
   const valid = ordered.filter((row): row is StoredCommuteResult => row !== undefined);
-  const anchors = valid.map(({ anchorId, anchorName, durationMinutes }) => ({ anchorId, anchorName, durationMinutes }));
+  const anchors = valid.map(({ anchorId, anchorName, durationMinutes, walkingDistanceMeters, transitCostYuan }) =>
+    ({ anchorId, anchorName, durationMinutes, walkingDistanceMeters, transitCostYuan }));
   if (!valid.length) return { mode, anchors };
 
   if (mode === "dual_sum") {
@@ -39,4 +40,21 @@ export function aggregateCommute(
     : valid.find(row => preferences.primaryAnchorId && row.anchorId === preferences.primaryAnchorId)
       ?? valid.reduce((shortest, row) => row.durationMinutes < shortest.durationMinutes ? row : shortest);
   return { mode, minutes: representative.durationMinutes, scoreMinutes: representative.durationMinutes, representative, anchors };
+}
+
+export function getAggregatedTransitDetails({ mode, representative, anchors, minutes }: AggregatedCommute) {
+  if (mode !== "dual_sum") {
+    if (!representative) return undefined;
+    const { walkingDistanceMeters, transferCount, transitCostYuan } = representative;
+    return { walkingDistanceMeters, transferCount, transitCostYuan };
+  }
+  if (minutes === undefined) return undefined;
+  const [first, second] = anchors;
+  const walks = [first.walkingDistanceMeters, second.walkingDistanceMeters]
+    .filter((n): n is number => n !== undefined && Number.isFinite(n) && n >= 0);
+  const a = first.transitCostYuan, b = second.transitCostYuan;
+  return {
+    walkingDistanceMeters: walks.length ? Math.max(...walks) : undefined,
+    transitCostYuan: a !== undefined && b !== undefined && Number.isFinite(a) && Number.isFinite(b) && a >= 0 && b >= 0 ? a + b : undefined,
+  };
 }

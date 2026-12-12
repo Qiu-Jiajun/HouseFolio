@@ -1,3 +1,4 @@
+import { DemoBoardAction } from "@/components/demo-board-action";
 import Image from "next/image";
 import Link from "next/link";
 import { ShellStartup } from "@/components/shell/startup";
@@ -101,6 +102,7 @@ export default function Home() {
               </span>
             </p>
             <div className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4 lg:mt-9 lg:gap-6">
+              <DemoBoardAction home />
               <Link
                 href="/portfolio/new"
                 className="inline-flex h-[56px] items-center justify-center gap-3 rounded-[9px] bg-[#667139] px-5 text-[17px] font-semibold text-white shadow-[0_14px_24px_rgba(91,98,58,0.2)] transition hover:bg-[#52602d] sm:px-6 lg:h-[64px] lg:px-9 lg:text-[20px]"

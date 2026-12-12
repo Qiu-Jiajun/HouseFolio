@@ -37,6 +37,8 @@ export type ListingSourcePlatform =
 export type ListingCommuteSource = "listing" | "cachedTransit";
 
 export const listingRentalEnumValues = {
+  heatingType: ["central_included", "central_tenant", "self_gas", "ac_only", "none", "unknown"],
+  registrationSupport: ["yes", "no", "tax_pass_through", "unknown"],
   paymentCycle: ["deposit1_pay1", "deposit1_pay3", "deposit1_pay6", "deposit1_pay12", "deposit2_pay1", "deposit2_pay3", "other"],
   utilityType: ["civil", "commercial", "mixed", "submetered", "unknown"],
   hasElevator: ["yes", "no", "unknown"],
@@ -51,6 +53,11 @@ export type ListingOrientation = typeof listingRentalEnumValues.orientation[numb
 export type ListingOwnershipType = typeof listingRentalEnumValues.ownershipType[number];
 
 export type ListingRentalFields = {
+  leaseMonths?: number;
+  freeRentDays?: number;
+  miscUpfrontFees?: number;
+  heatingType?: typeof listingRentalEnumValues.heatingType[number];
+  registrationSupport?: typeof listingRentalEnumValues.registrationSupport[number];
   paymentCycle?: ListingPaymentCycle;
   agencyFeeMonths?: number;
   serviceFeeMonthly?: number;
@@ -87,6 +94,11 @@ export const listingRentalFieldValidators = {
   orientation: memberOf(listingRentalEnumValues.orientation),
   ownershipType: memberOf(listingRentalEnumValues.ownershipType),
   moveInDate: isMoveInDate,
+  leaseMonths: (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 60,
+  freeRentDays: (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 90,
+  miscUpfrontFees: nonnegativeFee,
+  heatingType: memberOf(listingRentalEnumValues.heatingType),
+  registrationSupport: memberOf(listingRentalEnumValues.registrationSupport),
 } satisfies Record<keyof ListingRentalFields, (value: unknown) => boolean>;
 
 export type Listing = ListingRentalFields & {

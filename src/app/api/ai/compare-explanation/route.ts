@@ -1,3 +1,5 @@
+import { checkRateLimit, createRateLimitHeaders, RATE_LIMIT_POLICIES } from "@/lib/security/rate-limit";
+import { zhCN } from "@/content/zh-cn";
 import { NextResponse } from "next/server";
 import {
   generateCompareExplanation,
@@ -153,7 +155,7 @@ function jsonError(
         message,
       },
     },
-    { status },
+    { status, headers: status === 429 ? { "Retry-After": "60", "Cache-Control": "no-store" } : undefined },
   );
 }
 
@@ -569,6 +571,14 @@ function mapGenerationError(error: unknown): NextResponse<ApiErrorResponse> {
 }
 
 export async function POST(request: Request): Promise<NextResponse<ApiResponse>> {
+  const limit = checkRateLimit(request, RATE_LIMIT_POLICIES.aiCompare);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: { code: "provider_rate_limited", message: zhCN.rateLimited } } satisfies ApiErrorResponse,
+      { status: 429, headers: createRateLimitHeaders(limit) },
+    );
+  }
+
   let body: unknown;
 
   try {

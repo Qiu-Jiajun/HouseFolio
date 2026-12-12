@@ -45,3 +45,8 @@ export type ListingPhotoBinary = Readonly<{
   photo: ListingPhoto;
   blob: Blob;
 }>;
+
+export type RestoreListingPhotoInput = Omit<ListingPhoto, "storageProvider" | "localObjectKey" | "thumbnailObjectKey"> & {
+  sourceBlob: Blob;
+  thumbnailBlob?: Blob;
+};

@@ -1,8 +1,10 @@
 "use client";
+import { VisionRedactionModal } from "./vision-redaction-modal";
+import { localViewingCopy, quickListingCopy, visionPanelCopy } from "@/content/zh-cn";
 
 import { useSelectedCityCode } from "@/components/use-selected-city";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { transitDetailText, getRentalTermTags, quickPasteIntakeCopy as copy, zhCN } from "@/content/zh-cn";
 import { parseListingTextLocal } from "@/lib/intake/local-parser";
 import { findPotentialDuplicateListings } from "@/lib/intake/duplicate-check";
@@ -13,6 +15,7 @@ import type { ListingIntakeDraft, LocalIntakeParseResult, PoiResolveResponseBody
 import type { MapLocationRef } from "@/types/map-location";
 
 type Props = {
+  initialSharedText?: string;
   compact?: boolean;
   focusOnMount?: boolean;
   addressHint:string;
@@ -26,8 +29,9 @@ type Props = {
 };
 const places = new Map<string,PoiResolveResponseBody>();
 const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
-export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
+export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
   const city = useSelectedCityCode();
+  const [visionOpen,setVisionOpen] = useState(false);
   const [raw,setRaw] = useState("");
   const [parsed,setParsed] = useState<LocalIntakeParseResult>();
   const [lookup,setLookup] = useState<{key:string; data?:PoiResolveResponseBody}>();
@@ -64,6 +68,12 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
     else parse();
   }
 
+  const prefill = useEffectEvent((text: string) => change(text));
+  useEffect(() => {
+    if (!initialSharedText) return;
+    const timer = window.setTimeout(() => prefill(initialSharedText), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialSharedText]);
   const query = parsed?.draft.communityQuery;
   const hint = parsed?.draft.district;
   const queryKey = JSON.stringify([city,query,hint]);
@@ -134,6 +144,23 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
         placeholder={copy.placeholder} className="w-full rounded-xl border bg-white p-3 text-base font-normal" />
     </label>
     <p className="hf-muted text-sm">{copy.privacy}</p>
+    <button type="button" className="hf-button min-h-11 justify-self-start" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.listing}</button>
+    <VisionRedactionModal open={visionOpen} mode="listing" cityCode={city} onClose={()=>setVisionOpen(false)}
+      onListingExtracted={({fields,isMock})=>{
+        clearTimeout(timer.current); aiRequest.current?.abort(); onPending(false);
+        const base = parsed ?? parseListingTextLocal(raw, city);
+        const additions = {...fields};
+        if (fields.communityQuery) additions.addressHint = fields.communityQuery;
+        const draft = {...base.draft, ...additions};
+        const title = [draft.communityQuery ?? draft.district, draft.layout, draft.rent && quickListingCopy.monthlyRent(draft.rent)].filter(Boolean).join(" ");
+        if (title) { additions.title = title; draft.title = title; }
+        setParsed({...base, draft, missingCoreFields:base.missingCoreFields.filter(k=>!draft[k])});
+        onDraft(additions,true);
+        setPicked(undefined); setPreview(undefined); onPreview(); setExpanded(false); setConfirm(false);
+        setAnchors(loadWorkLocations().slice(0,3));
+        setDuplicates(findPotentialDuplicateListings(draft,loadLocalListings()).map(l=>l.title));
+        setAiStatus(visionPanelCopy.listingProof + (isMock ? " · "+copy.mock : ""));
+      }}/>
     {raw && <div><button type="button" className="hf-button" onClick={()=>{change("");input.current?.focus();}}>{copy.clear}</button></div>}
     {parsed && <>
       <div aria-live="polite" className="flex flex-wrap gap-2">
@@ -152,7 +179,7 @@ export function QuickPasteIntakePanel({compact,focusOnMount,addressHint,district
       </div>}
       {currentPreview.length>0 && <div className="flex flex-wrap gap-2" aria-label={copy.preview}>{currentPreview.map(r=><span className={tag} key={r.anchorId}>
         {r.anchorName} · {[r.durationMinutes + copy.minutes, transitDetailText(r)].filter(Boolean).join(" · ")}{r.isMock && " · "+copy.mock}</span>)}</div>}
-      {!anchors.length && <Link className="underline" href="/settings">{copy.noWork}</Link>}
+      {!anchors.length && (parsed?.draft.addressHint || parsed?.draft.communityQuery || addressHint) && <p>{copy.noWork} <Link className="hf-button min-h-11" href="/settings#anchors">{localViewingCopy.addAnchor}</Link></p>}
       {confirm ? <div className="rounded-xl border p-3">
         <p>{copy.previewLabel}</p><pre className="my-2 max-h-40 overflow-auto whitespace-pre-wrap break-all text-sm">{parsed.redactedText.slice(0,3000)}</pre>
         <button type="button" className="hf-button" onClick={askAI}>{copy.confirm}</button>{" "}

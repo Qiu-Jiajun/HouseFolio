@@ -1,4 +1,4 @@
-import { aggregateCommute } from "@/lib/algorithm/commute-aggregation";
+import { aggregateCommute, getAggregatedTransitDetails } from "@/lib/algorithm/commute-aggregation";
 import { evaluateListingVeto } from "@/lib/algorithm/veto";
 import { sortVetoReasons } from "@/lib/keytag/veto-order";
 import { decisionLabels, zhCN } from "@/content/zh-cn";
@@ -24,14 +24,16 @@ function getBaseClientListings(): Listing[] {
   return applyListingStatusOverrides(loadLocalListings());
 }
 
-function getSubjectiveAverageScore(
-  ratings: ListingSubjectiveRatings | null
+export function getSubjectiveAverageScore(
+  ratings: Pick<ListingSubjectiveRatings, "light" | "quiet" | "decoration"> | null
 ): number | null {
   if (!ratings) {
     return null;
   }
 
-  return (ratings.light + ratings.quiet + ratings.decoration) / 3;
+  const values = [ratings.light, ratings.quiet, ratings.decoration]
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
 function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
@@ -41,17 +43,21 @@ function attachCachedTransitCommuteMinutes(listings: Listing[]): Listing[] {
     const aggregate = aggregateCommute(getCommuteResultsForListing(listing.id), workLocations, preferences);
     const fallback = aggregate.mode === "single_primary" ? listing.commuteMinutes : undefined;
     const minutes = aggregate.minutes ?? fallback;
-    const trip = aggregate.representative;
+    const parts = aggregate.anchors.map(a => `${a.anchorName} ${a.durationMinutes} ${zhCN.common.minute}`);
+    const anchorSummary = aggregate.mode === "dual_sum" && aggregate.minutes !== undefined
+      ? decisionLabels.dualSum(parts[0], parts[1], aggregate.minutes)
+      : parts.length >= 2 ? parts.join(" / ") : undefined;
     const veto = evaluateListingVeto(listing, preferences, { ...aggregate, minutes });
     return {
       ...listing, commuteMinutes: minutes, scoreCommuteMinutes: aggregate.scoreMinutes ?? fallback,
       commuteSource: aggregate.minutes !== undefined ? "cachedTransit" : fallback !== undefined ? "listing" : undefined,
-      transitDetails: trip && { walkingDistanceMeters: trip.walkingDistanceMeters, transferCount: trip.transferCount, transitCostYuan: trip.transitCostYuan },
-      anchorSummary: aggregate.anchors.length >= 2 ? aggregate.anchors.map(a => a.anchorName + " " + a.durationMinutes + zhCN.common.minute).join(" / ") : undefined,
+      transitDetails: getAggregatedTransitDetails(aggregate),
+      anchorSummary,
       commuteBasis: aggregate.anchors.length >= 2 ? decisionLabels.mode[aggregate.mode] : undefined,
       // C3 / N1: sort BEFORE mapping to strings; vetoCodes is derived, never persisted.
       vetoCodes: sortVetoReasons(veto.reasons).map(r => r.code),
-      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
+      vetoReasons: sortVetoReasons(veto.reasons).map(r => r.code === "commute" && aggregate.mode === "dual_sum"
+        ? decisionLabels.dualSumCommute(r.excess ?? 0) : r.code === "budget" || r.code === "commute" ? decisionLabels[r.code](r.excess ?? 0) : decisionLabels[r.code]),
     };
   });
 }
@@ -115,12 +121,13 @@ export function findClientListingScoreById(
 }
 
 export async function getComparisonModels(listings: Listing[]) {
+  const preferences = getUserPreferences();
   const scores = getPortfolioScoreBreakdowns(getClientListingsForScoring());
   return attachComparisonSignals(await Promise.all(listings.map(async (listing) => {
     const photos = await getListingPhotos(listing.id).catch(() => undefined);
     return {
       ...buildComparisonInput({
-        listing, viewing: getListingViewingRecord(listing.id) ?? undefined,
+        listing, preferences, viewing: getListingViewingRecord(listing.id) ?? undefined,
         scoreBreakdown: getScoreByListingId(scores, listing.id),
         commuteResults: getCommuteResultsForListing(listing.id),
         subjectiveRatings: loadListingRatings(listing.id) ?? undefined,

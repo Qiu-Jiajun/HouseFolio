@@ -1,7 +1,6 @@
 import { RentMapWorkbench } from "@/components/rent-map-workbench";
 
-export default function RentMapPage() {
-  return <div className="hf-warm-scope">
-    <div className="hf-container"><RentMapWorkbench /></div>
-  </div>;
+export default async function RentMapPage({ searchParams }: { searchParams?: Promise<{ listingId?: string | string[] }> }) {
+  const id = (await searchParams)?.listingId;
+  return <RentMapWorkbench initialListingId={Array.isArray(id) ? id[0] : id}/>;
 }

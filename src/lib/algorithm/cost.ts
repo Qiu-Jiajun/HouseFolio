@@ -74,3 +74,20 @@ export function calculateListingRealCost(
     depositMonths, firstPayMonths, initialCashflow, costFlags,
   };
 }
+
+export const COMMUTE_WORKDAYS_PER_MONTH = 22;
+export const LONG_WALK_THRESHOLD_METERS = 800;
+
+export function calculateMonthlyTransitFare(fare?: number) {
+  return fare !== undefined && Number.isFinite(fare) && fare >= 0
+    ? Math.round(fare * 2 * COMMUTE_WORKDAYS_PER_MONTH) : undefined;
+}
+
+export function isLongCommuteWalk(meters?: number) {
+  return meters !== undefined && Number.isFinite(meters) && meters > LONG_WALK_THRESHOLD_METERS;
+}
+
+export function calculateAllInMonthlyCost(cost?: number, fare?: number) {
+  return cost !== undefined && Number.isFinite(cost) && fare !== undefined && Number.isFinite(fare)
+    ? Math.round((cost + fare) * 100) / 100 : undefined;
+}
