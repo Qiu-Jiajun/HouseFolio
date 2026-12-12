@@ -83,7 +83,11 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
     {guardOpen ? <><h2 id={titleId} className="my-3 text-2xl font-semibold">{chinaSafetyCopy.depositGuard.title}</h2>
       <AntiDepositPressureCard expanded /></> : <>
     <p className="mt-4">{copy.progress(index + 1)} · {inspectionCopy.summary(summary.checked, summary.issueIds.length)}</p>
-    <progress className="my-2 w-full" max={inspectionItemIds.length} value={summary.checked} aria-label={copy.checked} />
+    <div className="hf-inspect-segments" role="progressbar" aria-label={copy.checked}
+      aria-valuemin={0} aria-valuemax={inspectionItemIds.length} aria-valuenow={summary.checked}>
+      {inspectionItemIds.map((item, i) =>
+        <span key={item} data-state={checks[item] ?? "na"} data-current={i === index} />)}
+    </div>
     <button type="button" className="hf-button self-start" onClick={() => setOverview(!overview)}>{overview ? copy.back : copy.overview}</button>
     <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : inspectionCopy.items[id].title}
       {!overview && focus?.includes(id) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</h2>

@@ -37,7 +37,7 @@ export function ListingInspectionChecklist({ checks, onChange, focusIds, customR
                   <input type="radio" name={groupId + id} value={state} className="peer sr-only"
                     checked={(checks[id] ?? "na") === state}
                     onChange={() => onChange({ ...checks, [id]: state })} />
-                  <span className="inline-flex min-h-11 items-center rounded-full border px-3 text-sm peer-checked:bg-[#424d32] peer-checked:font-semibold peer-checked:text-white peer-focus-visible:outline-2">
+                  <span className="hf-check-pill" data-state={state}>
                     {copy.states[state]}
                   </span>
                 </label>
