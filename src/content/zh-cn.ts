@@ -1,3 +1,4 @@
+import type { PriceAndClaimSnapshot } from "@/types/listing-research";
 import type { Listing, ListingElevatorType, ListingOrientation, ListingOwnershipType, ListingPaymentCycle, ListingUtilityType } from "@/types/listing";
 
 import type { TransitDetails } from "@/lib/lbs/provider";
@@ -1898,3 +1899,45 @@ export const evidenceCopy = {
     commute: "通勤与步行", renovationAir: "装修与通风", hasElevator: "楼层与电梯", registrationSupport: "备案与抵扣",
   },
 } as const;
+
+export const batchCopy = {
+  title: "添加房源", single: "单套录入", tab: "批量导入", start: "从我的 AI 助手导入",
+  intro: "粘贴整理好的清单，或把照片和清单一起带进来。确认前不会改动已有房源。",
+  paste: "粘贴房源清单", hint: "粘贴助手整理的结果或带表头的表格，一行一套。",
+  file: "选择文件或压缩包", folder: "选择文件夹", drop: "拖入房源文件夹或压缩包",
+  guide: "清单与照片放在同一个文件夹，照片按清单内的路径对应。",
+  privacy: "资料只在本机处理", copy: "复制整理格式给我的 AI", copied: "已复制，粘贴给你的助手即可",
+  copyFallback: "请选中下方内容并复制给助手。", preview: "预览清单", review: "确认要导入的房源",
+  restart: "重新选择", toList: "查看我的房源", more: "继续导入", mapping: "调整列对应关系",
+  mapHint: "请至少选一列作为房源名称或小区。", ignore: "不导入这一列", all: "全部选中", none: "全部跳过",
+  actions: { merge: "合并补缺并留价变快照", new: "新建独立房签", skip: "跳过" },
+  match: "与已有房源匹配", suspect: "疑似同楼盘其他房间，默认不自动合并",
+  unlimited: "不限制导入全部照片（默认每套最多 12 张，防止浏览器存储过满）",
+  action: "处理方式", cost: "月净支出", cash: "首笔支出", unknown: "待补充", rent: "月租",
+  veto: "触及底线", failed: "没能完成导入，请检查可用存储空间后重试。",
+  reading: "正在读取清单…", done: "房源已保存到本机", confirm: (n: number) => "确认导入 " + n + " 套",
+  selected: (n: number, total: number, photos: number) => "已选 " + n + " / " + total + " 套 · " + photos + " 张照片",
+  progress: (done: number, total: number, photos: number) => "已处理 " + done + " / " + total + " 套 · 已存 " + photos + " 张照片",
+  issues: (n: number) => n + " 张照片缺失或无法打开，已跳过。",
+  limited: (n: number) => n + " 张超过默认上限，未导入。",
+  photos: (n: number) => n + " 张照片", link: "原房签", matchInside: "同批房源",
+  spread: (n: number) => "同小区同户型跨渠道价差 ¥" + n,
+  change: "水电口径变更", select: "选择", restore: "返回修改", back: "返回房源",
+  details: "查看费用与来源", changeReason: "仅更新报价和费用口径，保留笔记与评分。",
+} as const;
+
+export function describeClaimChange(change: PriceAndClaimSnapshot) {
+  const { before, after } = change;
+  const days = Math.round((Date.parse(change.changedAt) - Date.parse(change.previousAt)) / 86400000);
+  return (Object.keys(after) as (keyof typeof after)[]).map(key => {
+    if (key === "rent") {
+      const difference = after.rent! - before.rent!;
+      return (days > 0 ? "较 " + days + " 天前" : "较上次") +
+        (difference < 0 ? "降价" : "涨价") + " ¥" + Math.abs(difference);
+    }
+    const choices: Record<string, Record<string, string>> = zhCN.rentalTerms.options;
+    const label = key === "utilityType" ? batchCopy.change : zhCN.rentalTerms.fields[key];
+    const describe = (v: unknown) => choices[key]?.[String(v)] ?? String(v);
+    return label + " " + describe(before[key]) + " → " + describe(after[key]);
+  });
+}
