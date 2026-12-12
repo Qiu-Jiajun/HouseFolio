@@ -9,7 +9,7 @@ import { getListingContractChecklist, safeQuestion } from "@/lib/local-store/lis
 import { deletePrecheckAnnotation, togglePrecheckAnnotationCollapsed } from "@/lib/local-store/listing-research";
 import type { PrecheckAnnotation } from "@/types/listing-research";
 import { batchCopy, describeClaimChange, evidenceCopy as copy, researchCopy as research } from "@/content/zh-cn";
-import { deriveFieldEvidence, verifiedCount } from "@/lib/evidence/field-evidence";
+import { deriveFieldEvidence, isContractConflictFreeUnmatched, isManualWithoutFact, recordedCount, verifiedCount } from "@/lib/evidence/field-evidence";
 import { computeCommunityChannelSpreads, type ChannelSpread } from "@/lib/intake/bundle-merge";
 import { getListingContractReview } from "@/lib/local-store/listing-contract-reviews";
 import { getListingResearch, getListingResearchRecords, saveListingResearch } from "@/lib/local-store/listing-research";
@@ -23,7 +23,7 @@ function study(listing: Listing, record?: ListingResearchRecord | null) {
   const review = getListingContractReview(listing.id);
   const fields = deriveFieldEvidence(listing, record, viewing, review);
   const gaps = detectUnverifiedGaps({ listing, research: record, viewing, review, evidence: fields });
-  return { fields, gaps };
+  return { fields, gaps, review };
 }
 
 function spreadText(range: ChannelSpread) {
@@ -52,7 +52,7 @@ export function comparisonResearch(all: Listing[], selected: Listing[]) {
 
 export function ListingResearchPanel({ listing, record }: { listing: Listing; record: ListingResearchRecord | null }) {
   const [error, setError] = useState(false);
-  const { fields, gaps } = study(listing, record);
+  const { fields, gaps, review } = study(listing, record);
   const count = verifiedCount(fields);
   const spread = computeCommunityChannelSpreads(loadLocalListings()).get(listing.id);
   const changes = record?.priceAndClaimHistory?.slice().reverse();
@@ -75,11 +75,12 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">{copy.title}</h2>
-        <span className="font-medium text-emerald-800">{research.progress(count)}</span>
+        <span className="font-medium text-[var(--brand)]">{copy.progress(recordedCount(fields), count)}</span>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden="true">{CORE_EVIDENCE_FIELDS.map((key, i) =>
-        <span key={key} className={"h-1.5 flex-1 rounded-full " + (i < count ? "bg-emerald-700" : "bg-stone-200")} />)}</div>
-      <p className="hf-muted mt-3 text-sm leading-6">{research.hint}</p>
+        <span key={key} className={"h-1.5 flex-1 rounded-full " + (i < count ? "bg-[var(--brand)]" : "bg-stone-200")} />)}</div>
+      <p className="mt-2 text-sm font-medium">{copy.pending(gaps.length, gaps.filter(g => g.severity === "P0").length)}</p>
+      <p className="hf-muted mt-1 text-sm leading-6">{research.hint}</p>
     </div>
     <div data-private=""><GapList gaps={gaps} /></div>
     {(gaps.length > 0 || !!clues?.length || !!cards?.length) &&
@@ -92,21 +93,27 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
     </section>}
     {error && <p role="alert" className="text-red-800">{research.failed}</p>}
     <div className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
-      {fields.map(({ field, manual, level, automatic }) => <div key={field}
+      {fields.map(item => {
+        const { field, manual, level, automatic } = item;
+        return <div key={field}
         className="flex flex-wrap items-center justify-between gap-1 border-b border-stone-200 pb-2">
         <div className="text-sm font-medium">{copy.fields[field]}
-          {manual && <small className="hf-muted block">{copy.manual}</small>}
+          {manual && <small className="hf-muted block">{isManualWithoutFact(item) ? copy.missingFact : copy.manual}</small>}
         </div>
         <select aria-label={copy.fields[field]} className="hf-field min-h-11 max-w-full text-sm"
           style={{ width: "auto" }} value={manual ? level : ""} onChange={event => adjust(field, event.target.value)}>
           <option value="">{manual ? copy.auto : automatic ? copy.levels[automatic] : copy.missing}</option>
           {EVIDENCE_LEVELS.map(item => <option key={item} value={item}>{manual && level === item ? copy.levels[item] : research.choose(copy.levels[item])}</option>)}
         </select>
-      </div>)}
+        {level !== "L3" && isContractConflictFreeUnmatched(review, field) &&
+          <small className="hf-muted w-full">{copy.unmatched}</small>}
+        {field === "totalMonthlyFees" && <small className="hf-muted w-full">{copy.fees(listing)}</small>}
+      </div>;
+      })}
     </div>
     {(spread || !!changes?.length) && <div id="detail-price-history" className="space-y-2">
       <h3 className="font-semibold">{research.history}</h3>
-      {spread && <p className="text-sm font-medium text-emerald-800">{spreadText(spread)}</p>}
+      {spread && <p className="text-sm font-medium text-[var(--brand)]">{spreadText(spread)}</p>}
       {changes?.map((change, i) => <div key={i} className="flex flex-wrap gap-x-4 text-sm leading-6">
         <time className="hf-muted" dateTime={change.changedAt}>{change.changedAt.slice(0, 10)}</time>
         <ul>{describeClaimChange(change).map(line => <li key={line}>{line}</li>)}</ul>
@@ -117,7 +124,7 @@ export function ListingResearchPanel({ listing, record }: { listing: Listing; re
     {!!clues?.length && <div data-private="" id="detail-precheck" className="space-y-2">
       <h3 className="font-semibold">{research.precheck}</h3>
       {clues.map((clue, i) => <div key={i} className="rounded-xl bg-stone-50 p-3 text-sm leading-6">
-        <strong className={clue.severity === "risk" ? "text-red-800" : clue.severity === "warn" ? "text-amber-800" : "text-emerald-800"}>
+        <strong className={clue.severity === "risk" ? "text-red-800" : clue.severity === "warn" ? "text-amber-800" : "text-[var(--brand)]"}>
           {research.severity[clue.severity]} · {clue.title}
         </strong>
         <p>{clue.detail}</p>
@@ -159,7 +166,7 @@ function AiCard({ listingId, card, adopted }: { listingId: string; card: Prechec
   return <article className="rounded-xl border border-stone-200 p-4 text-sm leading-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <strong className={card.severity === "risk" ? "text-red-800" : "text-emerald-800"}>
+        <strong className={card.severity === "risk" ? "text-red-800" : "text-[var(--brand)]"}>
           {patch.kind[card.kind ?? "clue"]}
         </strong>
         <span className="hf-muted">{card.modelLabel || patch.external}</span>

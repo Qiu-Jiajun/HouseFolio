@@ -14,7 +14,7 @@ import { batchCopy, fieldCopy } from "@/content/zh-cn";
 import { computeCommunityChannelSpreads } from "@/lib/intake/bundle-merge";
 import { getListingResearchRecords } from "@/lib/local-store/listing-research";
 import { getListingContractReviews } from "@/lib/local-store/listing-contract-reviews";
-import { deriveFieldEvidence, verifiedCount } from "@/lib/evidence/field-evidence";
+import { deriveFieldEvidence, recordedCount, verifiedCount } from "@/lib/evidence/field-evidence";
 import { AddListingForm } from "./add-listing-form";
 import { cardFacts, ListingCardV3, PickBox, type CardEntry } from "./listing-card-v3";
 import { makePortfolioCoverCache } from "./listing-cover";
@@ -45,9 +45,10 @@ function readPortfolio() {
     const entries = new Map(listings.map(listing => {
       const record = records.get(listing.id) ?? null;
       const study = research.get(listing.id);
+      const evidence = deriveFieldEvidence(listing, study, record, reviews.get(listing.id));
       return [listing.id, { listing, tag: tags.get(listing.id)!, record, research: study,
         spread: spreads.get(listing.id),
-        verified: verifiedCount(deriveFieldEvidence(listing, study, record, reviews.get(listing.id))) }];
+        recorded: recordedCount(evidence), verified: verifiedCount(evidence) }];
     }));
     const signedIds = new Set(getLeaseHandovers().map(record => record.listingId));
     return { listings, entries, signedIds, preferences: getUserPreferences(), counts: portfolioSegmentCounts(listings) };

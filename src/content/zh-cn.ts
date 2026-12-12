@@ -1867,6 +1867,7 @@ export const researchCopy = {
   channels: "同户型价差", severity: { info: "留意", warn: "待确认", risk: "重点核实" },
   hint: "根据通勤路线、看房记录和合同核对结果自动更新。点选可修正，合同内容请以原文为准。",
   failed: "调整未保存，请检查本机可用空间后再试。", choose: (level: string) => "改为" + level,
+  compact: (recorded: number, verified: number) => "已录 " + recorded + "/8 · " + (verified ? "核实 " + verified + "/8" : "待核对"),
   progress: (n: number) => "已核实 " + n + "/8 · " + (8 - n) + " 项待核",
   mode: { transit: "公共交通", walking: "步行", cycling: "骑行", driving: "驾车" },
   invalid: "房源核实记录的格式有误，请检查后重试。",
@@ -1899,7 +1900,19 @@ export const bundleCopy = {
 } as const;
 
 export const evidenceCopy = {
-  title: "核实进度", missing: "待补充", auto: "恢复自动判定", manual: "已手动调整",
+  title: "核实进度", missing: "待补充", auto: "恢复自动判断", manual: "已手动调整",
+  progress: (r: number, v: number) => `已记录 ${r} / 8 项 · 已有依据 ${v} / 8 项`,
+  pending: (g: number, high: number) => `仍有 ${g} 项待核对` + (high ? `（其中 P0 高危 ${high} 项）` : ""),
+  missingFact: "等级已标、资料值仍缺",
+  unmatched: "本轮合同未发现冲突，仍建议核对原句",
+  nearbyClue: "已有外部周边线索，仍需本人实地夜看核对。",
+  fees: (listing: Listing) => {
+    const items = [[listing.serviceFeeMonthly, "服务费"], [listing.propertyFeeMonthly, "物业费"],
+      [listing.heatingFeeAnnual, "供暖费"], [listing.agencyFeeMonths, "中介费"], [listing.miscUpfrontFees, "一次性杂费"]];
+    const recorded = items.filter(([value]) => value !== undefined).map(([, name]) => name);
+    const missing = items.filter(([value]) => value === undefined).map(([, name]) => name);
+    return [recorded.length && "已录" + recorded.join("、"), missing.length && missing.join("、") + "待问"].filter(Boolean).join("，");
+  },
   levels: { L0: "宣称待核", L1: "工具核验", L2: "实地亲测", L3: "合同落纸" },
   fields: {
     utilityType: "水电性质", totalMonthlyFees: "实际杂费", area: "实测面积", ownershipType: "权属与转租权",
@@ -1962,7 +1975,7 @@ export const gapCopy = {
   commute: ["高峰通勤要多久", "通勤时间还没有交叉核实。", "在上班时段实际走一遍，计入步行、候车和换乘。", "比较换乘、步行及延误风险，提出备选路线。"],
   shared: ["合租规则是否清楚", "合租核验还没做，或有未解决的共用问题。", "确认卫生间共用人数、空调电表、分摊和保洁规则及签约对象。", "拟一份共用空间和费用分摊的追问清单。"],
   review: ["承诺写进合同了吗", "这套房还没做合同审读与承诺对账。", "先在本机审读合同，把重要承诺逐项对照。", "把承诺整理成签约前需要书面确认的问题。"],
-  neighborhood: ["晚上安静吗，物业管事吗", "还缺少夜间环境和物业口碑线索。", "晚上再走一趟，问问住户噪音、停水和报修响应情况。", "区分邻里口碑和可核实的事实，建议复访时段和问题。"],
+  neighborhood: ["晚上安静吗，物业管事吗", "夜间环境和物业情况还需现场核对。", "晚上再走一趟，问问住户噪音、停水和报修响应情况。", "区分邻里口碑和可核实的事实，建议复访时段和问题。"],
 } as const;
 
 export const aiBriefCopy = {

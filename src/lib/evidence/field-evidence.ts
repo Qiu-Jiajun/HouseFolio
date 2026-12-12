@@ -9,7 +9,7 @@ export function isListingViewed(status: ListingStatus, record: ListingViewingRec
 }
 
 const siteChecks: Partial<Record<CoreEvidenceField, InspectionItemId>> = {
-  utilityType: "water_pressure", area: "daylight_view", totalMonthlyFees: "appliances", hasElevator: "neighborhood_night",
+  utilityType: "water_pressure",
 };
 
 const contractTopics: Partial<Record<CoreEvidenceField, RegExp>> = {
@@ -19,10 +19,23 @@ const contractTopics: Partial<Record<CoreEvidenceField, RegExp>> = {
   registrationSupport: /备案|网签|个税|提取|公积金|税费|registration|tax_/,
 };
 
-function contractClear(review: ListingContractReviewSummary, topic: RegExp) {
+function contractConflictFree(review: ListingContractReviewSummary, topic: RegExp) {
   return review.clauseCount > 0 && !review.missingClauseIds.some(key => topic.test(key)) &&
     !review.findings.some(finding => topic.test(finding.riskId)) &&
     !review.reconciliationSummary.some(item => item.status !== "matched" && topic.test(item.topic));
+}
+
+function contractClear(review: ListingContractReviewSummary, topic: RegExp) {
+  return contractConflictFree(review, topic) &&
+    review.reconciliationSummary.some(item => item.status === "matched" && topic.test(item.topic));
+}
+
+export function isContractConflictFreeUnmatched(
+  review: ListingContractReviewSummary | null | undefined, field: CoreEvidenceField,
+): boolean {
+  const topic = contractTopics[field];
+  return !!review && !!topic && contractConflictFree(review, topic) &&
+    !review.reconciliationSummary.some(item => topic.test(item.topic));
 }
 
 export type FieldEvidence = {
@@ -51,7 +64,7 @@ export function deriveFieldEvidence(listing: Listing, research?: ListingResearch
     !!viewing && viewing.updatedAt >= "2026-12-12";
   return CORE_EVIDENCE_FIELDS.map(field => {
     let automatic: EvidenceLevel | undefined = present[field] ? "L0" : undefined;
-    if (field === "commute" && (listing.commuteSource === "cachedTransit" || route)) automatic = "L1";
+    if (field === "commute" && present[field] && (listing.commuteSource === "cachedTransit" || route)) automatic = "L1";
     if (field === "renovationAir" && air) automatic = "L2";
     const check = siteChecks[field];
     if (present[field] && visited && check && viewing?.inspectionChecks?.[check] === "pass") automatic = "L2";
@@ -64,6 +77,14 @@ export function deriveFieldEvidence(listing: Listing, research?: ListingResearch
   });
 }
 
-export function verifiedCount(fields: FieldEvidence[]) {
-  return fields.filter(item => item.level && item.level !== "L0").length;
+export function recordedCount(fields: readonly FieldEvidence[]): number {
+  return fields.filter(item => item.automatic !== undefined).length;
+}
+
+export function verifiedCount(fields: readonly FieldEvidence[]): number {
+  return fields.filter(item => item.level && item.level !== "L0" && item.automatic !== undefined).length;
+}
+
+export function isManualWithoutFact(item: FieldEvidence): boolean {
+  return item.manual && item.automatic === undefined;
 }

@@ -1,4 +1,4 @@
-import { gapCopy } from "@/content/zh-cn";
+import { gapCopy, evidenceCopy } from "@/content/zh-cn";
 import type { ListingContractReviewSummary } from "@/lib/core/decision-types";
 import { evaluateFormaldehydeRisk, evaluateSharedHousingRisks, sharedHousingChoices } from "@/lib/viewing/china-safety";
 import type { Listing } from "@/types/listing";
@@ -34,9 +34,9 @@ export function detectUnverifiedGaps({ listing, research, viewing, review, evide
     // A manual level alone cannot supply a missing fact.
     return !level || level === "L0" || !derived.find(i => i.field === field)?.automatic;
   }
-  function add(id: keyof typeof gapCopy, severity: GapSeverity, category: UnverifiedGap["category"], field?: CoreEvidenceField) {
+  function add(id: keyof typeof gapCopy, severity: GapSeverity, category: UnverifiedGap["category"], field?: CoreEvidenceField, note = "") {
     const [title, reason, suggestedAction, aiInvestigationHint] = gapCopy[id];
-    gaps.push({ id, severity, category, field, title, reason, suggestedAction, aiInvestigationHint });
+    gaps.push({ id, severity, category, field, title, reason: reason + note, suggestedAction, aiInvestigationHint });
   }
 
   if (pending("utilityType")) add("utilityType", "P0", "utility", "utilityType");
@@ -64,9 +64,10 @@ export function detectUnverifiedGaps({ listing, research, viewing, review, evide
   if (!review && (viewing?.verbalPromises?.trim() || listing.status === "shortlisted")) {
     add("review", "P1", "contract");
   }
-  if (viewing?.inspectionChecks?.neighborhood_night !== "pass" &&
-      !research?.precheckAnnotations?.some(item => item.source === "external-ai")) {
-    add("neighborhood", "P1", "neighborhood");
+  if (viewing?.inspectionChecks?.neighborhood_night !== "pass") {
+    const hasClue = research?.precheckAnnotations?.some(item => item.source === "external-ai" &&
+      /周边|夜间|噪音|噪声|安全|路灯|治安|夜路|地铁|环境/.test(item.title + item.detail));
+    add("neighborhood", "P1", "neighborhood", undefined, hasClue ? evidenceCopy.nearbyClue : "");
   }
   return gaps;
 }

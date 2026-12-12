@@ -16,7 +16,7 @@ import type { ListingViewingRecord } from "@/types/listing-viewing-record";
 
 export type CardEntry = {
   listing: Listing; tag: ListingTag; record: ListingViewingRecord | null;
-  research?: ListingResearchRecord; spread?: ChannelSpread; verified?: number;
+  research?: ListingResearchRecord; spread?: ChannelSpread; recorded?: number; verified?: number;
 };
 export function cardFacts({ listing, record }: CardEntry) {
   const axes = deriveListingAxes(listing, record);
@@ -72,7 +72,7 @@ export function ListingCardV3({ entry, signed, cache, picked, selected, disabled
         <span>{rent.firstPayment === undefined ? zhCN.rentalTerms.amountUnknown : zhCN.rentalTerms.upfrontApprox + " " + copy.yuan(rent.firstPayment)}</span>
       </div>}
       <p className="kt-commute" title={listing.commuteSource && zhCN.listingCard.commuteSource[listing.commuteSource]}>{zhCN.listingCard.fields.commute} · {facts.commute}{listing.commuteSource && <> · {zhCN.listingCard.commuteSource[listing.commuteSource]}</>}{isLongCommuteWalk(listing.transitDetails?.walkingDistanceMeters) && <> · {decisionLabels.walking(listing.transitDetails!.walkingDistanceMeters!)}</>}</p>
-      {entry.verified !== undefined && <p className="kt-small">{researchCopy.progress(entry.verified)}</p>}
+      {entry.recorded !== undefined && entry.verified !== undefined && <p className="kt-small whitespace-nowrap">{researchCopy.compact(entry.recorded, entry.verified)}</p>}
       {(latest || entry.spread) && <div className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
         {latest && describeClaimChange(latest).map(text => <p key={text}>{text}</p>)}
         {entry.spread && <p>{batchCopy.spread(entry.spread.spread)}</p>}
