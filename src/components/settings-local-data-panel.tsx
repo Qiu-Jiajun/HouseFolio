@@ -1,11 +1,15 @@
 "use client";
+import { settingsHubCopy as copy } from "@/content/zh-cn";
+import { getAllPhotos } from "@/lib/storage/photos";
+import { loadLocalListings } from "@/lib/local-store/listings";
+import { computeRestoreDiff, type RestoreDiffSummary } from "@/lib/privacy/restore-diff";
 import { CityPolicyReferenceCard } from "./settings-packs-panel";
 import { chinaSafetyCopy } from "@/content/zh-cn";
 import { applyFullHouseFolioArchive, downloadFullHouseFolioArchive, parseFullHouseFolioArchive } from "@/lib/privacy/full-archive";
 import { isZipBytes } from "@/lib/privacy/zip-archive";
 import { archiveCopy, localViewingCopy } from "@/content/zh-cn";
 
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { DecisionPreferencesEditor } from "./decision-preferences-editor";
 import { getTagSummary } from "@/lib/local-store/listing-tags";
 import { decisionLabels, inspectionCopy, settingsTagCopy } from "@/content/zh-cn";
@@ -31,14 +35,33 @@ const localDataLabels: Record<string, string> = {
 
 type MessageTone = "success" | "error";
 
+export async function previewRestore(incomingPayload: Record<string, unknown>, incomingPhotoCount: number, isFullArchive: boolean) {
+  const currentPhotoCount = (await getAllPhotos()).length;
+  return computeRestoreDiff({
+    currentListingIds: loadLocalListings().map(l => l.id), currentPhotoCount, incomingPayload, incomingPhotoCount, isFullArchive,
+  });
+}
+
+export function RestoreSummary({ diff }: { diff: RestoreDiffSummary }) {
+  const replacesListings = diff.isFullArchive || diff.hasListingsInPayload;
+  return <div className="hf-restore-diff">
+    <span>{copy.current(diff.currentListingCount, diff.currentPhotoCount)}</span>
+    <span>{copy.incoming(diff.incomingListingCount, diff.incomingPhotoCount)}</span>
+    <strong>{replacesListings ? copy.change(diff.localOnlyCount, diff.overlapCount, diff.incomingOnlyCount) : copy.noListings}</strong>
+    <span>{copy.coverage(diff.coveredGroupCount, diff.omittedGroupCount)}</span>
+    <span>{diff.isFullArchive ? copy.full : copy.partial}</span>
+  </div>;
+}
+
 type PendingImportConfirmation = {
+  diff: RestoreDiffSummary;
   archive?: Awaited<ReturnType<typeof parseFullHouseFolioArchive>>;
   payload: Parameters<typeof applyHouseFolioLocalDataImportPayload>[0];
   importableCount: number;
   ignoredCount: number;
 };
 
-export function SettingsLocalDataPanel() {
+export function SettingsLocalDataPanel({ section = "all" }: { section?: "criteria" | "backup" | "danger" | "all" } = {}) {
   const [snapshot, setSnapshot] = useState<LocalHouseFolioDataExport | null>(
     null,
   );
@@ -55,11 +78,13 @@ export function SettingsLocalDataPanel() {
     useState<PendingImportConfirmation | null>(null);
   const importFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  function refreshSnapshot() {
-    setSnapshot(getLocalHouseFolioDataSnapshot());
-    setCity(getSelectedCityCode());
-    setTagSummary(getTagSummary());
-  }
+  const refreshSnapshot = useCallback(() => {
+    if (section === "criteria" || section === "all") setCity(getSelectedCityCode());
+    if (section === "backup" || section === "all") {
+      setSnapshot(getLocalHouseFolioDataSnapshot());
+      setTagSummary(getTagSummary());
+    }
+  }, [section]);
 
   function showSuccess(nextMessage: string) {
     setMessageTone("success");
@@ -78,7 +103,7 @@ export function SettingsLocalDataPanel() {
       window.clearTimeout(hydration);
       unsubscribe();
     };
-  }, []);
+  }, [refreshSnapshot]);
 
   function handleExport() {
     downloadLocalHouseFolioData();
@@ -110,7 +135,8 @@ export function SettingsLocalDataPanel() {
       const bytes = new Uint8Array(await selectedImportFile.arrayBuffer());
       if (isZipBytes(bytes)) {
         const archive = await parseFullHouseFolioArchive(bytes);
-        setPendingImportConfirmation({archive, payload: archive.payload, importableCount: archive.importableKeys.length, ignoredCount: archive.ignoredKeys.length});
+        const diff = await previewRestore(archive.payload, archive.photoCount, true);
+        setPendingImportConfirmation({diff, archive, payload: archive.payload, importableCount: archive.importableKeys.length, ignoredCount: archive.ignoredKeys.length});
         return;
       }
       const parseResult = parseHouseFolioLocalDataImportJson(new TextDecoder().decode(bytes));
@@ -121,6 +147,7 @@ export function SettingsLocalDataPanel() {
       }
 
       setPendingImportConfirmation({
+        diff: await previewRestore(parseResult.payload, 0, false),
         payload: parseResult.payload,
         importableCount: parseResult.importableKeys.length,
         ignoredCount: parseResult.ignoredKeys.length,
@@ -162,8 +189,8 @@ export function SettingsLocalDataPanel() {
 
   const messageClassName =
     messageTone === "error"
-      ? "rounded-2xl border border-red-900 bg-red-950 px-5 py-4 text-sm text-red-200"
-      : "rounded-2xl border border-emerald-900 bg-emerald-950 px-5 py-4 text-sm text-emerald-200";
+      ? "rounded-2xl bg-[#fae8df] px-5 py-4 text-sm text-[#873c20]"
+      : "rounded-2xl bg-[#ebefdc] px-5 py-4 text-sm text-[#394729]";
 
   return (
     <div className="space-y-6">
@@ -176,8 +203,9 @@ export function SettingsLocalDataPanel() {
         </div>
       ) : null}
 
+      {(section === "criteria" || section === "all") && <>
       <details id="search" open className="hf-panel scroll-mt-20"><summary className="min-h-11 cursor-pointer py-2">{decisionLabels.title}</summary><DecisionPreferencesEditor /></details>
-      <section className="hf-panel">
+      <section id="city" className="hf-panel">
         <label htmlFor="search-city" className="block text-xl font-semibold">{zhCN.cityPreferences.label}</label>
         <div className="mt-3 flex items-center gap-3">
           <select id="search-city" className="hf-field" value={city}
@@ -191,12 +219,14 @@ export function SettingsLocalDataPanel() {
         <CityPolicyReferenceCard cityCode={city} />
       </section>
 
+      </>}
+      {(section === "backup" || section === "all") && <>
       <section id="backup" className="hf-panel scroll-mt-20">
-        <h2 className="text-2xl font-semibold text-white">
+        <h2 className="text-2xl font-semibold">
           {archiveCopy.title}
         </h2>
 
-        <p className="mt-3 text-sm leading-6 text-slate-400">
+        <p className="mt-3 text-sm leading-6 hf-muted">
           {zhCN.settingsLocalDataPanel.controls.description}
         </p>
 
@@ -209,7 +239,7 @@ export function SettingsLocalDataPanel() {
           <button
             type="button"
             onClick={handleExport}
-            className="rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200"
+            className="hf-button"
           >
             {archiveCopy.json}
           </button>
@@ -217,7 +247,7 @@ export function SettingsLocalDataPanel() {
           <button
             type="button"
             onClick={refreshSnapshot}
-            className="rounded-full border border-slate-700 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-slate-800"
+            className="hf-button"
           >
             {zhCN.settingsLocalDataPanel.controls.refreshSnapshot}
           </button>
@@ -225,33 +255,33 @@ export function SettingsLocalDataPanel() {
       </section>
 
       <section className="hf-panel">
-        <h2 className="text-2xl font-semibold text-white">
+        <h2 className="text-2xl font-semibold">
           {archiveCopy.importTitle}
         </h2>
 
-        <p className="mt-3 text-sm leading-6 text-slate-400">
+        <p className="mt-3 text-sm leading-6 hf-muted">
           {archiveCopy.hint}
         </p>
 
-        <p className="mt-3 rounded-2xl border border-amber-900 bg-amber-950 px-4 py-3 text-sm leading-6 text-amber-100">
+        <p className="mt-3 rounded-2xl bg-[#fbedd6] px-4 py-3 text-sm leading-6 text-[#754415]">
           {archiveCopy.replace}
         </p>
 
         <div className="mt-5 space-y-3">
-          <label className="block text-sm font-medium text-slate-200">
+          <label htmlFor="backup-file" className="flex min-h-11 items-center cursor-pointer text-sm font-medium">
             {archiveCopy.choose}
           </label>
 
           <input
-            ref={importFileInputRef}
+            id="backup-file" ref={importFileInputRef}
             type="file"
             aria-label={archiveCopy.importTitle}
             accept="application/json,.json,application/zip,.zip,.housefolio.zip"
             onChange={handleImportFileChange}
-            className="block w-full cursor-pointer rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-300 file:mr-4 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-950 hover:file:bg-slate-200"
+            className="hf-field block w-full cursor-pointer text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#ebeeda] file:px-4 file:py-2 file:text-sm"
           />
 
-          <p className="text-sm text-slate-500">
+          <p className="text-sm hf-muted">
             {selectedImportFile
               ? `${zhCN.settingsLocalDataPanel.importJson.selectedFilePrefix}${selectedImportFile.name}`
               : zhCN.settingsLocalDataPanel.importJson.noFileSelected}
@@ -261,7 +291,7 @@ export function SettingsLocalDataPanel() {
             type="button"
             onClick={handleImport}
             disabled={!selectedImportFile || isImporting}
-            className="rounded-full border border-slate-700 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="hf-button disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isImporting
               ? zhCN.settingsLocalDataPanel.importJson.importing
@@ -321,19 +351,14 @@ export function SettingsLocalDataPanel() {
         </details>
       </section>
 
-      <section className="hf-panel">
-        <h2 className="text-2xl font-semibold text-white">
-          {zhCN.settingsLocalDataPanel.complianceBoundary.title}
-        </h2>
-
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-400">
-          {zhCN.settingsLocalDataPanel.complianceBoundary.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </section>
-
+      </>}
+      {(section === "danger" || section === "all") && <>
       <section id="danger" className="hf-panel scroll-mt-20 !border-[#d7b7ae]">
+        <dl className="mb-6 grid gap-3 sm:grid-cols-2">
+          {copy.boundaries.map(([name, detail]) => <div key={name} className="rounded-xl bg-[#f6f3eb] p-3">
+            <dt className="font-semibold">{name}</dt><dd className="hf-muted mt-1 text-sm leading-6">{detail}</dd>
+          </div>)}
+        </dl>
         <h2 className="text-xl font-semibold text-[#8f3029]">
           {uiCopy.dangerTitle}
         </h2>
@@ -346,6 +371,18 @@ export function SettingsLocalDataPanel() {
           {zhCN.settingsLocalDataPanel.controls.clearLocalData}
         </button>
       </section>
+      <section className="hf-panel">
+        <h2 className="text-2xl font-semibold">
+          {zhCN.settingsLocalDataPanel.complianceBoundary.title}
+        </h2>
+
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 hf-muted">
+          {zhCN.settingsLocalDataPanel.complianceBoundary.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+      </>}
 
       <ConfirmDialog
         isOpen={isClearDialogOpen}
@@ -363,9 +400,7 @@ export function SettingsLocalDataPanel() {
         title={zhCN.settingsLocalDataPanel.importJson.confirmDialogTitle}
         description={
           <>
-            <span className="block">
-              {pendingImportConfirmation?.archive ? archiveCopy.replace : zhCN.settingsLocalDataPanel.importJson.confirmMessage}
-            </span>
+            {pendingImportConfirmation && <RestoreSummary diff={pendingImportConfirmation.diff} />}
             {pendingImportConfirmation ? (
               <span className="mt-3 block rounded-xl bg-[#f4f0e7] px-4 py-3 text-xs leading-6 text-[#5f5a50]">
                 {`${zhCN.settingsLocalDataPanel.importJson.recognizedKeys}: ${pendingImportConfirmation.importableCount}`}

@@ -48,6 +48,8 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
   const [tags, setTags] = useState<ReturnType<typeof getListingTagMap>>(new Map());
   const [work, setWork] = useState<WorkLocation[]>([]);
   const [anchors, setAnchors] = useState({ A: initial, B: initial });
+  const [hoveredId, setHovered] = useState<string>();
+  const activeRow = useRef<HTMLButtonElement>(null);
   const [selectedId, setSelected] = useState(initialId);
   const [midOnly, setMidOnly] = useState(false);
   const [snap, setSnap] = useState<SheetSnap>(initialId ? "half" : "peek");
@@ -132,7 +134,17 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
     hasAnchor: isMapLocationRef(locations.A) && (!hasB || isMapLocationRef(locations.B)),
     dual: hasB,
   });
+  useEffect(() => {
+    if (selectedId && !filterOpen && snap !== "peek") {
+      const row = activeRow.current, scroller = row?.closest(".hf-sheet-scroll");
+      if (row && scroller) scroller.scrollBy({
+        top: row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8, behavior: "smooth",
+      });
+    }
+  }, [selectedId, filterOpen, snap, listings]);
+
   function choose(id: string) {
+    setHovered(undefined);
     setSelected(id); setMidOnly(false); setFilterOpen(false);
     setSnap(current => current === "full" ? current : "half");
   }
@@ -227,16 +239,28 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
     <p>{[corridor.midpoint.longitude.toFixed(4), corridor.midpoint.latitude.toFixed(4)].join(", ")} · {c.explore(corridor.recommendedRadiusMeters)}</p>
     <small>{c.midpointNote}</small><PoiRadarPanel title={c.midpoint} center={corridor.midpoint} compact midpoint/>
   </section>;
+  const detail = selected && <article className="hf-map-detail">
+          <button type="button" onClick={() => choose("")}>{c.returnList}</button>
+          <h2>{tags.has(selectedId) && <KeyTag small tag={tags.get(selectedId)!}/>} {selected.listing.title}</h2>
+          <strong>{c.monthly} · {selected.cost === undefined ? c.missingRent : "¥" + selected.cost.toLocaleString()}</strong>
+          <p>{selected.listing.district} {selected.listing.addressHint}</p>
+          <p>{statusLabel(selected.status)}{selected.balanceGap !== undefined && " · " + c.balance(selected.balanceGap)}</p>
+          {sides.filter(side => side === "A" || hasB).map(side => <p key={side}>{side} · {timeLabel(selected.listing,side)}
+            {Boolean(side === "A" ? selected.excessA : selected.excessB) && " · " + c.excess((side === "A" ? selected.excessA : selected.excessB)!)}</p>)}
+          <div className="hf-map-actions"><button type="button" onClick={() => setPicker({ listing: selected.listing })}>{old.confirmLocation}</button>
+            <Link href={"/portfolio/" + encodeURIComponent(selectedId) + "#detail-commute"}>{old.detail}</Link></div>
+          <PoiRadarPanel title={selected.listing.title} center={selected.listing.locationRef} compact/>
+        </article>;
   const isBusy = running || rangeBusy;
   return <section className="hf-map-page">
     <div className="hf-map-heading"><div><h1>{c.title}</h1><p>{c.intro}</p></div></div>
     <div className="hf-map-layout">
       <RentMapCanvas city={city} state={{ points, anchorA: locations.A, anchorB: locations.B, midpoint: corridor?.midpoint,
-        rangeA: ranges[rangeKey("A")], rangeB: ranges[rangeKey("B")], selectedId }} interactive={!sheetHeight || snap !== "full"}
+        rangeA: ranges[rangeKey("A")], rangeB: ranges[rangeKey("B")], selectedId, hoveredId }} onHover={setHovered} interactive={!sheetHeight || snap !== "full"}
         bottomPadding={sheetHeight} onPoint={choose} onMidpoint={() => { choose(""); setMidOnly(true); }}/>
       {snap === "full" && <button type="button" className="hf-map-edge" aria-label={c.collapse} onClick={() => changeSnap("half")} />}
       <RentMapSheet snap={snap} onSnap={changeSnap} heightChange={setSheetHeight} summary={c.summary(summary, hasB)}
-        filterOpen={filterOpen} toggleFilters={toggleFilters} contentKey={selectedId || (midOnly ? "midpoint" : "list")}>
+        filterOpen={filterOpen} toggleFilters={toggleFilters} contentKey={midOnly ? "midpoint" : "list"}>
         {filterOpen ? <div className="hf-map-filters">
           <h2>{c.configure}</h2>
           {sides.map(side => {
@@ -269,18 +293,7 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
             <label>{old.layout}<input value={layout} onChange={e => setLayout(e.target.value)}/></label></fieldset>
           <label className="hf-map-check"><input type="checkbox" checked={only} onChange={e => setOnly(e.target.checked)}/>{c.only}</label>
           <small>{c.shareLocation}</small>
-        </div> : selected ? <article className="hf-map-detail">
-          <button type="button" onClick={() => choose("")}>{c.returnList}</button>
-          <h2>{tags.has(selectedId) && <KeyTag small tag={tags.get(selectedId)!}/>} {selected.listing.title}</h2>
-          <strong>{c.monthly} · {selected.cost === undefined ? c.missingRent : "¥" + selected.cost.toLocaleString()}</strong>
-          <p>{selected.listing.district} {selected.listing.addressHint}</p>
-          <p>{statusLabel(selected.status)}{selected.balanceGap !== undefined && " · " + c.balance(selected.balanceGap)}</p>
-          {sides.filter(side => side === "A" || hasB).map(side => <p key={side}>{side} · {timeLabel(selected.listing,side)}
-            {Boolean(side === "A" ? selected.excessA : selected.excessB) && " · " + c.excess((side === "A" ? selected.excessA : selected.excessB)!)}</p>)}
-          <div className="hf-map-actions"><button type="button" onClick={() => setPicker({ listing: selected.listing })}>{old.confirmLocation}</button>
-            <Link href={"/portfolio/" + encodeURIComponent(selectedId) + "#detail-commute"}>{old.detail}</Link></div>
-          <PoiRadarPanel title={selected.listing.title} center={selected.listing.locationRef} compact/>
-        </article> : midOnly && corridor ? <><button type="button" onClick={() => choose("")}>{c.returnList}</button>{midpointPanel}</> : <>
+        </div> : selected && !visible.some(row => row.listing.id === selectedId) ? detail : midOnly && corridor ? <><button type="button" onClick={() => choose("")}>{c.returnList}</button>{midpointPanel}</> : <>
           <h2>{c.headline}</h2>
           <p>{c.anchorA} · {selectedWork("A")?.name || c.select}{hasB && " / " + c.anchorB + " · " + selectedWork("B")?.name}</p>
         </>}
@@ -288,18 +301,25 @@ function CityWorkbench({ city, initialId }: { city: string; initialId: string })
           onClick={() => void calculate()}>{c.calculate}</button>{running && <button type="button" onClick={() => controller.current?.abort()}>{old.stop}</button>}
           <small>{c.batch}</small><span role="status">{message}</span>
           {saveFailed && <small role="alert">{c.saveRouteError}</small>}</div>
-        {!selected && !midOnly && !filterOpen && <>
+        {!midOnly && !filterOpen && <>
           <label className="hf-map-check"><input type="checkbox" checked={only} onChange={e => setOnly(e.target.checked)}/>{c.only}</label>
           {(["intersection","single_only","outside","uncalculated"] as const).map(status => {
             const group = visible.filter(row => row.status === status);
             return group.length > 0 && <section key={status} className="hf-map-group" data-status={status}><h3>{statusLabel(status)} · {group.length}</h3>
-              {group.map(({ listing, cost, balanceGap, excessA, excessB }) => <button type="button" key={listing.id} onClick={() => choose(listing.id)}>
+              {group.map(({ listing, cost, balanceGap, excessA, excessB }) => <div key={listing.id}>
+                <button type="button" ref={listing.id === selectedId ? activeRow : undefined}
+                  data-hovered={listing.id === hoveredId} aria-expanded={listing.id === selectedId}
+                  onMouseEnter={() => setHovered(listing.id)} onMouseLeave={() => setHovered(undefined)}
+                  onFocus={() => setHovered(listing.id)} onBlur={() => setHovered(undefined)}
+                  onClick={() => choose(listing.id)}>
                 {tags.has(listing.id) && <KeyTag small tag={tags.get(listing.id)!}/>}
                 <span><strong>{listing.title}</strong><small>{c.monthly} · {cost === undefined ? c.missingRent : "¥" + cost.toLocaleString()}</small>
                   <small>A · {timeLabel(listing,"A")}{!!excessA && " · " + c.excess(excessA)}</small>
                   {hasB && <small>B · {timeLabel(listing,"B")}{!!excessB && " · " + c.excess(excessB)}</small>}
                   {balanceGap !== undefined && <small>{c.balance(balanceGap)}</small>}</span>
-              </button>)}</section>;
+              </button>
+                {listing.id === selectedId && detail}
+              </div>)}</section>;
           })}
           {!visible.length && <p>{c.empty} · <Link href="/portfolio/new">{c.add}</Link></p>}
           {midpointPanel}

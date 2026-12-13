@@ -10,7 +10,7 @@ import { mapPivotCopy as copy } from "@/content/zh-cn";
 export type MapPin = { id: string; title: string; location: LbsCoordinate; tag: ListingTag; status: IntersectionStatus };
 export type RentMapRenderState = {
   points: MapPin[]; anchorA?: MapLocationRef; anchorB?: MapLocationRef; midpoint?: LbsCoordinate;
-  rangeA?: AmapPolygonPath[]; rangeB?: AmapPolygonPath[]; selectedId?: string;
+  rangeA?: AmapPolygonPath[]; rangeB?: AmapPolygonPath[]; selectedId?: string; hoveredId?: string;
 };
 export type RentMapView = {
   render(state: RentMapRenderState): void;
@@ -21,13 +21,13 @@ export type RentMapView = {
 };
 
 export async function createRentMapView(container: HTMLDivElement,
-  onPoint: (id: string) => void, onMidpoint: () => void, city?: string): Promise<RentMapView> {
+  onPoint: (id: string) => void, onMidpoint: () => void, city?: string, onHover?: (id?: string) => void): Promise<RentMapView> {
   const api = await loadAmapJsApi();
   const map: AmapMap = new api.Map(container, { center: getCityConfig(city).center, zoom: 11, resizeEnable: true });
   const observer = new ResizeObserver(() => map.resize());
   observer.observe(container);
 
-  function marker(location: LbsCoordinate, text: string, title: string, className: string, zIndex: number, activate?: () => void, color?: number) {
+  function marker(location: LbsCoordinate, text: string, title: string, className: string, zIndex: number, activate?: () => void, color?: number, id?: string) {
     const label = document.createElement(activate ? "button" : "span");
     label.className = "hf-map-pin " + className;
     label.textContent = text;
@@ -36,6 +36,10 @@ export async function createRentMapView(container: HTMLDivElement,
       label.setAttribute("type", "button");
       label.setAttribute("aria-label", title);
       label.addEventListener("click", activate);
+      if (id) {
+        label.addEventListener("mouseenter", () => onHover?.(id));
+        label.addEventListener("mouseleave", () => onHover?.());
+      }
     }
     map.add(new api.Marker({ position: [location.longitude, location.latitude], content: label, title, anchor: "center", zIndex }));
   }
@@ -48,13 +52,14 @@ export async function createRentMapView(container: HTMLDivElement,
       const selected = state.points.find(point => point.id === state.selectedId);
       function listingMarker(point: MapPin) {
         const label = "#" + point.tag.label;
-        const layer = point === selected ? layers.selected : point.status === "intersection" ? layers.intersection : layers.listing;
+        const hovered = point.id === state.hoveredId;
+        const layer = hovered || point === selected ? layers.selected : point.status === "intersection" ? layers.intersection : layers.listing;
         marker(point.location, label, [label, point.title, copy.statuses[point.status]].join(" · "),
-          point.status + (point === selected ? " selected" : ""), layer, () => onPoint(point.id), point.tag.color);
+          point.status + (point === selected ? " selected" : "") + (hovered ? " hovered" : ""), layer, () => onPoint(point.id), point.tag.color, point.id);
       }
       for (const point of state.points) if (point !== selected) listingMarker(point);
       if (selected) listingMarker(selected);
-      if (state.midpoint) marker(state.midpoint, copy.midpoint, copy.midpoint, "midpoint", layers.midpoint, onMidpoint);
+      if (state.midpoint) marker(state.midpoint, copy.midpoint, copy.midpoint, "midpoint", layers.anchor - 1, onMidpoint);
       if (state.anchorA) marker(state.anchorA, "A", copy.anchorA, "anchor-a", layers.anchor);
       if (state.anchorB) marker(state.anchorB, "B", copy.anchorB, "anchor-b", layers.anchor);
     },
