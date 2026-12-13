@@ -942,6 +942,32 @@ body:has(.hf-inspect) { overflow: hidden; }
 @media (min-width: 768px) { .contract-source-grid { grid-template-columns: minmax(0,2fr) minmax(0,1fr); } }
 .contract-archive { border-inline-start: 3px solid var(--tag-sage, #717b56); background: var(--sunken, #f0efe7); padding: .8rem 1rem; }
 .contract-archive p, .contract-archive button { margin-top: .4rem; }
+.hf-contract-split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.hf-reader-original, .hf-reader-locate { display: none; }
+.hf-reader-source { background: #fffdf7; border-radius: 14px; border: 1px solid var(--line); }
+.hf-reader-source section { padding: 16px; border-bottom: 1px solid var(--line); }
+.hf-reader-source [data-active=true] { background: var(--brand-soft); box-shadow: inset 4px 0 var(--brand); }
+.hf-reader-source p { white-space: pre-wrap; line-height: 1.9; }
+.hf-clause-mark { background: #f8dfa8; color: #583a12; border-radius: 3px; }
+.hf-contract-split h4 { font-weight: 700; margin-block-end: 6px; }
+.hf-reader-source h4, .hf-reader-cards h3 { color: var(--brand); }
+.hf-reader-cards { font-size: .9rem; line-height: 1.65; }
+.hf-reader-cards article { padding: 14px; background: #fffefa; border: 1px solid var(--line); border-radius: 14px; margin-block: 10px; }
+.hf-reader-cards article:is([data-status=conflict],[data-risk=high]) { border-inline-start: 4px solid #b25e41; }
+.hf-reader-cards .contract-badge { background: #f3ebda; }
+.hf-reader-cards [data-status=conflict] .contract-badge { background: #fae8dc; color: #924022; }
+.hf-reader-cards .hf-reader-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); }
+.hf-reader-question { background: #f6f3eb; padding: 8px; margin-block: 8px; border-radius: 8px; }
+.hf-reader-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.hf-reader-actions button { min-height: 44px; min-width: 44px; padding-inline: 6px; color: var(--brand); font-weight: 600; border-radius: 10px; font-size: .84rem; }
+.hf-reader-actions button:is(:first-child,:hover) { background: var(--brand-soft); }
+@media (min-width: 1024px) {
+  .hf-contract-split { grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); align-items: start; }
+  .hf-reader-original, .hf-reader-locate { display: block; }
+  .hf-reader-inline { display: none; }
+  .hf-reader-original .hf-reader-source, .hf-reader-cards { max-height: 72dvh; overflow: auto; overscroll-behavior: contain; }
+  .hf-reader-cards { position: sticky; top: 80px; padding-inline-end: 4px; }
+}
 .contract-risk { border-bottom: 1px solid var(--line, #ded9cc); padding-inline: .75rem; }
 .contract-risk[data-risk=high] { border-left: 3px solid var(--danger, #a13630); }
 .contract-risk[data-risk=medium] { border-left: 3px solid #c9a24a; }

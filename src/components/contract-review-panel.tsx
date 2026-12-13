@@ -7,6 +7,9 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { VisionRedactionModal } from "./vision-redaction-modal";
 import { visionPanelCopy, quickPasteIntakeCopy } from "@/content/zh-cn";
+import { ContractSplitReader } from "./contract-split-reader";
+import { saveListingContractChecklist } from "@/lib/local-store/listing-contract-checklists";
+import { readerCopy } from "@/content/zh-cn";
 import { ContractChecklistBuilder } from "@/components/contract-checklist-builder";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "./ui/toast";
@@ -33,7 +36,6 @@ import {
 } from "@/lib/contract/ai-safe-input";
 import { segmentContractClauses } from "@/lib/contract/clause-segmentation";
 import {
-  resolveLegalBasisForFinding,
   resolveLegalBasisForFindings,
 } from "@/lib/contract/legal-basis-resolver";
 import { buildContractReviewModel } from "@/lib/contract/review-model";
@@ -192,15 +194,6 @@ export function ContractReviewPanel() {
         resolvedLegalBasisEntries,
       }),
     [findings, resolvedLegalBasisEntries, segments],
-  );
-
-  const localRiskRows = useMemo(
-    () =>
-      findings.map((finding) => ({
-        finding,
-        legalBases: resolveLegalBasisForFinding(finding),
-      })),
-    [findings],
   );
 
   const hasText = contractText.trim().length > 0;
@@ -374,8 +367,6 @@ export function ContractReviewPanel() {
           <button type="button" className="hf-button" disabled={!hasText} onClick={handleClearContractText}>{contractReviewCopy.input.clear}</button>
         </div>
       </div>
-      {hasText && <details><summary>{desk.segments(segments.length)}</summary>
-        {segments.map(segment => <p className="whitespace-pre-wrap py-2" key={segment.id}><strong>{segment.title}</strong><br/>{segment.text}</p>)}</details>}
     </section>
     <section className="contract-stage"><h2>{desk.local}</h2><div className="hf-community-count">
       <strong>{packCopy.ruleCount(contractRiskRules.length, COMMUNITY_CONTRACT_RULE_PACKS.length)}</strong>
@@ -387,18 +378,14 @@ export function ContractReviewPanel() {
           onClick={() => setLevel(l)}>{l === "all" ? desk.all : desk.icons[l] + " " + riskLevelLabels[l]} {l === "all" ? findings.length : counts[l]}</button>)}
       </div>
       {hasText && !findings.length && <p>{contractReviewCopy.localRisk.emptyDescription}</p>}
-      {localRiskRows.filter(({finding}) => level === "all" || finding.priority === level).map(({finding:f, legalBases}) =>
-        <details className="contract-risk" data-risk={f.priority} key={f.clauseId + f.riskId}>
-          <summary><span className="contract-badge" data-risk={f.priority}>{desk.icons[f.priority]} {riskLevelLabels[f.priority]}</span>
-            <strong>{getContractRuleMeta(f.riskId).title}
-              {getContractRuleMeta(f.riskId).source === "community" && <span className="contract-badge hf-community">{desk.community}</span>}
-            </strong><small>{desk.clause(f.clauseIndex + 1)}</small></summary>
-          <p>{f.ruleReason}</p><p>{contractReviewCopy.localRisk.legalBasisLabel} · {legalBases.map(b => b.title).join(" / ") || contractReviewCopy.localRisk.noLegalBasis}</p>
-          <p>{contractReviewCopy.localRisk.matchedPhrasesLabel} · {f.matchedPhrases.join(" / ")}</p><p>{getContractRuleMeta(f.riskId).suggestedQuestion}</p>
-        </details>)}
-      {hasText && listing && <><h3>{desk.reconcile}</h3><p className="hf-muted">{desk.localOnly}</p>
-        {reconciliation.length ? <ul>{reconciliation.map(item => <li className="contract-check-line" key={item.id}>
-          <strong data-status={item.status}>{desk.status[item.status]}</strong> · {item.topic} · {item.expectedFromListing}<br/>{item.detail}</li>)}</ul> : <p>{desk.noRecorded}</p>}
+      {hasText && <ContractSplitReader key={(listing?.id ?? "") + ":" + contractText}
+        clauses={segments} findings={findings} reconciliation={reconciliation} levelFilter={level} boundListingId={listing?.id}
+        onAddChecklist={candidate => {
+          if (!listing) return;
+          try { saveListingContractChecklist(listing.id, [candidate]); toast(readerCopy.added); }
+          catch { toast(contractUpgradeCopy.failed); }
+        }} />}
+      {hasText && listing && <>
         <button className="hf-button hf-button-primary" onClick={() => {try { saveArchive(); toast(desk.saved); } catch {toast(contractUpgradeCopy.failed);}}}>{desk.save}</button>
       </>}
     </section>

@@ -974,6 +974,16 @@ export const zhCN = {
   }
 } as const;
 
+export const readerCopy = {
+  original: "分段原文", risks: "本机规则命中", record: "现场 / 档案记录", excerpt: "合同定位片段",
+  missing: "所提供文本中未定位到对应条款", explain: "差异说明", question: "建议追问",
+  locate: (n: number) => "定位第 " + n + " 段 →", expand: "查看对应原句", collapse: "收起原句",
+  copy: "复制追问", copied: "已复制追问", denied: "请选中追问文字手动复制",
+  add: "+ 加入签前清单", added: "已加入签前清单", bind: "请先在顶部选择要核对的房源",
+  hits: (n: number) => n + " 条提醒", aligned: (n: number) => "已对齐 " + n + " 项",
+  confirm: (topic: string) => "签约时可以再一起确认一下" + topic + "的约定吗？",
+} as const;
+
 export const contractDeskCopy = {
   community: "社区共建",
   input:"① 绑定房源与导入合同", local:"② 本地排雷与承诺对账", ai:"③ AI 通俗解读（可选）", checklist:"④ 一页纸门店核对单",
