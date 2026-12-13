@@ -810,7 +810,7 @@ export const zhCN = {
   "settings": {
     "eyebrow": "HouseFolio · 设置与本地数据",
     "title": "设置与本地数据",
-    "description": "导出或清除当前浏览器中保存的 HouseFolio 本地数据。这个页面用于管理本机数据权利，不会触发云端同步。"
+    "description": "调整找房偏好，管理本机资料和换机备份。"
   },
   "settingsLocalDataPanel": {
     "messages": {
@@ -824,7 +824,7 @@ export const zhCN = {
     },
     "controls": {
       "title": "本地数据控制",
-      "description": "HouseFolio 数据保存在当前浏览器中。你可以在这里导出或清除本机 HouseFolio 数据；该操作不会影响其他设备，当前也不接入云端同步。",
+      "description": "资料保存在当前浏览器中。换设备或清除数据前，请先备份。",
       "exportJson": "导出本地 JSON",
       "clearLocalData": "清除本机数据",
       "refreshSnapshot": "刷新数据快照"
@@ -1840,6 +1840,28 @@ export const syncCopy = {
   tooLarge: "密文超过 25 MiB，请改用离线加密包。",
   missing: "提取码不存在、已过期或已达到下载上限。请重新发送或使用离线加密包。",
   mime: "中继只接收二进制加密包。",
+} as const;
+
+export const settingsHubCopy = {
+  groups: {
+    criteria: ["找房条件与配方", "设底线、工作地点与偏好"],
+    backup: ["备份与换机同步", "导出、恢复或传到新设备"],
+    tools: ["连接外部工具", "管理文件夹与服务凭证"],
+    danger: ["清除与隐私边界", "确认哪些资料会被清除"],
+  },
+  boundaries: [
+    ["本机结构化记录", "下方按钮清除本机房源、笔记、看房记录、照片分类及偏好等资料。"],
+    ["本机照片", "照片文件单独保留。可在「备份与换机同步」中清除。"],
+    ["本机自带凭证", "服务凭证单独保留。可在「连接外部工具」中移除。"],
+    ["已授权磁盘目录", "本机清除不会删除磁盘上的文件。请单独检查已导出的副本。"],
+  ],
+  current: (n: number, p: number) => `本机当前 ${n} 套房源 / ${p} 张照片`,
+  incoming: (n: number, p: number) => `备份 ${n} 套房源 / ${p} 张照片`,
+  change: (m: number, o: number, n: number) => `其中本机独有 ${m} 套将被替换（共同 ${o} 套，备份新增 ${n} 套）`,
+  noListings: "此备份不含房源分组，保留本机房源。",
+  partial: "仅覆盖备份包含的记录分组，本机照片文件另行保留。",
+  full: "全量恢复会替换本机记录和照片，建议先下载当前完整备份。",
+  coverage: (n: number, m: number) => `备份包含 ${n} 组记录，未包含 ${m} 组。`,
 } as const;
 
 export const archiveCopy = {

@@ -1,6 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { previewRestore, RestoreSummary } from "./settings-local-data-panel";
+import type { RestoreDiffSummary } from "@/lib/privacy/restore-diff";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { syncCopy as c, zhCN } from "@/content/zh-cn";
@@ -11,7 +13,7 @@ import { renderQrSvg } from "@/lib/sync/qr-svg";
 
 const relay = "/api/sync/relay";
 type Drop = { code: string; expiresAt: number; secret: string; link: string; svg: string };
-type Preview = { archive: Awaited<ReturnType<typeof parseFullHouseFolioArchive>>; bytes: number };
+type Preview = { diff: RestoreDiffSummary; archive: Awaited<ReturnType<typeof parseFullHouseFolioArchive>>; bytes: number };
 
 async function request(path: string, init?: RequestInit) {
   const response = await fetch(relay + path, { ...init, cache: "no-store", referrerPolicy: "no-referrer" });
@@ -43,7 +45,7 @@ export function SettingsE2eeSyncPanel({ initialSyncCode }: { initialSyncCode: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     function readPairing() {
       const hash = location.hash;
       if (hash.startsWith("#k=")) {
@@ -91,7 +93,11 @@ export function SettingsE2eeSyncPanel({ initialSyncCode }: { initialSyncCode: st
     if (!file && !/^[1-9]\d{5}$/.test(code)) throw new Error(c.invalidCode);
     const data = file ?? await request("?code=" + code);
     const bytes = await decryptArchiveBytes(new Uint8Array(await data.arrayBuffer()), secret);
-    try { setPreview({ archive: await parseFullHouseFolioArchive(bytes), bytes: bytes.length }); }
+    try {
+      const archive = await parseFullHouseFolioArchive(bytes);
+      const diff = await previewRestore(archive.payload, archive.photoCount, true);
+      setPreview({ archive, diff, bytes: bytes.length });
+    }
     catch { throw new Error(c.badArchive); }
   }
 
@@ -152,7 +158,8 @@ export function SettingsE2eeSyncPanel({ initialSyncCode }: { initialSyncCode: st
     {busy && <p role="status">{c.working}</p>}
     {error && <p role="alert" className="mt-4 text-[#923315]">{error}</p>}
     <ConfirmDialog isOpen={!!preview} isPending={busy} title={c.restoreTitle}
-      description={preview && c.summary(preview.archive.importableKeys.length, preview.archive.photoCount, preview.bytes)}
+      description={preview && <><RestoreSummary diff={preview.diff} />
+        {c.summary(preview.archive.importableKeys.length, preview.archive.photoCount, preview.bytes)}</>}
       confirmLabel={c.confirm} pendingLabel={c.working} cancelLabel={c.cancel}
       onCancel={() => setPreview(undefined)} onConfirm={() => perform(restore)} />
   </section>;
