@@ -928,6 +928,13 @@ input.hf-range {
 .kt-main :where(summary) { cursor: pointer; }
 .kt-main :where(a:not(.kt-card-link)) { min-height: 44px; min-width: 44px; }
 .kt-main .mb-6 > a[href="/portfolio"] { display: inline-flex; align-items: center; }
+.hf-capture-bar {
+  display: flex; align-items: center; gap: 10px; min-height: 72px; margin-bottom: 16px; padding: 10px 16px;
+  color: var(--brand); background: var(--brand-soft); border: 1px solid var(--line-strong); border-radius: 14px;
+}
+.hf-capture-bar small { display: block; color: var(--ink-2); margin-top: 2px; }
+.hf-fast-entry :is(input,textarea,select) { scroll-margin-block: 100px; }
+.hf-fast-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
 .hf-batch { overflow-wrap: anywhere; }
 .hf-batch [hidden] { display: none; }
 .hf-batch-input { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 24px; }
@@ -956,7 +963,20 @@ input.hf-range {
 @media(max-width: 639px) {
   .hf-batch-input { grid-template-columns: minmax(0,1fr); gap: 18px; }
   .hf-batch-bar .hf-button { width: 100%; }
-  .hf-batch-drop { padding: 20px 12px; }
+  .hf-batch > header { gap: 6px; margin-block: 2px 14px; }
+  .hf-batch > header .hf-title { font-size: 21px; }
+  .hf-batch .kt-segments button { padding-inline: 9px; }
+  .hf-batch :is(.hf-fast-entry,.hf-batch-input) { padding: 14px; }
+  .hf-batch-input { gap: 12px; }
+  .hf-batch-drop { padding: 10px; gap: 6px; }
+  .hf-batch-drop > svg, .hf-capture-bar > svg { display: none; }
+  .hf-batch :is(.hf-batch-input,.hf-fast-actions) .hf-button { padding-inline: 12px; }
+  .hf-capture-bar { padding: 8px; gap: 4px; font-size: 13px; }
+  .hf-capture-bar small { font-size: 12px; }
+  .hf-capture-bar .hf-button { padding-inline: 8px; font-size: 13px; flex-shrink: 0; }
+  .hf-fast-entry details > .grid { row-gap: 12px; }
+  .hf-fast-actions { gap: 8px; }
+  .hf-fast-actions .hf-button { flex: 1 0 auto; }
   .kt-intake .hf-button span { display: none; }
 }
 

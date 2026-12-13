@@ -1494,6 +1494,9 @@ export const localEditCopy = {
 };
 
 export const quickPasteIntakeCopy = {
+  captureTitle: "粘贴房源文案 / 传截图识别", captureHint: "自动填小区、租金与条款",
+  pasteText: "粘贴文案", uploadImage: "传截图", collapseCapture: "收起采集区",
+  moreFields: "补租金和其他资料", localHint: "资料保存在本机浏览器，勿填联系方式、门牌或证件。",
   heading: "快速粘贴录入", label: "房源分享文案", placeholder: "粘贴房源口令、聊天文案或来源链接",
   privacy: "原文只在本页处理。识别出的小区会用于地点查询，选定后会预估到已保存地点的公交时间。",
   clear: "清空文案", missing: "可继续补充", masked: "已隐去", duplicate: "可能已收藏",
@@ -1961,7 +1964,7 @@ export const quoteCopy = {
 } as const;
 
 export const batchCopy = {
-  title: "添加房源", single: "单套录入", tab: "批量导入", start: "从我的 AI 助手导入",
+  title: "添加房源", single: "单套录入", tab: "批量导入", start: "导入房源清单",
   intro: "粘贴整理好的清单，或把照片和清单一起带进来。确认前不会改动已有房源。",
   paste: "粘贴房源清单", hint: "粘贴助手整理的结果或带表头的表格，一行一套。",
   file: "选择文件或压缩包", folder: "选择文件夹", drop: "拖入房源文件夹或压缩包",
