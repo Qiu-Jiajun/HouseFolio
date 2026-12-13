@@ -1494,6 +1494,9 @@ export const localEditCopy = {
 };
 
 export const quickPasteIntakeCopy = {
+  captureTitle: "粘贴房源文案 / 传截图识别", captureHint: "自动填小区、租金与条款",
+  pasteText: "粘贴文案", uploadImage: "传截图", collapseCapture: "收起采集区",
+  moreFields: "补租金和其他资料", localHint: "资料保存在本机浏览器，勿填联系方式、门牌或证件。",
   heading: "快速粘贴录入", label: "房源分享文案", placeholder: "粘贴房源口令、聊天文案或来源链接",
   privacy: "原文只在本页处理。识别出的小区会用于地点查询，选定后会预估到已保存地点的公交时间。",
   clear: "清空文案", missing: "可继续补充", masked: "已隐去", duplicate: "可能已收藏",
@@ -1667,6 +1670,7 @@ export const shellCopy = {
 } as const;
 
 export const keytagCopy = {
+  planHint: "户型示意", overLimit: "超限", first: "首笔", pending: "待补",
   segments: { active: "进行中", prioritized: "优先", rejected: "已排除" },
   progress: { unscheduled: "待约看", scheduled: "已约看", viewed: "已看房" },
   incomplete: "待补全", rated: "看后评分", expected: "期待值", reference: "参考分",
@@ -1704,7 +1708,29 @@ export const fieldCopy = {
   triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",
 } as const;
 
+export const quickDefectCopy = {
+  water_pressure: ["水压弱", "下水慢", "单价不明"],
+  bathroom_odor: ["地漏反味", "马桶漏水", "排风弱"],
+  mold_leak: ["墙角发霉", "窗台渗水", "墙面起皮"],
+  mobile_signal: ["通话断续", "卧室无信号", "网速慢"],
+  soundproofing: ["临街吵", "隔壁人声", "楼上脚步声"],
+  daylight_view: ["楼距近", "采光弱", "面积不符"],
+  appliances: ["空调异响", "热水不稳", "费用不清"],
+  kitchen_gas: ["灶具异常", "油烟倒灌", "通风差"],
+  locks_screens: ["门锁松动", "窗锁失灵", "纱窗破损"],
+  neighborhood_night: ["路灯少", "门禁失灵", "电梯故障"],
+} as const;
+
+export const comparisonGlanceCopy = {
+  back: "返回房源", change: "更换", selected: (n: number) => "已选 " + n + " 套",
+  tools: (n: number) => "帮查与导出 · " + n,
+  scope: "分享长图和文字包含全部已选房源，帮查时可以另选房源。",
+  switch: "点按房签行切换基准", budget: "临时月预算", all: "全部房源",
+  first: "首笔估算",
+} as const;
+
 export const fieldInspectionCopy = {
+  autoNext: "标正常后自动下一项",
   checked: "已查项目进度", autosave: "选择结果后自动保存到本机", retry: "重试保存",
   open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
   save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",
@@ -1961,7 +1987,7 @@ export const quoteCopy = {
 } as const;
 
 export const batchCopy = {
-  title: "添加房源", single: "单套录入", tab: "批量导入", start: "从我的 AI 助手导入",
+  title: "添加房源", single: "单套录入", tab: "批量导入", start: "导入房源清单",
   intro: "粘贴整理好的清单，或把照片和清单一起带进来。确认前不会改动已有房源。",
   paste: "粘贴房源清单", hint: "粘贴助手整理的结果或带表头的表格，一行一套。",
   file: "选择文件或压缩包", folder: "选择文件夹", drop: "拖入房源文件夹或压缩包",
@@ -2001,6 +2027,35 @@ export function describeClaimChange(change: PriceAndClaimSnapshot) {
     return label + " " + describe(before[key]) + " → " + describe(after[key]);
   });
 }
+
+export const detailEssentialsCopy = {
+  same: "与基础月均同价", base: "基础月均", budget: "预算按此比较", upfront: "首笔估算（含已录杂费）",
+  addPayment: "待补 · 去补押付", space: "面积与户型", commute: "通勤参考",
+  copy: "复制这句", copied: "已复制", manual: "请选中这句手动复制", basis: "查看依据",
+  more: (n: number) => "还有 " + n + " 条待问",
+} as const;
+
+export const nextQuestionCopy = {
+  badges: { conflict: "签约待核", p0: "优先追问", promise: "核对承诺", p1: "下次问" },
+  conflict: (topic: string) => "关于" + topic + "，之前说的和合同写的不一致，能把最终约定写清楚吗？",
+  contract: "合同审读", promiseSource: "看房记录 · 口头承诺尚未核对",
+  promise: "能发一份合同草稿，把看房时说好的条件也写进去吗？",
+  fee: (n: number) => "签约当天除了 ¥" + n.toLocaleString("zh-CN") + "，还有哪几笔必缴费用？",
+  questions: {
+    utilityType: "水电按民用还是商业标准收费，能看一下最近一期账单吗？",
+    totalMonthlyFees: "除了房租，每月和签约当天还有哪些必缴费用，各收多少？",
+    ownershipType: "签约人是产权人吗，能出示产权证明或出租授权吗？",
+    renovationAir: "上次装修和添置家具是什么时候，有近期的空气检测报告吗？",
+    airRisk: "入住前能安排一次室内空气检测，并约定不达标时怎么处理吗？",
+    contractRisk: "签约前能一起逐条确认合同里有疑问的约定吗？",
+    area: "标注的面积是建筑面积还是实际使用面积，方便现场量一下吗？",
+    hasElevator: "这栋楼有电梯吗，能直达房源所在楼层吗？",
+    registrationSupport: "签约后可以配合办理租赁备案吗，会有额外费用吗？",
+    commute: "早高峰从楼下步行到最近的车站大约要多久？",
+    shared: "现在有几人合住，公共区域和各项费用怎么分配？",
+    neighborhood: "晚上周边有持续噪声吗，方便约一次夜间看房吗？",
+  },
+} as const;
 
 export const gapCopy = {
   utilityType: ["水电怎么计费", "水电性质还没核实，合用电表可能多付钱。", "请对方出示近期账单，核对单价、电表编号和分摊方式。", "列出核实商水商电和串电的追问。"],

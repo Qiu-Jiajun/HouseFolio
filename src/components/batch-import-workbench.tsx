@@ -187,7 +187,6 @@ export function BatchImportWorkbench({ children, startBatch }: { children: React
       </div>
     </header>
     <div hidden={batch}>
-      <p className="mb-5 hf-muted">{zhCN.addListingPage.description}</p>
       {children}
     </div>
     <div hidden={!batch}>
@@ -201,7 +200,7 @@ export function BatchImportWorkbench({ children, startBatch }: { children: React
           </div>
           <div className="flex flex-col gap-3 min-w-0">
             <label htmlFor="batch-paste" className="font-semibold">{copy.paste}</label>
-            <textarea id="batch-paste" className="hf-field grow resize-y" rows={6} value={text} placeholder={copy.hint}
+            <textarea id="batch-paste" className="hf-field grow resize-y" rows={3} value={text} placeholder={copy.hint}
               onChange={event => setText(event.target.value)} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" className="hf-batch-copy" onClick={copyFormat}><Icon name={copied ? "check" : "paste"} />

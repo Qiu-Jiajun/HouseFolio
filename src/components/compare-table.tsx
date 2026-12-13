@@ -8,6 +8,8 @@ import { getUserPreferences } from "@/lib/local-store/user-preferences";
 import { useDiscreetMode } from "@/lib/local-store/discreet-mode";
 import { aidCopy, discreetCopy } from "@/content/zh-cn";
 import { ListingCardCoverPhoto } from "./listing-card-cover-photo";
+import { CompareGlance, deltaTone } from "./compare-glance";
+import { comparisonGlanceCopy as glance } from "@/content/zh-cn";
 import { KeyTag } from "@/components/ui/key-tag";
 import type { ListingTag } from "@/lib/keytag/tag-numbers";
 import Link from "next/link";
@@ -262,7 +264,7 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
       const delta = deltas.get(m.listingId)?.[deltaKey];
       const extra = note?.(m);
       return <><strong>{currency ? formatCurrency(m[key]) : formatNumber(m[key], unit)}</strong>
-        {m.listingId !== baseline.listingId && delta !== undefined && <small className="block">{d.relative(baselineLabel, formatSignedDelta(delta, unit, currency))}</small>}
+        {m.listingId !== baseline.listingId && delta !== undefined && <small className="hf-delta" data-tone={deltaTone(delta, key !== "areaSqm")}>{d.relative(baselineLabel, formatSignedDelta(delta, unit, currency))}</small>}
         {extra && <small className="block text-neutral-600">{extra}</small>}</>;
     }};
   }
@@ -319,7 +321,16 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
   if (visibleModels.some(m=>m.fullInitialCashflow !== undefined)) {
     const upfront = (model: ComparisonInput) => model.fullInitialCashflow ?? model.initialCashflow;
     const basic = costRows.findIndex(row => row.label === zhCN.rentalTerms.costLabels.initialCashflow);
-    costRows.splice(basic + 1, 0, { label: finance.upfront, value: upfront, render: m => formatCurrency(upfront(m)) });
+    const reference = upfront(baseline);
+    costRows.splice(basic + 1, 0, { label: finance.upfront, value: upfront, render: m => {
+      const value = upfront(m);
+      const delta = value !== undefined && reference !== undefined ? value - reference : undefined;
+      return <>{formatCurrency(value)}
+        {m !== baseline && delta !== undefined && <small className="hf-delta" data-tone={deltaTone(delta)}>
+          {d.relative(baselineLabel, formatSignedDelta(delta, "", true))}
+        </small>}
+      </>;
+    }});
   }
   if (visibleModels.some(m=>m.formaldehydeRisk || m.registrationSupport)) {
     addRow(finance.verification,m=>[m.formaldehydeRisk && safety.levels[m.formaldehydeRisk],
@@ -353,42 +364,23 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
   }
 
   return (
-    <section className="mt-5">
-      <div className="mb-4 flex flex-wrap gap-4"><label className="block min-w-0 max-w-full text-sm">{d.select}
-        <select className="hf-field mt-1 min-h-11 max-w-full" value={baseline.listingId} onChange={e => setBaselineId(e.target.value)}>
-          {visibleModels.map(m => <option key={m.listingId} value={m.listingId}>{tags.has(m.listingId) && "#" + tags.get(m.listingId)!.label + " "}{m.title}</option>)}
-        </select></label>
-      <span className="hf-covered">{discreetCopy.funds}</span>
-      <label data-private="" className="block max-w-xs text-sm">{rc2Copy.budget}
-        <input className="hf-field mt-1 min-h-11" type="number" min="0" inputMode="decimal" value={budget} onChange={e => setBudget(e.target.value)} />
-      </label></div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label={compareTableCopy.title}
-        >
-          <button
-            type="button"
-            aria-pressed={!differencesOnly}
-            className={
-              !differencesOnly ? "hf-button hf-button-primary min-h-11" : "hf-button min-h-11"
-            }
-            onClick={() => setDifferencesOnly(false)}
-          >
-            {uiCopy.compareAll}
-          </button>
-          <button
-            type="button"
-            aria-pressed={differencesOnly}
-            className={
-              differencesOnly ? "hf-button hf-button-primary min-h-11" : "hf-button min-h-11"
-            }
-            onClick={() => setDifferencesOnly(true)}
-          >
-            {uiCopy.compareDifferences}
-          </button>
-        </div>
+    <section className="hf-compare-data">
+      <CompareGlance models={visibleModels} tags={tags} deltas={deltas} research={research} onSelect={setBaselineId} />
+      <div className="hf-compare-controls">
+        <label className="hf-compare-baseline">{d.select}
+          <select className="hf-field" value={baseline.listingId} onChange={e => setBaselineId(e.target.value)}>
+            {visibleModels.map(m => <option key={m.listingId} value={m.listingId}>{tags.has(m.listingId) && "#" + tags.get(m.listingId)!.label + " "}{m.title}</option>)}
+          </select>
+        </label>
+        <span className="hf-covered">{discreetCopy.funds}</span>
+        <label data-private="" className="hf-compare-budget">{glance.budget}
+          <input className="hf-field" type="number" min="0" inputMode="decimal" aria-label={rc2Copy.budget}
+            value={budget} onChange={e => setBudget(e.target.value)} />
+        </label>
+        <button type="button" className={differencesOnly ? "hf-button hf-button-primary" : "hf-button"}
+          aria-pressed={differencesOnly} onClick={() => setDifferencesOnly(!differencesOnly)}>
+          {uiCopy.compareDifferences}
+        </button>
         {models.length > 2 ? (
           <button
             type="button"
@@ -399,12 +391,12 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
               setFocusPair(!focusPair);
             }}
           >
-            {focusPair ? uiCopy.compareShowAll : uiCopy.compareFocus}
+            {focusPair ? glance.all : uiCopy.compareFocus}
           </button>
         ) : null}
       </div>
       {focusPair && models.length > 2 ? (
-        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <div className="hf-compare-pair">
           {([0, 1] as const).map((position) => (
             <label key={position} className="hf-muted text-sm">
               {position === 0 ? uiCopy.compareFirst : uiCopy.compareSecond}
@@ -423,15 +415,15 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
                     value={index}
                     disabled={pair[1 - position] === index}
                   >
-                    {model.title}
+                    {tags.has(model.listingId) && "#" + tags.get(model.listingId)!.label + " "}{model.title}
                   </option>
                 ))}
               </select>
             </label>
           ))}
+          <p role="status" className="hf-muted text-sm">{uiCopy.currentBaseline(baselineLabel)}</p>
         </div>
       ) : null}
-      {focusPair && <p role="status" className="hf-muted mb-2 text-sm">{uiCopy.currentBaseline(baselineLabel)}</p>}
       {differencesOnly && <p className="hf-muted mb-2 text-sm">{uiCopy.differenceHint}</p>}
       <p className="hf-muted mb-3 text-xs lg:hidden">{uiCopy.compareSwipe}</p>
       <div
@@ -454,6 +446,7 @@ export function CompareTable({ models, tags, research }: CompareTableProps) {
                 <th key={model.listingId} scope="col">
                   {tags.has(model.listingId) && <KeyTag small tag={tags.get(model.listingId)!} />}
                   {model === baseline && <span className="hf-button-primary rounded px-2 py-1 text-xs">{d.baseline}</span>}
+                  {focusPair && <p className="hf-compare-progress">{research.get(model.listingId)?.progress}</p>}
                   <ListingCardCoverPhoto listingId={model.listingId} title={model.title} />
                   <Link
                     href={"/portfolio/" + encodeURIComponent(model.listingId)}

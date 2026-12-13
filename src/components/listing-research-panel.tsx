@@ -40,7 +40,7 @@ export function comparisonResearch(all: Listing[], selected: Listing[]) {
     const { fields, gaps } = study(listing, record);
     const ai = record?.precheckAnnotations?.filter(n => n.source === "external-ai");
     return [listing.id, {
-      progress: research.progress(verifiedCount(fields)),
+      progress: research.compact(recordedCount(fields), verifiedCount(fields)),
       highCount: gaps.filter(g => g.severity === "P0").length,
       aiCount: ai?.length ?? 0,
       latest: ai?.at(-1)?.title,

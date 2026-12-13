@@ -6,7 +6,7 @@ import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 import { KeyTag } from "@/components/ui/key-tag";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { prepareComparePickerListings } from "@/lib/portfolio/scale-helpers";
-import { shareCopy } from "@/content/zh-cn";
+import { comparisonGlanceCopy as glance, shareCopy } from "@/content/zh-cn";
 import { useToast } from "./ui/toast";
 import { buildComparisonShareText, renderComparisonShareImage, downloadShareBlob } from "@/lib/compare/share-export";
 import Link from "next/link";
@@ -291,46 +291,38 @@ export function CompareSelectedListingsPanel({
 
   return (
     <section className="min-w-0">
-      <details className="hf-scale-fold hf-picker-fold">
-        <summary>{copy.pickerSummary(comparisonModels.length)}
-          <span className="hf-fold-closed">{copy.changeSelection}</span>
-          <span className="hf-fold-open">{copy.collapsePicker}</span>
-        </summary>
-        {picker}
-      </details>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="hf-muted text-sm" role="status">
-          {compareSelectedListingsCopy.foundPrefix}
-          {comparisonModels.length}
-          {compareSelectedListingsCopy.foundSuffix}
-          {missingIds.length > 0 ? (
-            <>
-              {compareSelectedListingsCopy.missingPrefix}
-              {missingIds.length}
-              {compareSelectedListingsCopy.missingSuffix}
-            </>
-          ) : null}
-        </p>
-        <Link href="/portfolio" className="hf-button">
-          {compareSelectedListingsCopy.returnToPortfolio}
-        </Link>
+      <div className="hf-compare-top">
+        <details className="hf-scale-fold hf-picker-fold">
+          <summary>{glance.selected(comparisonModels.length)}
+            <span className="hf-fold-closed">{glance.change}</span>
+            <span className="hf-fold-open">{copy.collapsePicker}</span>
+          </summary>
+          {picker}
+        </details>
+        <Link className="hf-compare-back" href="/portfolio">{glance.back}</Link>
+        <details className="hf-scale-fold hf-compare-tools">
+          <summary>{glance.tools(comparisonModels.length)}</summary>
+          <p className="hf-muted my-2 text-sm">{glance.scope}</p>
+          <div className="flex flex-wrap gap-2">
+            {ask}
+            <button type="button" className="hf-button min-h-11" disabled={rendering} onClick={async () => {
+              setRendering(true);
+              try { downloadShareBlob(await renderComparisonShareImage(comparisonModels, tags), "housefolio-compare.png"); }
+              catch { toast(shareCopy.imageFailed); } finally { setRendering(false); }
+            }}>{shareCopy.png}</button>
+            <button type="button" className="hf-button min-h-11" onClick={async () => {
+              const text = buildComparisonShareText(comparisonModels, tags);
+              try { await navigator.clipboard.writeText(text); setFallbackText(""); toast(shareCopy.copied); }
+              catch { setFallbackText(text); toast(shareCopy.copyFailed); }
+            }}>{shareCopy.text}</button>
+          </div>
+          {fallbackText && <label>{shareCopy.copyFailed}<textarea readOnly className="hf-field" rows={6}
+            value={fallbackText} onFocus={e => e.target.select()} /></label>}
+        </details>
       </div>
-
-      <div className="my-4 flex flex-wrap gap-2">
-        {ask}
-        <button type="button" className="hf-button min-h-11" disabled={rendering} onClick={async () => {
-          setRendering(true);
-          try { downloadShareBlob(await renderComparisonShareImage(comparisonModels, tags), "housefolio-compare.png"); }
-          catch { toast(shareCopy.imageFailed); } finally { setRendering(false); }
-        }}>{shareCopy.png}</button>
-        <button type="button" className="hf-button min-h-11" onClick={async () => {
-          const text = buildComparisonShareText(comparisonModels, tags);
-          try { await navigator.clipboard.writeText(text); setFallbackText(""); toast(shareCopy.copied); }
-          catch { setFallbackText(text); toast(shareCopy.copyFailed); }
-        }}>{shareCopy.text}</button>
-      </div>
-      {fallbackText && <label>{shareCopy.copyFailed}<textarea readOnly className="hf-field" rows={6}
-        value={fallbackText} onFocus={e => e.target.select()} /></label>}
+      {missingIds.length > 0 && <p role="status" className="hf-muted text-sm">
+        {copy.missingPrefix}{missingIds.length}{copy.missingSuffix}
+      </p>}
       <CompareTable key={JSON.stringify(comparisonModels.map(m => m.listingId))} models={comparisonModels} tags={tags} research={research} />
       <CompareExplanationPanel models={comparisonModels} />
 

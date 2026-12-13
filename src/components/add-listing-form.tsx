@@ -203,6 +203,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
   focusOnMount:boolean; onContinue:(message:string)=>void;
 }) {
   const router = useRouter();
+  const quickStart = !initial && !compact && !initialSharedText && !cloneFromId;
   const toast = useToast();
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<FormField, string>>
@@ -436,13 +437,13 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
         setFieldErrors((current) => ({ ...current, [field]: undefined }));
         setError("");
       }}
-      className="hf-panel"
+      className={quickStart ? "hf-panel hf-fast-entry" : "hf-panel"}
     >
       {cloneName && <p className="mb-3 hf-muted">{quickDraftCopy.cloned(cloneName)}</p>}
-      {!initial && <QuickPasteIntakePanel initialSharedText={initialSharedText} compact={compact} focusOnMount={focusOnMount} onDraft={applyDraft} onPlace={applyPlace}
+      {!initial && <QuickPasteIntakePanel quickStart={quickStart} initialSharedText={initialSharedText} compact={compact} focusOnMount={focusOnMount} onDraft={applyDraft} onPlace={applyPlace}
         onPreview={capturePreview} onPending={setParsePending} addressHint={addressHint} district={district} locationRef={pickedLocation}
         openMap={hasAmapJsApiKey ? ()=>setIsLocationMapPickerOpen(true) : undefined} />}
-      {!compact && <div className="mb-6">
+      {!compact && !quickStart && <div className="mb-6">
         <h2 className="text-2xl font-semibold text-white">
           {initial ? localEditCopy.edit : zhCN.addListingForm.title}
         </h2>
@@ -463,24 +464,10 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
 
       <details open={compact ? undefined : true}>
         {compact ? <summary className="cursor-pointer font-semibold">{copy.details}</summary> : <summary hidden />}
-      <p className="hf-muted mb-5 text-sm">{localEditCopy.linkHint}</p>
+      {!quickStart && <p className="hf-muted mb-5 text-sm">{localEditCopy.linkHint}</p>}
       <div className="grid gap-5 md:grid-cols-2">
-        <label className="block md:col-span-2">
-          <span className="text-sm text-slate-300">
-            {zhCN.addListingForm.fields.sourceUrl.label}
-          </span>
-          <input
-            type="url"
-            id="listing-source-url"
-            name="sourceUrl"
-            value={sourceUrl}
-            onChange={(event) => setSourceUrl(event.target.value)}
-            placeholder={zhCN.addListingForm.fields.sourceUrl.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
-          />
-        </label>
         <label className="block">
-          <span className="text-sm text-slate-300">
+          <span className="text-sm font-medium">
             {zhCN.addListingForm.fields.title.label}{" "}
           </span>
           <input
@@ -493,7 +480,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={zhCN.addListingForm.fields.title.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-1"
           />
           {fieldErrors.title ? (
             <p id="listing-title-error" className="hf-error mt-2">
@@ -501,9 +488,34 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             </p>
           ) : null}
         </label>
+        <label className={quickStart ? "block" : "block md:col-span-2 -order-1"}>
+          <span className="text-sm font-medium">
+            {zhCN.addListingForm.fields.sourceUrl.label}
+          </span>
+          <input
+            type="url"
+            id="listing-source-url"
+            name="sourceUrl"
+            value={sourceUrl}
+            onChange={(event) => setSourceUrl(event.target.value)}
+            placeholder={zhCN.addListingForm.fields.sourceUrl.placeholder}
+            className="hf-field mt-1"
+          />
+        </label>
+        {quickStart && <div className="hf-fast-actions md:col-span-2">
+          <button type="submit" className="hf-button hf-button-primary" disabled={isSaving || parsePending}>
+            {isSaving ? uiCopy.saving : copy.save}
+          </button>
+          <button type="button" className="hf-button" onClick={event => {
+            const field = event.currentTarget.form?.querySelector<HTMLInputElement>("#listing-rent");
+            field?.focus({ preventScroll: true });
+            field?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}>{copy.moreFields}</button>
+          <p className="hf-muted text-xs">{copy.localHint}</p>
+        </div>}
 
         <label className="block">
-          <span className="text-sm text-slate-300">
+          <span className="text-sm font-medium">
             {zhCN.addListingForm.fields.sourcePlatform.label}{" "}
             <span className="hf-muted text-xs">({uiCopy.optional})</span>
           </span>
@@ -513,7 +525,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             onChange={(event) =>
               setSourcePlatform(event.target.value as ListingSourcePlatform)
             }
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-2"
           >
             {sourcePlatformSelectItems.map((item) =>
               "options" in item ? (
@@ -534,7 +546,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
         </label>
 
         <label className="block">
-          <span className="text-sm text-slate-300">
+          <span className="text-sm font-medium">
             {zhCN.addListingForm.fields.rent.label}{" "}
           </span>
           <input
@@ -549,7 +561,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             type="number"
             min="0"
             placeholder={zhCN.addListingForm.fields.rent.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-2"
           />
           <span className="hf-muted mt-1 block text-xs">{uiCopy.rentUnit}</span>
           {fieldErrors.rent ? (
@@ -560,7 +572,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
         </label>
 
         <label className="block">
-          <span className="text-sm text-slate-300">
+          <span className="text-sm font-medium">
             {zhCN.addListingForm.fields.area.label}{" "}
           </span>
           <input
@@ -575,7 +587,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
             type="number"
             min="0"
             placeholder={zhCN.addListingForm.fields.area.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-2"
           />
           <span className="hf-muted mt-1 block text-xs">{uiCopy.areaUnit}</span>
           {fieldErrors.area ? (
@@ -593,7 +605,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
           </select>
         </label>
         <div className="block">
-          <label htmlFor="listing-layout" className="text-sm text-slate-300">
+          <label htmlFor="listing-layout" className="text-sm font-medium">
             {zhCN.addListingForm.fields.layout.label}{" "}
           </label>
           <select
@@ -619,7 +631,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
                 );
               }
             }}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-2"
           >
             <option value="">{zhCN.addListingForm.layoutChoices.choose}</option>
             {zhCN.addListingForm.layoutChoices.groups.map((group) => (
@@ -638,7 +650,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
           {layoutChoice === customLayoutChoice ? (
             <label
               htmlFor="listing-layout-custom"
-              className="mt-3 block text-sm text-slate-300"
+              className="mt-3 block text-sm font-medium"
             >
               {zhCN.addListingForm.layoutChoices.customLabel}
               <input
@@ -652,7 +664,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
                 value={customLayout}
                 onChange={(event) => setCustomLayout(event.target.value)}
                 placeholder={zhCN.addListingForm.fields.layout.placeholder}
-                className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+                className="hf-field mt-2"
               />
             </label>
           ) : null}
@@ -664,7 +676,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
         </div>
 
         <label className="block">
-          <span className="text-sm text-slate-300">
+          <span className="text-sm font-medium">
             {zhCN.addListingForm.fields.district.label}{" "}
           </span>
           <input
@@ -680,7 +692,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
               setPickedLocation(undefined);
             }}
             placeholder={zhCN.addListingForm.fields.district.placeholder}
-            className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none focus:border-slate-400"
+            className="hf-field mt-2"
           />
           {fieldErrors.district ? (
             <p id="listing-district-error" className="hf-error mt-2">
@@ -700,7 +712,7 @@ function ListingFormFields({ initial, cloneFromId, initialSharedText, onSaved, o
         >
           <label
             htmlFor="listing-address-hint"
-            className="text-sm text-slate-300"
+            className="text-sm font-medium"
           >
             {zhCN.addListingForm.fields.addressHint.label}{" "}
           </label>

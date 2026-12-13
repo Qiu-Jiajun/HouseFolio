@@ -33,12 +33,13 @@ export function cardFacts({ listing, record }: CardEntry) {
   };
 }
 
-export function PickBox({ entry, selected, disabled, onPick }: {
+export function PickBox({ entry, selected, disabled, onPick, compact }: {
+  compact?: boolean;
   entry: CardEntry; selected: boolean; disabled: boolean; onPick: (id: string) => void;
 }) {
   return <label className="kt-pick">
     <input type="checkbox" checked={selected} disabled={disabled} onChange={() => onPick(entry.listing.id)}
-      aria-label={copy.pick(entry.tag.label, entry.listing.title)} />{shellCopy.compare}
+      aria-label={copy.pick(entry.tag.label, entry.listing.title)} />{!compact && shellCopy.compare}
   </label>;
 }
 

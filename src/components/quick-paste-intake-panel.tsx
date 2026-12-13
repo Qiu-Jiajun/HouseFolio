@@ -1,6 +1,7 @@
 "use client";
 import { byokHeaders, getByokCredentials } from "@/lib/local-store/byok-credentials";
 import { byokCopy } from "@/content/zh-cn";
+import { Icon } from "./ui/icon";
 import { VisionRedactionModal } from "./vision-redaction-modal";
 import { localViewingCopy, quickListingCopy, visionPanelCopy } from "@/content/zh-cn";
 
@@ -17,6 +18,7 @@ import type { ListingIntakeDraft, LocalIntakeParseResult, PoiResolveResponseBody
 import type { MapLocationRef } from "@/types/map-location";
 
 type Props = {
+  quickStart?: boolean;
   initialSharedText?: string;
   compact?: boolean;
   focusOnMount?: boolean;
@@ -31,8 +33,9 @@ type Props = {
 };
 const places = new Map<string,PoiResolveResponseBody>();
 const tag = "inline-flex rounded-full border px-3 py-1 text-sm";
-export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
+export function QuickPasteIntakePanel({quickStart,initialSharedText,compact,focusOnMount,addressHint,district,locationRef,onDraft,onPlace,onPreview,onPending,openMap}:Props) {
   const city = useSelectedCityCode();
+  const [captureOpen, setCaptureOpen] = useState(!quickStart || focusOnMount);
   const [visionOpen,setVisionOpen] = useState(false);
   const [mapConsent, setMapConsent] = useState("");
   const [raw,setRaw] = useState("");
@@ -144,14 +147,30 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
   }
   const data = lookup?.key === queryKey ? lookup?.data : undefined;
   const currentPreview = placeMatches && preview?.key === commutePreviewKey({addressHint,district,locationRef},anchors,city) ? preview.results : [];
-  return <section className="mb-5 grid gap-3" aria-label={copy.heading}>
+  return <>
+    {quickStart && <div className="hf-capture-bar">
+      <Icon name="paste" width={24} height={24} />
+      <div className="grow">
+        <strong>{copy.captureTitle}</strong>
+        <small>{copy.captureHint}</small>
+      </div>
+      <button type="button" className="hf-button" aria-expanded={captureOpen} onClick={() => {
+        setCaptureOpen(!captureOpen);
+        if (!captureOpen) requestAnimationFrame(() => input.current?.focus());
+      }}>{captureOpen ? copy.collapseCapture : copy.pasteText}</button>
+      <button type="button" className="hf-button" onClick={() => {
+        setCaptureOpen(true);
+        setVisionOpen(true);
+      }}>{copy.uploadImage}</button>
+    </div>}
+    <section hidden={!captureOpen} className="mb-5 grid gap-3" aria-label={copy.heading}>
     <label className="grid gap-2 font-semibold">
       {copy.label}
-      <textarea aria-label={copy.label} ref={input} rows={compact ? 2 : 4} value={raw} onChange={e=>change(e.target.value)}
+      <textarea aria-label={copy.label} ref={input} rows={compact ? 2 : quickStart ? 3 : 4} value={raw} onChange={e=>change(e.target.value)}
         placeholder={copy.placeholder} className="w-full rounded-xl border bg-white p-3 text-base font-normal" />
     </label>
     <p className="hf-muted text-sm">{copy.privacy}</p>
-    <button type="button" className="hf-button min-h-11 justify-self-start" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.listing}</button>
+    {!quickStart && <button type="button" className="hf-button min-h-11 justify-self-start" onClick={()=>setVisionOpen(true)}>{visionPanelCopy.listing}</button>}
     <VisionRedactionModal open={visionOpen} mode="listing" cityCode={city} onClose={()=>setVisionOpen(false)}
       onListingExtracted={({fields,isMock})=>{
         clearTimeout(timer.current); aiRequest.current?.abort(); onPending(false);
@@ -196,5 +215,6 @@ export function QuickPasteIntakePanel({initialSharedText,compact,focusOnMount,ad
       </div> : <button type="button" className="hf-button justify-self-start" disabled={aiStatus===copy.aiBusy || parsed.redactedText.trim().length<4} onClick={()=>setConfirm(true)}>{copy.ai}</button>}
       {aiStatus && <p role="status" className="hf-muted text-sm">{aiStatus}</p>}
     </>}
-  </section>;
+    </section>
+  </>;
 }

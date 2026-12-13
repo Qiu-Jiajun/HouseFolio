@@ -29,9 +29,11 @@ export function ListingCover({ listing, cache }: { listing: Listing; cache: Port
   }, [cache, listing.id]);
   const word = layoutWord(listing.layout);
   const facts = [listing.area && listing.area + "㎡", listing.rentalType && quickPasteIntakeCopy[listing.rentalType]].filter(Boolean);
-  return <div className="kt-cover" aria-hidden="true">
+  const placeholder = !url || loaded !== url;
+  return <div className="kt-cover" aria-hidden="true" data-placeholder={placeholder || undefined}>
     <Icon name="plan" className="kt-cover-plan" />
     <div className="kt-cover-type"><span className={word ? "kt-digits" : ""}>{word?.text ?? (listing.layout || copy.layoutMissing)}</span><small>{facts.join(" · ")}</small></div>
+    {placeholder && <span className="kt-cover-hint">{copy.planHint}</span>}
     {url && <Image unoptimized fill src={url} alt="" onLoad={() => setLoaded(url)} className={loaded === url ? "is-loaded" : ""} />}
   </div>;
 }
