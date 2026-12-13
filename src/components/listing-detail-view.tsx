@@ -4,7 +4,10 @@ import { getCityPack } from "@/lib/packs/city-pack";
 import { CityPolicyReferenceCard } from "./settings-packs-panel";
 
 import { CashCushion, ConfirmationLetter } from "./humanitarian-aid-panels";
-import { discreetCopy } from "@/content/zh-cn";
+import { detailEssentialsCopy as essentials, discreetCopy, keytagCopy } from "@/content/zh-cn";
+import { detectUnverifiedGaps } from "@/lib/evidence/unverified-gaps";
+import { pickNextQuestion } from "@/lib/evidence/next-question";
+import { QuestionStrip } from "./question-strip";
 import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 
 import { subscribeToListingChanges } from "@/lib/local-store/change-events";
@@ -225,7 +228,21 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [editing, setEditing] = useState(false);
+  function editPayment() {
+    window.location.hash = "detail-overview";
+    setEditing(true);
+    requestAnimationFrame(() => {
+      const field = document.getElementById("listing-paymentCycle");
+      const group = field?.closest("details");
+      if (group) group.open = true;
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center" });
+    });
+  }
   const [isLoaded, setIsLoaded] = useState(false);
+  useEffect(() => {
+    if (isLoaded && hash === "#detail-research") document.getElementById("detail-research")?.scrollIntoView();
+  }, [hash, isLoaded]);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -310,71 +327,60 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
   const upfront = calculateChinaNetCost(listing)?.fullInitialCashflow ?? cost?.initialCashflow;
   const study = getListingResearch(listing.id);
   const handover = getLeaseHandover(listing.id);
-  const openChecklist = isListingViewed(listing.status, getListingViewingRecord(listing.id)) ||
-    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!getListingContractReview(listing.id);
-  return <div className="min-w-0 space-y-4">
-        <div id="detail-overview" className="hf-panel hf-detail-section">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="mb-2 text-sm text-slate-500">
-                {[listing.district, listing.addressHint].filter(Boolean).join(" / ") || zhCN.common.pending}
-              </p>
-              {detailTag && <KeyTag tag={detailTag} />}
-              <h1 className="hf-title">{listing.title}</h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-slate-800 px-3 py-1 text-sm text-slate-300">{statusText[listing.status]}</span>
-              {handover && <span className="hf-signed">{handoverCopy.badge} · {handover.leaseStartDate} — {computeLeaseEndDate(handover.leaseStartDate, handover.leaseMonths)}</span>}
-            </div>
+  const viewing = getListingViewingRecord(listing.id);
+  const review = getListingContractReview(listing.id);
+  const gaps = detectUnverifiedGaps({ listing, research: study, viewing, review });
+  const question = pickNextQuestion({ listing, gaps, review, viewing });
+  const openChecklist = isListingViewed(listing.status, viewing) ||
+    listing.status === "shortlisted" || getListingContractChecklist(listing.id).length > 0 || !!review;
+  const sameRent = !!cost && cost.effectiveMonthlyCost === listing.rent;
+  const pending = zhCN.common.pending;
+  return <div className="hf-detail-layout" data-tab={tab}>
+    <aside className="hf-detail-dossier">
+      <header className="hf-detail-card">
+        <div className="hf-detail-identity">
+          {detailTag && <KeyTag tag={detailTag} />}
+          <div className="min-w-0 flex-1">
+            <p className="hf-muted text-xs">{[listing.district, listing.addressHint].filter(Boolean).join(" / ") || pending}</p>
+            <h1>{listing.title}</h1>
           </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl bg-slate-950 p-4">
-              <p className="text-sm text-slate-500">
-                {zhCN.listingDetailView.summaryCards.monthlyRent}
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.rent === undefined ? zhCN.common.pending : zhCN.common.currencyCny + listing.rent}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-slate-950 p-4">
-              <p className="text-sm text-slate-500">
-                {zhCN.listingDetailView.summaryCards.area}
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.area === undefined ? "待补充" : listing.area + zhCN.common.sqm}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-slate-950 p-4">
-              <p className="text-sm text-slate-500">
-                {zhCN.listingDetailView.summaryCards.layout}
-              </p>
-              <p className="mt-2 text-2xl font-semibold text-white">
-                {listing.layout || "待补充"}
-              </p>
-            </div>
-          </div>
-
-          {cost && <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-medium">
-            <p>{zhCN.rentalTerms.monthlySummary(cost.effectiveMonthlyCost)}</p>
-            <p>{zhCN.rentalTerms.upfrontSummary(upfront)}</p>
-          </div>}
-          {listing.sourceUrl ? (
-            <a
-              href={listing.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-5 inline-flex text-sm text-slate-300 underline decoration-slate-600 underline-offset-4 hover:text-white"
-            >
-              {zhCN.listingDetailView.summaryCards.originalLink}
-            </a>
-          ) : null}
+          <span className="hf-detail-state">{statusText[listing.status]}</span>
         </div>
-
-
+        {handover && <span className="hf-signed">{handoverCopy.badge} · {handover.leaseStartDate} — {computeLeaseEndDate(handover.leaseStartDate, handover.leaseMonths)}</span>}
+        <div className="hf-detail-essentials">
+          <div>
+            {zhCN.listingDetailView.summaryCards.monthlyRent}
+            <strong>{listing.rent === undefined ? pending : keytagCopy.yuan(listing.rent)}</strong>
+            {sameRent && <small>{essentials.same}</small>}
+          </div>
+          {cost && !sameRent ? <div>
+            {essentials.base}
+            <strong>{keytagCopy.yuan(Math.round(cost.effectiveMonthlyCost))}</strong>
+            <small>{essentials.budget}</small>
+          </div> : <a href="#detail-commute">
+            {essentials.commute}
+            <strong>{listing.commuteMinutes === undefined ? pending : listing.commuteMinutes + zhCN.common.minute}</strong>
+            {listing.commuteSource && <small>{zhCN.listingCard.commuteSource[listing.commuteSource]}</small>}
+          </a>}
+          {upfront === undefined
+            ? <button type="button" onClick={editPayment}>{essentials.upfront}<b>{essentials.addPayment}</b></button>
+            : <div>{essentials.upfront}<strong>{keytagCopy.yuan(Math.round(upfront))}</strong></div>}
+          <div>{essentials.space}
+            <b>{listing.area === undefined ? pending : listing.area + zhCN.common.sqm} · {listing.layout || pending}</b>
+          </div>
+        </div>
+        {listing.sourceUrl && <a className="hf-detail-source" href={listing.sourceUrl} target="_blank" rel="noreferrer">
+          {zhCN.listingDetailView.summaryCards.originalLink} ↗
+        </a>}
+      </header>
+      <QuestionStrip question={question} key={question?.question} />
+    </aside>
+    <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
+      {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
+        {localViewingCopy[id]}{id === "photos" && photoCount > 0 && <small> {photoCount}</small>}</a>)}
+    </nav>
+    <div className="hf-detail-body">
+    <div id="detail-overview" hidden={tab !== "overview"} className="hf-detail-section space-y-4">
     <ListingStatusPanel
           listingId={listing.id}
           status={listing.status}
@@ -395,11 +401,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
       <QuickTempListingModal sourceListing={listing} />
       <Link className="hf-button min-h-11" href={pick.href}>{pickHint ?? localViewingCopy.compare}</Link>
     </div>
-    <nav aria-label={uiCopy.detailSections.overview} className="hf-detail-tabs">
-      {detailTabs.map(id => <a key={id} href={"#detail-" + id} aria-current={tab === id ? "page" : undefined}>
-        {localViewingCopy[id]}{id === "photos" && photoCount > 0 && <small> {photoCount}</small>}</a>)}
-    </nav>
-    <div hidden={tab !== "overview"} className="space-y-4">
+
       {editing && (
           <AddListingForm
             initial={listing}
@@ -415,7 +417,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         tagLabel={detailTag?.label} record={handover} active={tab === "overview"} />
       <div id="detail-score"><RentalCostPanel listing={listing} /></div>
       <div className="hf-panel" data-private="">
-        <ConfirmationLetter listing={listing} verbalPromises={getListingViewingRecord(listing.id)?.verbalPromises} />
+        <ConfirmationLetter listing={listing} verbalPromises={viewing?.verbalPromises} />
       </div>
       <details className="hf-panel" open={openChecklist}><summary className="min-h-11 cursor-pointer py-3 font-semibold">{localViewingCopy.checklist}</summary>
         <ListingContractChecklist listingId={listing.id} /></details>
@@ -531,6 +533,7 @@ export function ListingDetailView({ listingId }: ListingDetailViewProps) {
         </div>
 
 
+    </div>
       <ConfirmDialog
         isOpen={deleteDialogOpen}
         isPending={isDeleting}

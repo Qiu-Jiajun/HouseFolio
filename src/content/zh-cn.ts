@@ -2006,6 +2006,35 @@ export function describeClaimChange(change: PriceAndClaimSnapshot) {
   });
 }
 
+export const detailEssentialsCopy = {
+  same: "与基础月均同价", base: "基础月均", budget: "预算按此比较", upfront: "首笔估算（含已录杂费）",
+  addPayment: "待补 · 去补押付", space: "面积与户型", commute: "通勤参考",
+  copy: "复制这句", copied: "已复制", manual: "请选中这句手动复制", basis: "查看依据",
+  more: (n: number) => "还有 " + n + " 条待问",
+} as const;
+
+export const nextQuestionCopy = {
+  badges: { conflict: "签约待核", p0: "优先追问", promise: "核对承诺", p1: "下次问" },
+  conflict: (topic: string) => "关于" + topic + "，之前说的和合同写的不一致，能把最终约定写清楚吗？",
+  contract: "合同审读", promiseSource: "看房记录 · 口头承诺尚未核对",
+  promise: "能发一份合同草稿，把看房时说好的条件也写进去吗？",
+  fee: (n: number) => "签约当天除了 ¥" + n.toLocaleString("zh-CN") + "，还有哪几笔必缴费用？",
+  questions: {
+    utilityType: "水电按民用还是商业标准收费，能看一下最近一期账单吗？",
+    totalMonthlyFees: "除了房租，每月和签约当天还有哪些必缴费用，各收多少？",
+    ownershipType: "签约人是产权人吗，能出示产权证明或出租授权吗？",
+    renovationAir: "上次装修和添置家具是什么时候，有近期的空气检测报告吗？",
+    airRisk: "入住前能安排一次室内空气检测，并约定不达标时怎么处理吗？",
+    contractRisk: "签约前能一起逐条确认合同里有疑问的约定吗？",
+    area: "标注的面积是建筑面积还是实际使用面积，方便现场量一下吗？",
+    hasElevator: "这栋楼有电梯吗，能直达房源所在楼层吗？",
+    registrationSupport: "签约后可以配合办理租赁备案吗，会有额外费用吗？",
+    commute: "早高峰从楼下步行到最近的车站大约要多久？",
+    shared: "现在有几人合住，公共区域和各项费用怎么分配？",
+    neighborhood: "晚上周边有持续噪声吗，方便约一次夜间看房吗？",
+  },
+} as const;
+
 export const gapCopy = {
   utilityType: ["水电怎么计费", "水电性质还没核实，合用电表可能多付钱。", "请对方出示近期账单，核对单价、电表编号和分摊方式。", "列出核实商水商电和串电的追问。"],
   totalMonthlyFees: ["月租之外还付什么", "杂费还没核齐，每月支出可能有变化。", "把中介费、服务费、物业费、取暖费及其他杂费逐项写清。", "找出可能漏报或重复收取的费用。"],
