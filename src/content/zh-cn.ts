@@ -1670,6 +1670,7 @@ export const shellCopy = {
 } as const;
 
 export const keytagCopy = {
+  planHint: "户型示意", overLimit: "超限", first: "首笔", pending: "待补",
   segments: { active: "进行中", prioritized: "优先", rejected: "已排除" },
   progress: { unscheduled: "待约看", scheduled: "已约看", viewed: "已看房" },
   incomplete: "待补全", rated: "看后评分", expected: "期待值", reference: "参考分",

@@ -10,7 +10,7 @@ import { countDemoListings } from "@/lib/local-store/demo-board";
 import { DemoBoardAction } from "./demo-board-action";
 import { TriageDeckModal } from "./triage-deck-modal";
 import { isListingViewed } from "@/lib/local-store/viewing-state";
-import { batchCopy, fieldCopy } from "@/content/zh-cn";
+import { batchCopy, fieldCopy, researchCopy } from "@/content/zh-cn";
 import { computeCommunityChannelSpreads } from "@/lib/intake/bundle-merge";
 import { getListingResearchRecords } from "@/lib/local-store/listing-research";
 import { getListingContractReviews } from "@/lib/local-store/listing-contract-reviews";
@@ -84,10 +84,47 @@ function listingSummary(listing: CardEntry["listing"]) {
   return listing.anchorSummary && <small className="block">{listing.anchorSummary}</small>;
 }
 
+const denseQuery = "(max-width: 767px)";
+function subscribeDense(change: () => void) {
+  const query = window.matchMedia(denseQuery);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
 function TableView({ entries, picked, toggle, sort, setSort }: {
   entries: CardEntry[]; picked: string[]; toggle: (id: string) => void;
   sort: { column: Column; descending: boolean } | null; setSort: (column: Column) => void;
 }) {
+  const dense = useSyncExternalStore(subscribeDense, () => window.matchMedia(denseQuery).matches, () => false);
+  if (dense) return <ul className="kt-dense-list" aria-label={copy.list}>
+    {entries.map(entry => {
+      const { listing, recorded, verified } = entry;
+      const { rent, axes, href, progress, commute } = cardFacts(entry);
+      const selected = picked.includes(listing.id);
+      const warning = !!listing.vetoReasons?.length;
+      const status = axes.decision === "considering" ? progress : copy.segments[axes.decision];
+      return <li key={listing.id} className="kt-dense-row" data-selected={selected} data-listing-id={listing.id}>
+        <Link href={{ pathname: href, query: { pick: picked, view: "list" } }}>
+          <KeyTag tag={entry.tag} small />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <strong className="truncate">{listing.title}</strong>
+              <small data-warning={warning}>{warning ? copy.overLimit : status}</small>
+            </div>
+            <div className="kt-dense-cost">
+              <b>{rent.kind === "rent" ? copy.columns.real + " " + copy.yuan(rent.realMonthly ?? rent.rent) : copy.rentMissing}</b>
+              <span>{copy.first} {rent.kind === "rent" && rent.firstPayment !== undefined ? copy.yuan(rent.firstPayment) : copy.pending}</span>
+            </div>
+            <div className="kt-dense-note">
+              <span>{listing.commuteMinutes === undefined ? commute : copy.columns.commute + " " + commute}</span>
+              {recorded !== undefined && verified !== undefined && <span>{researchCopy.compact(recorded, verified)}</span>}
+            </div>
+          </div>
+        </Link>
+        <PickBox compact entry={entry} selected={selected} disabled={picked.length >= 4 && !selected} onPick={toggle} />
+      </li>;
+    })}
+  </ul>;
   const rows = entries.map(entry => {
     const { listing, tag } = entry;
     const facts = cardFacts(entry);
