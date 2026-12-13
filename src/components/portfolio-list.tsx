@@ -1,6 +1,7 @@
 "use client";
 
-import { discreetCopy } from "@/content/zh-cn";
+import { PortfolioPeekDrawer } from "./portfolio-peek-drawer";
+import { discreetCopy, workspaceCopy } from "@/content/zh-cn";
 import { AiDecisionBridge } from "./ai-decision-bridge-modal";
 
 import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -91,7 +92,27 @@ function subscribeDense(change: () => void) {
   return () => query.removeEventListener("change", change);
 }
 
-function TableView({ entries, picked, toggle, sort, setSort }: {
+function tableRows(entries: CardEntry[], sort: { column: Column; descending: boolean } | null) {
+  const rows = entries.map(entry => {
+    const { listing, tag } = entry;
+    const facts = cardFacts(entry);
+    const real = facts.rent.kind === "rent" ? facts.rent.realMonthly ?? facts.rent.rent : undefined;
+    const values = { tag: tag.no, title: listing.title, district: listing.district || undefined, rent: listing.rent, real,
+      commute: listing.commuteMinutes, progress: facts.progress, rating: facts.rating, warning: listing.vetoReasons?.length ?? 0 };
+    return { entry, facts, values };
+  });
+  if (sort) rows.sort((a, b) => {
+    const x = a.values[sort.column], y = b.values[sort.column];
+    if (x === undefined) return y === undefined ? 0 : 1;
+    if (y === undefined) return -1;
+    const delta = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN");
+    return sort.descending ? -delta : delta;
+  });
+  return rows;
+}
+
+function TableView({ entries, rows, picked, toggle, sort, setSort, peekId, onPeek }: {
+  rows: ReturnType<typeof tableRows>; peekId?: string; onPeek: (id?: string) => void;
   entries: CardEntry[]; picked: string[]; toggle: (id: string) => void;
   sort: { column: Column; descending: boolean } | null; setSort: (column: Column) => void;
 }) {
@@ -125,26 +146,14 @@ function TableView({ entries, picked, toggle, sort, setSort }: {
       </li>;
     })}
   </ul>;
-  const rows = entries.map(entry => {
-    const { listing, tag } = entry;
-    const facts = cardFacts(entry);
-    const real = facts.rent.kind === "rent" ? facts.rent.realMonthly ?? facts.rent.rent : undefined;
-    const values = { tag: tag.no, title: listing.title, district: listing.district || undefined, rent: listing.rent, real,
-      commute: listing.commuteMinutes, progress: facts.progress, rating: facts.rating, warning: listing.vetoReasons?.length ?? 0 };
-    return { entry, facts, values };
-  });
-  if (sort) rows.sort((a, b) => {
-    const x = a.values[sort.column], y = b.values[sort.column];
-    if (x === undefined) return y === undefined ? 0 : 1;
-    if (y === undefined) return -1;
-    const delta = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "zh-CN");
-    return sort.descending ? -delta : delta;
-  });
+
   return <div className="kt-table-scroll" tabIndex={0} role="region" aria-label={copy.list}><table className="kt-table">
     <thead><tr><th>{shellCopy.compare}</th>{columns.map(k => <th key={k} aria-sort={sort?.column === k ? sort.descending ? "descending" : "ascending" : undefined}>
       <button type="button" onClick={() => setSort(k)}>{copy.columns[k]} {sort?.column === k ? sort.descending ? "↓" : "↑" : "↕"}</button></th>)}</tr></thead>
     <tbody>{rows.map(({ entry, facts, values }) => <tr key={entry.listing.id} data-listing-id={entry.listing.id}>
-      <td><PickBox entry={entry} selected={picked.includes(entry.listing.id)} disabled={picked.length >= 4 && !picked.includes(entry.listing.id)} onPick={toggle} /></td>
+      <td><button type="button" className="kt-peek-trigger" aria-expanded={peekId === entry.listing.id}
+        onClick={() => onPeek(peekId === entry.listing.id ? undefined : entry.listing.id)}>{workspaceCopy.peek}</button>
+        <PickBox entry={entry} selected={picked.includes(entry.listing.id)} disabled={picked.length >= 4 && !picked.includes(entry.listing.id)} onPick={toggle} /></td>
       <td><KeyTag tag={entry.tag} small /></td><td><Link href={{pathname: facts.href, query: {pick: picked, view: "list"}}}>{entry.listing.title}</Link></td><td>{values.district || "—"}</td>
       <td>{values.rent === undefined ? copy.rentMissing : copy.yuan(values.rent)}</td><td>{facts.rent.kind === "rent" && facts.rent.realMonthly !== undefined ? copy.yuan(facts.rent.realMonthly) : "—"}</td><td>{facts.commute}{listingSummary(entry.listing)}</td>
       <td>{facts.progress}{facts.axes.incomplete && " · " + copy.incomplete}{facts.axes.decision !== "considering" && " · " + copy.segments[facts.axes.decision]}</td>
@@ -165,6 +174,7 @@ function Workbench() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [segment, setSegment] = useState<PortfolioSegment>("active");
   const [sortKey, setSortKey] = useState<ListingSortKey>("priorityFirst");
+  const [peekId, setPeekId] = useState<string>();
   const [tableSort, setTableSort] = useState<{ column: Column; descending: boolean } | null>(null);
   const [criteria, setCriteria] = useState<PortfolioFilters>({});
   const [matchesOnly, setMatchesOnly] = useState(false);
@@ -195,7 +205,9 @@ function Workbench() {
     ) && (!hideViolations || data?.entries.get(l.id)?.threshold !== "violated"));
   }
   const visible = sortListings(results(criteria, exclude), sortKey);
-  const candidates = visible.map(l => data!.entries.get(l.id)!).filter(({ listing, record }) =>
+  const entries = visible.map(l => data!.entries.get(l.id)!);
+  const rows = listView ? tableRows(entries, tableSort) : [];
+  const candidates = entries.filter(({ listing, record }) =>
     !isListingViewed(listing.status, record) && (listing.status === "draft" || listing.status === "watching"));
   const draftCount = filterOpen ? results(draft, hasRules && draftExclude).length : 0;
   const rents = visible.flatMap(l => l.rent === undefined ? [] : [l.rent]);
@@ -274,9 +286,11 @@ function Workbench() {
           </section>
         </Modal>
         {!visible.length ? <div className="kt-empty"><h2>{uiCopy.noResults}</h2><p>{uiCopy.noResultsBody}</p><button type="button" className="hf-button" onClick={() => { reset(); setSegment("active"); }}>{uiCopy.resetFilters}</button></div> :
-          listView ? <TableView entries={visible.map(l => data.entries.get(l.id)!)} picked={picked} toggle={toggle} sort={tableSort} setSort={column => setTableSort({column, descending: tableSort?.column === column && !tableSort.descending})} /> :
-          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 signed={data.signedIds.has(l.id)} entry={data.entries.get(l.id)!} cache={cache} picked={picked}
+          listView ? <TableView entries={entries} rows={rows} peekId={peekId} onPeek={setPeekId} picked={picked} toggle={toggle} sort={tableSort} setSort={column => setTableSort({column, descending: tableSort?.column === column && !tableSort.descending})} /> :
+          <div className="kt-grid">{visible.map(l => <div key={l.id} data-listing-id={l.id}><ListingCardV3 peeking={peekId === l.id} onPeek={setPeekId} signed={data.signedIds.has(l.id)} entry={data.entries.get(l.id)!} cache={cache} picked={picked}
             selected={picked.includes(l.id)} disabled={picked.length >= 4 && !picked.includes(l.id)} onPick={toggle} /></div>)}</div>}
+        <PortfolioPeekDrawer entries={listView ? rows.map(row => row.entry) : entries} peekId={peekId}
+          setPeekId={setPeekId} picked={picked} toggle={toggle} listView={listView} />
         <CompareTray entries={picked.map(id => data.entries.get(id)!)} onRemove={toggle} onClear={() => changeQuery("pick", [])} />
       </>}
   </section>;

@@ -1663,6 +1663,28 @@ export const contractUpgradeCopy = {
   },
 } as const;
 
+export const workspaceCopy = {
+  title: "搜索与快捷操作", hint: "↑↓ 选择 · Enter 执行 · Esc 关闭", placeholder: "搜索房源、区域、#编号或操作",
+  listings: "房源匹配", actions: "快捷动作", pages: "功能页直达", empty: "没有匹配的房源或操作",
+  enable: "开启防偷窥模式", disable: "关闭防偷窥模式", privacy: "防偷窥 隐私 遮挡",
+  add: { label: "新增一套房源", keywords: "添加 录入 粘贴" },
+  import: { label: "导入房源清单", keywords: "批量 文件" },
+  contract: { label: "合同风险核对", keywords: "签约 审读 承诺" },
+  pagesList: [
+    { label: "房源", keywords: "看板 列表", href: "/portfolio" },
+    { label: "看房记录", keywords: "看房 计划 验房", href: "/viewing-log" },
+    { label: "比较", keywords: "对比", href: "/compare" },
+    { label: "地图", keywords: "通勤", href: "/rent-map" },
+    { label: "设置", keywords: "备份 恢复 换机", href: "/settings" },
+  ],
+  peek: "速览", position: (i: number, n: number) => "当前第 " + i + " / " + n + " 套",
+  previous: "上一套", next: "下一套", full: "打开完整档案 →", first: "首笔估算（含杂费）",
+  decisions: { prioritized: "优先", considering: "考虑中", rejected: "已排除" },
+  memo: { preVisitMemo: "看房前备忘", postVisitImpression: "看房后印象" },
+  draft: "备忘尚未保存，草稿仅保留在当前看板。", leave: "还有未保存的速览备忘，离开看板会丢失草稿。确认离开吗？",
+  save: "保存备忘", saved: "备忘已保存", compare: "加入比较", remove: "移出比较",
+} as const;
+
 export const shellCopy = {
   nav: "主导航", portfolio: "房源", viewing: "看房", compare: "比较", map: "地图",
   settings: "设置", contract: "签约检查", contractShort: "合同", add: "添加房源",

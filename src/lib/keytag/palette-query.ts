@@ -27,3 +27,13 @@ export function filterPaletteListings(listings: readonly PaletteListing[], query
   const text = listings.filter((l) => l.tagNo !== tagNo && (l.title.toLowerCase().includes(q) || l.district.toLowerCase().includes(q)));
   return [...exact, ...text].slice(0, limit);
 }
+
+export function movePaletteIndex(current: number, delta: number, total: number): number {
+  if (total <= 0) return -1;
+  return ((current + delta) % total + total) % total;
+}
+
+export function filterPaletteCommands<T extends { label: string; keywords: string }>(commands: readonly T[], query: string): T[] {
+  const q = query.trim().toLowerCase();
+  return commands.filter(({ label, keywords }) => (label + " " + keywords).toLowerCase().includes(q));
+}

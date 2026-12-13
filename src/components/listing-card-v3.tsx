@@ -1,4 +1,4 @@
-import { discreetCopy } from "@/content/zh-cn";
+import { discreetCopy, workspaceCopy } from "@/content/zh-cn";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ListingCover, type PortfolioCoverCache } from "./listing-cover";
@@ -53,7 +53,8 @@ function worsened({ before, after }: { before: Partial<Listing>; after: Partial<
     (before.freeRentDays !== undefined && after.freeRentDays !== undefined && after.freeRentDays < before.freeRentDays);
 }
 
-export function ListingCardV3({ entry, signed, cache, picked, selected, disabled, onPick }: {
+export function ListingCardV3({ entry, peeking, onPeek, signed, cache, picked, selected, disabled, onPick }: {
+  peeking: boolean; onPeek: (id?: string) => void;
   entry: CardEntry; signed?: boolean; cache: PortfolioCoverCache; picked: string[]; selected: boolean; disabled: boolean; onPick: (id: string) => void;
 }) {
   const { listing, tag } = entry;
@@ -96,6 +97,8 @@ export function ListingCardV3({ entry, signed, cache, picked, selected, disabled
         <p className="kt-facts"><span>{listing.area === undefined ? copy.areaMissing : listing.area + "㎡"}</span><span>{listing.layout || copy.layoutMissing}</span></p>
         <div className="kt-card-foot">
           <span>{facts.ratingLabel} {facts.rating ? facts.rating + "/5" : zhCN.common.pending}</span>
+          <button type="button" className="kt-peek-trigger" aria-expanded={peeking}
+            onClick={() => onPeek(peeking ? undefined : listing.id)}>{workspaceCopy.peek}</button>
           <PickBox entry={entry} selected={selected} disabled={disabled} onPick={onPick} />
         </div>
       </div>
