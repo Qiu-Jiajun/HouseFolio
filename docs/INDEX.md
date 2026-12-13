@@ -1,6 +1,6 @@
 # HouseFolio 全仓文档权威索引（INDEX）
 
-- **更新日期**：2026-12-12
+- **更新日期**：2026-12-13
 - **阅读原则**：所有后续产品设计、架构评审、开源协作与 AI Coding 执行，一律以 **「一、现行唯一权威总纲」** 为最高依据；旧版文档已无损归档于「三、历史归档」，不再起指导作用。
 
 ---
@@ -22,6 +22,9 @@
 
 | 文档 | 作用范围 |
 | :--- | :--- |
+| [Wave 9C 双视口验收](ux-eval/wave9c-delivery/README.md) | V2.1 收官，覆盖桌面速览、指令面板、地图聚簇、合同核对、设置分组与恢复预览 |
+| [Wave 9B 双视口验收](ux-eval/wave9b-delivery/README.md) | 手机采集、房源卡与列表、详情追问、彩色房签对比和单手验房 |
+| [Wave 9A 双视口验收](ux-eval/wave9a-delivery/README.md) | 证据等级、报价口径、筛选与比较状态、全站交互控件 |
 | [Wave 8 双视口验收](ux-eval/wave8-delivery/README.md) | V2.0 收官版本的合成样本验证记录、实测指标与成对截图 |
 | [AGENTS.md](../AGENTS.md) | 项目开发与 AI Coding 硬约束（单一数据源 `listingId`、分层存储访问、Phase 10 OCR 资产隔离、构建诚实验证规则） |
 | [2026-06-06-phase-11-viewing-log-harness-v1.0.md](architecture/2026-06-06-phase-11-viewing-log-harness-v1.0.md) | `/viewing-log` 看房投影层与统一房源数据模型的工程硬规范 |
