@@ -1708,7 +1708,29 @@ export const fieldCopy = {
   triage: "快速筛一遍", skip: "跳过", done: "完成", undoLast: "撤销上一步", deckDone: "初筛完成", close: "关闭",
 } as const;
 
+export const quickDefectCopy = {
+  water_pressure: ["水压弱", "下水慢", "单价不明"],
+  bathroom_odor: ["地漏反味", "马桶漏水", "排风弱"],
+  mold_leak: ["墙角发霉", "窗台渗水", "墙面起皮"],
+  mobile_signal: ["通话断续", "卧室无信号", "网速慢"],
+  soundproofing: ["临街吵", "隔壁人声", "楼上脚步声"],
+  daylight_view: ["楼距近", "采光弱", "面积不符"],
+  appliances: ["空调异响", "热水不稳", "费用不清"],
+  kitchen_gas: ["灶具异常", "油烟倒灌", "通风差"],
+  locks_screens: ["门锁松动", "窗锁失灵", "纱窗破损"],
+  neighborhood_night: ["路灯少", "门禁失灵", "电梯故障"],
+} as const;
+
+export const comparisonGlanceCopy = {
+  back: "返回房源", change: "更换", selected: (n: number) => "已选 " + n + " 套",
+  tools: (n: number) => "帮查与导出 · " + n,
+  scope: "分享长图和文字包含全部已选房源，帮查时可以另选房源。",
+  switch: "点按房签行切换基准", budget: "临时月预算", all: "全部房源",
+  first: "首笔估算",
+} as const;
+
 export const fieldInspectionCopy = {
+  autoNext: "标正常后自动下一项",
   checked: "已查项目进度", autosave: "选择结果后自动保存到本机", retry: "重试保存",
   open: "开启全屏单手验房", overview: "总览", back: "返回检查", previous: "上一项", next: "下一项",
   save: "立即保存", finish: "完成并保存", photo: "拍隐患照片（自动归类为瑕疵）", processing: "正在处理照片…",

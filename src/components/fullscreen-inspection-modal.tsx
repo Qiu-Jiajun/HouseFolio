@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AntiDepositPressureCard } from "./china-safety-cards";
 import { chinaSafetyCopy, fieldCopy, fieldInspectionCopy as copy, inspectionCopy, uiCopy } from "@/content/zh-cn";
 import { inspectionItemIds, inspectionStates, summarizeInspection, type InspectionChecks, type InspectionState } from "@/lib/viewing/inspection-checklist";
+import { hasDefectChip, QUICK_DEFECT_CHIPS, resolveNextInspectionIndex, toggleDefectChipInImpression } from "@/lib/viewing/quick-defect-chips";
 import { getListingViewingRecord, saveListingViewingRecord } from "@/lib/local-store/listing-viewing-records";
 import { getListingTagMap } from "@/lib/local-store/listing-tags";
 import { prepareListingPhoto } from "@/lib/storage/photo-compress";
@@ -30,15 +31,23 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   const [checks, setChecks] = useState<InspectionChecks>(read);
   const [index, setIndex] = useState(() =>
     Math.max(0, inspectionItemIds.findIndex(key => !checks[key] || checks[key] === "na")));
+  const [impression, setImpression] = useState(() => getListingViewingRecord(listingId)?.postVisitImpression ?? "");
+  const [autoNext, setAutoNext] = useState(false);
+  const advance = useRef<number | undefined>(undefined);
+  const beforeChips = useRef<InspectionChecks>({});
   const [guardOpen, setGuardOpen] = useState(false);
   const [overview, setOverview] = useState(false);
+  useEffect(() => () => clearTimeout(advance.current), [index, autoNext, overview, guardOpen]);
   const [pending, setPending] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [photos, setPhotos] = useState(0);
   const editor = useLocalEditor(version, () => {
+    clearTimeout(advance.current);
+    beforeChips.current = {};
     setChecks(read());
+    setImpression(getListingViewingRecord(listingId)?.postVisitImpression ?? "");
     setPending(false);
     setMessage("");
     setError("");
@@ -48,18 +57,34 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   const id = inspectionItemIds[index];
   const summary = summarizeInspection(checks);
   const tag = getListingTagMap().get(listingId);
-  function persist(next: InspectionChecks, force = false) {
+  const itemTitle = inspectionCopy.items[id].title;
+  function persist(next: InspectionChecks, force = false, nextImpression = impression) {
     if (!editor.canSave(force)) return false;
     try {
-      saveListingViewingRecord({ listingId, inspectionChecks: next });
+      saveListingViewingRecord({ listingId, inspectionChecks: next, postVisitImpression: nextImpression || undefined });
       editor.reset(version()); setPending(false); setMessage(uiCopy.saved); setError("");
       return true;
     } catch { setMessage(""); setError(uiCopy.saveError); return false; }
   }
   function choose(value: InspectionState) {
+    clearTimeout(advance.current);
+    delete beforeChips.current[id];
     const next = { ...checks, [id]: value };
     setChecks(next); setPending(true); editor.markDirty();
-    persist(next);
+    if (persist(next) && autoNext && value === "pass") {
+      advance.current = window.setTimeout(() => setIndex(resolveNextInspectionIndex(next, index)), 220);
+    }
+  }
+  function toggleChip(chip: string) {
+    clearTimeout(advance.current);
+    const text = toggleDefectChipInImpression(impression, itemTitle, chip);
+    const removing = hasDefectChip(impression, itemTitle, chip);
+    if (!removing && !beforeChips.current[id]) beforeChips.current[id] = checks[id] ?? "na";
+    const anyLeft = QUICK_DEFECT_CHIPS[id].some(value => hasDefectChip(text, itemTitle, value));
+    const next: InspectionChecks = { ...checks, [id]: anyLeft ? "issue" : beforeChips.current[id] ?? checks[id] };
+    if (!anyLeft) delete beforeChips.current[id];
+    setChecks(next); setImpression(text); setPending(true); editor.markDirty();
+    persist(next, false, text);
   }
   function close() {
     if (!working && (!pending || persist(checks))) onClose();
@@ -78,8 +103,15 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
   return <Modal open titleId={titleId} onClose={close}><div className="hf-inspect" onChange={e => e.stopPropagation()}>
     <header className="flex items-center gap-3">{tag && <KeyTag small tag={tag} />}<span className="min-w-0 flex-1 truncate">{title}</span>
       <button type="button" className="hf-button" disabled={working} onClick={close}>{fieldCopy.close}</button></header>
-    <button type="button" className="hf-button mt-3 self-start min-h-11" aria-expanded={guardOpen}
-      onClick={()=>setGuardOpen(!guardOpen)}>{guardOpen ? chinaSafetyCopy.depositGuard.back : chinaSafetyCopy.depositGuard.open}</button>
+    <div className="hf-inspect-tools">
+      {!guardOpen && <button type="button" aria-expanded={overview} onClick={() => setOverview(!overview)}>
+        {overview ? copy.back : copy.overview}
+      </button>}
+      <button type="button" aria-expanded={guardOpen} onClick={() => setGuardOpen(!guardOpen)}>
+        {guardOpen ? chinaSafetyCopy.depositGuard.back : chinaSafetyCopy.depositGuard.open}
+      </button>
+      {!guardOpen && <label><input type="checkbox" checked={autoNext} onChange={event => setAutoNext(event.target.checked)} />{copy.autoNext}</label>}
+    </div>
     {guardOpen ? <><h2 id={titleId} className="my-3 text-2xl font-semibold">{chinaSafetyCopy.depositGuard.title}</h2>
       <AntiDepositPressureCard expanded /></> : <>
     <p className="mt-4">{copy.progress(index + 1)} · {inspectionCopy.summary(summary.checked, summary.issueIds.length)}</p>
@@ -88,8 +120,7 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
       {inspectionItemIds.map((item, i) =>
         <span key={item} data-state={checks[item] ?? "na"} data-current={i === index} />)}
     </div>
-    <button type="button" className="hf-button self-start" onClick={() => setOverview(!overview)}>{overview ? copy.back : copy.overview}</button>
-    <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : inspectionCopy.items[id].title}
+    <main className="flex-1 py-5"><h2 id={titleId} tabIndex={-1} data-modal-autofocus className="text-3xl font-semibold">{overview ? copy.overview : itemTitle}
       {!overview && focus?.includes(id) && <span className="hf-recipe-focus">{packCopy.focus}</span>}</h2>
     {overview ? <div className="mt-4 grid gap-2">{inspectionItemIds.map((item, i) => <button type="button" className="hf-button justify-between" key={item}
       onClick={() => { setIndex(i); setOverview(false); }}><span>{inspectionCopy.items[item].title}
@@ -99,12 +130,16 @@ function FullscreenInspectionModal({ listingId, title, onClose }: { listingId: s
     {editor.conflict && <LocalEditConflict reload={editor.refresh} overwrite={() => persist(checks, true)} />}
     {error && <p role="alert">{error}</p>}
     {!overview && <div className="space-y-3">
+      <div className="hf-inspect-chips">
+        {QUICK_DEFECT_CHIPS[id].map(chip => <button key={chip} type="button"
+          aria-pressed={hasDefectChip(impression, itemTitle, chip)} onClick={() => toggleChip(chip)}>{chip}</button>)}
+      </div>
       <div className="grid grid-cols-3 gap-2">{inspectionStates.map(state => <button type="button" key={state} data-result={state}
         className="hf-inspection-result" aria-pressed={checks[id] === state} onClick={() => choose(state)}>
         <span aria-hidden="true">{{ pass: "✓", issue: "⚠", na: "○" }[state]}</span> {inspectionCopy.states[state]}</button>)}</div>
       <input className="hidden" type="file" ref={fileInput} multiple capture="environment" accept="image/jpeg,image/png,image/webp"
         onChange={event => { const files = Array.from(event.target.files ?? []); event.target.value = ""; void addPhotos(files); }} />
-      <button type="button" disabled={working} className="hf-button w-full" data-defect={checks[id] === "issue"} onClick={() => fileInput.current?.click()}>
+      <button type="button" disabled={working} className="hf-button w-full" data-defect={checks[id] === "issue"} onClick={() => { clearTimeout(advance.current); fileInput.current?.click(); }}>
         {working ? copy.processing : copy.photo}</button>
       <p className="text-sm" aria-live="polite">{photos > 0 && copy.savedPhotos(photos)} {message || (!pending && copy.autosave)}</p>
       <div className="flex flex-wrap justify-between gap-1">
