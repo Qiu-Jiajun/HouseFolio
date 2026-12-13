@@ -429,7 +429,9 @@ body:has(.hf-modal[open]) { overflow: hidden; }
 .hf-map-run small, .hf-map-run [role=status] { width: 100%; }
 .hf-map-sheet .hf-map-check { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .hf-map-group { margin-block: 14px; }.hf-map-group h3 { padding-bottom: 6px; }
-.hf-map-group button { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin-bottom: 6px; text-align: left; overflow-wrap: anywhere; background: #fffdf6; }
+.hf-map-group > div > button[data-hovered=true], .hf-map-group > div > button[aria-expanded=true] { background: var(--brand-soft); box-shadow: inset 4px 0 var(--brand); }
+.hf-map-group .hf-map-detail { padding: 12px; margin-bottom: 12px; border-left: 3px solid var(--brand); }
+.hf-map-group > div > button { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin-bottom: 6px; text-align: left; overflow-wrap: anywhere; background: #fffdf6; }
 .hf-map-group[data-status=intersection] h3 { color: #306448; }
 .hf-map-group[data-status=single_only] h3 { color: #85541c; }
 .hf-map-group[data-status=outside] h3 { color: #934335; }
@@ -471,7 +473,12 @@ body:has(.hf-modal[open]) { overflow: hidden; }
 .hf-map-tools button, .hf-map-pin { min-height: 44px; min-width: 44px; padding: 4px 10px; border: 1px solid #71816d; border-radius: 10px; background: #fffdf6; color: #25342e; font-weight: 650; }
 .hf-map-pin { display: inline-grid; place-items: center; min-width: 54px; font-size: 14px; line-height: 1; }
 .hf-map-pin.intersection { border: 3px solid #26664b; }
-.hf-map-pin.selected { border: 3px double #192c2b; text-decoration: underline; }
+.hf-map-diagram foreignObject { display: grid; place-items: center; overflow: visible; }
+.hf-map-diagram .hf-map-pin { background-color: var(--tag-color, #fffdf6); padding-inline: 5px; }
+.hf-map-pin.selected, .hf-map-pin.hovered { box-shadow: 0 0 0 2px #fffdf6, 0 0 0 5px #394729; }
+.hf-map-pin.selected { border: 3px double #192c2b; }
+.hf-map-diagram .hf-map-cluster { background: var(--brand); color: #fffdf6; min-width: 58px; border: 2px solid #fffdf6; border-radius: 24px; position: relative; box-shadow: 0 3px 8px #39472933; }
+.hf-map-cluster.has-match::after { content: ""; position: absolute; right: 1px; top: 0; width: 11px; height: 11px; border-radius: 50%; background: #cada90; border: 2px solid #fffdf6; }
 .hf-map-pin.anchor-a, .hf-map-pin.anchor-b { min-width: 44px; border-radius: 50%; color: white; background: #385b85; }
 .hf-map-pin.anchor-b { background: #944a29; }
 .hf-map-pin.midpoint { border-style: dashed; }

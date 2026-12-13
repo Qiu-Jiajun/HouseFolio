@@ -1390,6 +1390,8 @@ export const uiCopy = {
 } as const;
 
 export const mapPivotCopy = {
+  cluster: (n: number) => n + " 套",
+  zoomCluster: (tags: string) => "放大查看 " + tags,
   pendingRoute: "待算",
   summary: (status: RentMapStatusSummary, dual: boolean) => {
     const { kind, locatedCount, calculatedCount, intersectionCount, partialDualCount, unlocatedCount } = status;
